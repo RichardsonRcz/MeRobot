@@ -1,43 +1,43 @@
-# MeRobot · 晴湾镇
+# MeRobot · 星海市
 
-[在线进入晴湾镇](https://richardsonrcz.github.io/MeRobot/) · 支持手机和电脑，访客无需注册。
+[在线进入星海市](https://richardsonrcz.github.io/MeRobot/) · 支持电脑与手机，访客无需注册。
 
-一座可自由探索的 2.5D 像素海滨小镇。用现代浏览器打开 [index.html](./index.html) 即可进入。地图、字体和脚本都随项目提供，可以离线运行。
+一座实时渲染的次世代 **2.5D 未来幻想都市**摸鱼小游戏。使用本地打包的 Three.js（MIT）驱动实时天空穹顶 / 极光 / 海浪着色器、双岛跨海天桥、环岛磁悬浮列车、空中穿梭飞行器与 3D 伴生机器人。无需构建步骤，直接用现代浏览器打开 [index.html](./index.html) 即可离线运行。
 
 [开发路线与进度](./ROADMAP.md)
 
-## 玩法
+## 核心体验
 
-- 初次进入自动创建访客和一台机器人。点机器人或头像更换名字与配色。在「切换访客」中可以创建新访客，或回到已有存档。
-- 点地标或「去哪里」，选择樱花学校、云端 CBD、星光商场、喷泉公园、汉堡餐厅、海角灯塔或中央广场。途中可改道。机器人到达六处地标后会在附近随机散步，回到中央广场后原地休息。
-- 点「说句话」编辑头顶气泡。支持汉字、日语假名、英语与西班牙语字母、俄语字母、空格和常用标点。限单行，按 NFC 规范化后的 Unicode 码点计数，最多 512 个。长消息可滚动，清空保存可隐藏。
-- 拖动地图，滚轮或双指缩放，点击定位键重新跟随机器人。
+- **晴湾镇 × 星穹新区**：两座浮空海湾都市隔海相望，中间由发光弧形跨海天桥与水翼航道相连，包含 10 处立体地标建筑与两座中央广场。
+  - **晴湾镇**：樱花学校、云端 CBD、星光商场、喷泉公园、汉堡餐厅、海角灯塔、中央广场。
+  - **星穹新区**：望星天文台、星晶大厦、星海美术馆、星穹车站、星穹广场。
+- **三种实时天象光影**：右上角一键切换 `晴昼` / `星暮` / `极夜`，联动调整天空、极光、星空、海面菲涅尔反射与建筑发光强度。
+- **机器人装扮与多访客**：初次进入自动创建访客与一台专属 MeRobot。点击机器人或左下头像可修改名字（1–10 字）、更换 6 款金属极光涂装，并支持本地切换多访客档案。
+- **跨区寻路与水翼航行**：点击空中悬浮地标或「去哪里」选择目的地，机器人沿发光走廊规划最短路径（途中可随时改道），跨海时自动展开透明水翼艇并留下波纹尾迹，抵达后在附近漫步。
+- **512 字全息气泡**：点击「说句话」或头顶气泡编辑内容，支持汉字、日语假名、英语与西班牙语字母、俄语字母、空格和常用标点。限单行，按 NFC 规范化后的 Unicode 码点计数（最多 512 字），长消息可滚动阅读，清空保存可隐藏。
+- **自由视角**：左键拖动平移视野，滚轮或双指连续缩放，**右键拖动或按住 Shift 拖动可自由旋转 3D 俯瞰视角**；点击全息雷达缩略图可快速跳转区域，点击「城市总览」或定位键一键切换。
 
 ## 存档与扩展
 
-访客无需注册。每个本地访客拥有一台机器人，其名字、配色、气泡和最近的目的地保存在浏览器的 localStorage 中。同一浏览器下可切换访客，清除网站数据将删除存档。不同浏览器、设备和站点地址各自保存。当前版本为单机世界。
+访客无需注册，档案保存在浏览器 `localStorage` 中（不同浏览器、设备与站点地址各自独立，清除网站数据会删除存档）。当前版本保持与旧版 `merobot.guest.*` 存档及全部地标 ID 完全兼容。
 
-[world.js](./world.js) 中的道路节点、连线和地标共用底图的 1672 × 941 坐标。扩展场景时，在 `roads` 和 `streets` 接入新路径，在 `places` 填写地名、标签位置和散步点，并在 [art.js](./art.js) 添加同名图标。地图按钮和目的地菜单会自动读取这些数据。
+- [city.js](./city.js)：双岛、路网节点、渡轮航道与全部地标的 3D 坐标单一数据源。
+- [world.js](./world.js)：图最短路径与 `Walker` 寻路、漫步、航行状态机。
+- [textures.js](./textures.js)：玻璃幕墙、钛金面板、广场地砖、全息光环与机器人面罩的程序化纹理。
+- [scene3d.js](./scene3d.js)：Three.js 实时场景、GLSL 着色器、地标建模、动画系统与相机控制。
+- [art.js](./art.js)：高分辨率矢量 SVG 机器人头像与 UI 图标。
 
 ## 发布到 GitHub Pages
 
-GitHub Pages 从 `gh-pages` 分支根目录发布。要上线新版，先在 `main` 分支提交改动，再运行 `git push origin main main:gh-pages`。可在 [Actions](https://github.com/RichardsonRcz/MeRobot/actions) 查看部署进度。
+GitHub Pages 从 `gh-pages` 分支根目录发布。提交到 `main` 后运行：
 
-## 素材
+```sh
+git push origin main main:gh-pages
+```
 
-[方舟像素字体](https://github.com/TakWolf/ark-pixel-font) 使用 [SIL Open Font License 1.1](./assets/OFL.txt)。机器人和交互图标由 Canvas 绘制。[晴湾镇底图](./assets/bay.png) 使用内置 ImageGen 生成。
+可在 [Actions](https://github.com/RichardsonRcz/MeRobot/actions) 查看部署进度。
 
-<details>
-<summary>地图生成提示词</summary>
+## 开源依赖
 
-Wide 16:9 landscape, a beautiful detailed PIXEL ART overworld background for an original cozy town exploration game. Entire image is the actual map, full bleed, sunny Japanese seaside town in high angle 2.5D three-quarter top down JRPG view. No sky or horizon. Exquisite professional, highly coherent, crisp hand placed pixel clusters and stepped pixel edges at a consistent resolution, rich jewel colors and layered cel shaded depth, dark colored pixel contour lines. Vibrant fresh spring green, warm ivory paved paths, coral roofs, aqua blue ocean, cobalt blue shadows. Luminous bright, charming summer holiday atmosphere. NO UI NO text NO markers NO characters.
-The map shows precisely SIX distinct, iconic, moderately large landmarks, around a spacious EMPTY sunny pale warm tiled pedestrian square in the exact center of image, plenty of walkable open ground with paths between them. Compact lush green coastal island district, water around edges especially right and bottom and top left. Clear spatial layout, please follow closely:
-UPPER LEFT at 22% x 29% y: handsome Japanese ivory SCHOOL with red roofs, clock tower, a small fenced sports area, pink cherry trees.
-UPPER MIDDLE at 49% x 22% y: a tight cluster of several tall sparkling sky-blue glass CBD skyscrapers, roof antenna, greenery at base. Keep the tops inside frame.
-UPPER RIGHT at 77% x 29% y: cheerful broad cream and peach SHOPPING MALL with large glass windows, bright pink striped awnings, giant pink shopping bag sculpture on roof.
-LOWER LEFT at 21% x 66% y: pretty landscaped green PARK with a small round stone fountain spraying blue water, curved footpaths, flower beds, benches, lush round trees.
-LOWER MID RIGHT at 60% x 68% y: cute cozy single restaurant with a big red and white striped awning, terracotta roof, giant burger rooftop sign, patio parasols and tables.
-LOWER RIGHT at 83% x 65% y: a scenic tall red and white striped LIGHTHOUSE on a low grassy rocky promontory overlooking the sea, wooden jetty.
-Make all six clearly distinct with gaps and plenty of room to walk between them. Broad interconnected light beige paths with a few steps, flowerpots, benches and elegant street lights along their edges link each landmark to the open central town square at x47% y48%. At the very center keep a wide uncluttered flat EMPTY plaza of sunlit cream square paving for adding player later. No central monument. Fill space between districts with flower bushes, picket fences, lots of beautifully textured clusters of deciduous trees and some pink blossoms casting cool shadows. Framing the town: sparkling turquoise sea with white pixel wavelets, little white sailing boats, rocky sea walls, soft sandy beach along bottom, small wooden marina. Keep bottom middle by the beach quiet for game controls to be added later. Cropped coastline and trees at edges, interesting detail all the way to the corners. Consistent masterful retro 32-bit video game pixel art throughout. NOT vector, no blur, no signs with words, zero text anywhere, no numbers or letters, no borders, no overlay, no people.
-
-</details>
+- [Three.js](https://threejs.org/) r160（本地打包于 `vendor/three.min.js`，MIT License）。
+- 旧版像素美术资源与方舟像素字体仍保留在 Git 历史（提交 `c8fb658`）中。

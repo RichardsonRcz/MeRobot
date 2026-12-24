@@ -3,49 +3,83 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#80d9ef">
-  <title>MeRobot · 晴湾镇</title>
+  <meta name="theme-color" content="#0b1d3d">
+  <title>MeRobot · 星海市</title>
   <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/three.min.js"></script>
   <script defer src="art.js"></script>
+  <script defer src="city.js"></script>
   <script defer src="world.js"></script>
+  <script defer src="textures.js"></script>
+  <script defer src="scene3d.js"></script>
   <script defer src="app.js"></script>
 </head>
-<body>
-  <main id="viewport" aria-label="晴湾镇地图">
-    <div id="scene">
-      <img class="terrain" src="assets/bay.png" draggable="false" width="1672" height="941" alt="晴湾镇，围绕中央广场而建的海滨小镇">
-      <canvas id="effects" width="1672" height="941" aria-hidden="true"></canvas>
-      <canvas id="trail" width="1672" height="941" aria-hidden="true"></canvas>
+<body data-mood="dusk">
+  <main id="viewport" aria-label="星海市 3D 未来都市">
+    <div id="overlay" aria-hidden="false">
       <nav id="markers" aria-label="地图目的地"></nav>
-      <div id="player" class="actor">
-        <button class="sprite" type="button" aria-label="装扮我的机器人"></button>
-        <button class="speech frame" type="button" aria-label="编辑头顶气泡"><span></span></button>
-      </div>
+      <nav id="districts" aria-label="街区"></nav>
+      <button id="robot-hit" type="button" aria-label="装扮我的机器人"></button>
+      <button class="speech glass" id="speech" type="button" aria-label="编辑头顶气泡"><span></span></button>
     </div>
   </main>
 
   <header>
-    <div class="brand frame">
-      <span data-icon="logo"></span>
+    <div class="brand glass">
+      <span class="brand-logo" data-icon="logo"></span>
       <h1>Me<span>Robot</span></h1>
-      <span class="town">晴湾镇</span>
+      <span class="town" id="town-label">星海市</span>
     </div>
+
     <div class="tools">
-      <div class="clock frame"><span data-icon="sun"></span><time></time></div>
-      <button class="frame square" id="fullscreen" aria-label="全屏" title="全屏" data-icon="expand"></button>
-      <button class="frame square" id="help" aria-label="操作指南" title="操作指南" data-icon="help"></button>
+      <div class="mood-switch glass" role="group" aria-label="时间氛围">
+        <button type="button" data-mood="day" aria-pressed="false">晴昼</button>
+        <button type="button" data-mood="dusk" aria-pressed="true">星暮</button>
+        <button type="button" data-mood="night" aria-pressed="false">极夜</button>
+      </div>
+      <div class="clock glass"><span id="clock-icon" data-icon="sun"></span><time>00:00</time></div>
+      <button class="glass square" id="fullscreen" aria-label="全屏" title="全屏" data-icon="expand"></button>
+      <button class="glass square" id="help" aria-label="操作指南" title="操作指南" data-icon="help"></button>
     </div>
   </header>
 
-  <aside class="camera" aria-label="地图控制">
-    <div class="frame scales">
+  <aside class="atlas glass" aria-label="城市导航">
+    <button id="overview" aria-label="城市总览" title="城市总览">
+      <span data-icon="map"></span><span>城市总览</span><span class="atlas-expand" data-icon="expand"></span>
+    </button>
+    <button id="minimap" title="点击或拖动查看区域" aria-label="星海市雷达缩略图">
+      <svg viewBox="0 0 158 76" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="mm-bay" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#3cf0d8" stop-opacity=".55"/>
+            <stop offset="100%" stop-color="#1d85c4" stop-opacity=".18"/>
+          </radialGradient>
+          <radialGradient id="mm-spire" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#7ce4ff" stop-opacity=".6"/>
+            <stop offset="100%" stop-color="#6068f0" stop-opacity=".2"/>
+          </radialGradient>
+        </defs>
+        <ellipse cx="33" cy="38" rx="29" ry="22" fill="url(#mm-bay)" stroke="#62f2ff" stroke-opacity=".55" stroke-width=".9"/>
+        <ellipse cx="125" cy="38" rx="29" ry="22" fill="url(#mm-spire)" stroke="#8ad2ff" stroke-opacity=".6" stroke-width=".9"/>
+        <path d="M58 35.5 Q79 30 100 35.5" stroke="#ffe188" stroke-opacity=".55" stroke-width="1" fill="none"/>
+        <path d="M63 50.5 Q79 50.5 95 50.5" stroke="#5ff2ff" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="2.4 2" fill="none"/>
+      </svg>
+      <span id="cam-dot" aria-hidden="true"></span>
+      <i id="beacon" aria-hidden="true"></i>
+    </button>
+  </aside>
+
+  <button id="other-side" class="glass" title="切换街区视野"></button>
+
+  <aside class="camera" aria-label="视角控制">
+    <div class="glass scales">
       <button id="zoom-in" class="square" aria-label="放大" title="放大" data-icon="plus"></button>
       <button id="zoom-out" class="square" aria-label="缩小" title="缩小" data-icon="minus"></button>
     </div>
-    <button class="frame square" id="locate" aria-label="定位机器人" title="定位机器人" data-icon="target"></button>
+    <button class="glass square" id="locate" aria-label="定位机器人" title="定位机器人" data-icon="target"></button>
   </aside>
 
-  <section class="dock frame" aria-label="我的机器人">
+  <section class="dock glass" aria-label="我的机器人">
     <button class="profile" id="profile" aria-label="装扮我的机器人">
       <span class="portrait"></span>
       <span class="details">
@@ -54,15 +88,17 @@
       </span>
     </button>
     <div class="actions">
-      <button class="key yellow" id="go"><span data-icon="pin"></span>去哪里</button>
-      <button class="key mint" id="say"><span data-icon="chat"></span>说句话</button>
+      <button class="action-btn primary" id="go"><span data-icon="pin"></span>去哪里</button>
+      <button class="action-btn accent" id="say"><span data-icon="chat"></span>说句话</button>
     </div>
   </section>
 
   <dialog id="places" aria-labelledby="places-title">
     <div class="panel">
-      <h2 id="places-title">想去哪里？</h2>
+      <h2 id="places-title">选择目的地</h2>
+      <div id="district-tabs" aria-label="选择街区"></div>
       <div id="destination-list"></div>
+      <button type="button" id="preview-area">先飞过去看看该街区</button>
     </div>
   </dialog>
 
@@ -71,47 +107,48 @@
       <h2 id="custom-title">我的机器人</h2>
       <div id="preview"></div>
       <fieldset>
-        <legend>机身配色</legend>
+        <legend>机身涂装</legend>
         <div id="colors"></div>
       </fieldset>
       <label for="nickname">机器人名字</label>
       <input id="nickname" autocomplete="off" required placeholder="取个名字，最多 10 个字">
       <p class="error" role="alert"></p>
-      <button class="key yellow wide" type="submit" id="custom-save">保存</button>
-      <button type="button" id="switch-guest">切换访客</button>
+      <button class="action-btn primary wide" type="submit" id="custom-save">保存配置</button>
+      <button type="button" id="switch-guest">切换访客档案</button>
     </form>
   </dialog>
 
   <dialog id="guests" aria-labelledby="guests-title">
     <div class="panel">
       <h2 id="guests-title">切换访客</h2>
-      <p>每位访客拥有一台机器人。此浏览器中的访客都能打开以下存档。</p>
+      <p class="muted">每位访客拥有一台专属机器人，档案保存在当前浏览器本地。</p>
       <div id="guest-list"></div>
-      <button class="key yellow wide" id="create-guest">新访客 · 创建机器人</button>
+      <button class="action-btn primary wide" id="create-guest">新访客 · 创建机器人</button>
     </div>
   </dialog>
 
   <dialog id="message" aria-labelledby="message-title">
     <form class="panel" id="message-form">
       <h2 id="message-title">说句话</h2>
-      <textarea id="words" rows="4" aria-label="头顶气泡内容" placeholder="输入想说的话…" aria-describedby="limits"></textarea>
+      <textarea id="words" rows="4" aria-label="头顶气泡内容" placeholder="输入想展示在头顶全息气泡的话…" aria-describedby="limits"></textarea>
       <div class="counter"><button type="button" id="clear">清空</button><output id="length" for="words"></output></div>
-      <p id="limits">支持中文、英语、日语、俄语、西班牙语及常用标点。留空保存可隐藏气泡。</p>
+      <p id="limits" class="muted">支持中文、英语、日语、俄语、西班牙语及常用标点，单行最多 512 字，留空保存可隐藏。</p>
       <p class="error" role="alert"></p>
-      <button class="key mint wide" type="submit">保存气泡</button>
+      <button class="action-btn accent wide" type="submit">同步气泡</button>
     </form>
   </dialog>
 
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="panel">
-      <h2 id="guide-title">畅游晴湾镇</h2>
-      <p>首次进入会自动以访客身份创建一台机器人。点机器人或头像可以改名字、换配色，也可以切换访客。</p>
-      <p>点地图上的地名或「去哪里」选择目的地。机器人会沿路前往，到达后在附近散步。</p>
-      <p>点「说句话」编辑头顶气泡，长消息可在气泡中滚动阅读。</p>
-      <p>拖动地图，用滚轮或双指缩放。点定位键回到机器人身边。</p>
-      <p id="identity">访客存档保存在当前浏览器。清除网站数据会删除存档。更换浏览器会创建新访客。</p>
+      <h2 id="guide-title">畅游星海市</h2>
+      <p>首次进入自动生成访客与一台专属 MeRobot。点击机器人或头像可修改名字、更换机身涂装或切换访客档案。</p>
+      <p>点击空中悬浮地标或「去哪里」，机器人将沿发光走廊自主寻路；跨海时会自动展开水翼艇飞渡海峡，抵达后在附近悠闲漫步。</p>
+      <p>左键拖动平移视野，滚轮或双指连续缩放；<strong>右键拖动（或按住 Shift 拖动）可自由旋转 3D 俯瞰视角</strong>。右上角支持一键切换「晴昼 / 星暮 / 极夜」三种天象光影。</p>
+      <p>点击「说句话」编辑头顶全息气泡，长文本支持气泡内滚动浏览。</p>
+      <p id="identity" class="muted">当前为本地离线存档，清除浏览器数据将删除档案。</p>
     </div>
   </dialog>
-  <div id="notice" class="frame" role="status" hidden></div>
+
+  <div id="notice" class="glass" role="status" hidden></div>
 </body>
 </html>

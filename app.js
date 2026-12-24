@@ -3,33 +3,35 @@
 const $ = selector => document.querySelector(selector);
 const guestPrefix = 'merobot.guest.';
 const activeKey = 'merobot.active';
-const defaults = { name: '小蓝', color: 'blue', message: '你好，世界！', place: 'plaza' };
+const defaults = { name: '小蓝', color: 'blue', message: '欢迎来到星海市！', place: 'forum' };
 const allowed = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々〆〇A-Za-zÁÉÍÓÚÜÑáéíóúüñА-Яа-яЁё\u3000 .,!?¿¡;:'"()\-，。！？、；：“”‘’「」『』（）《》…—·・～〜]*$/u;
 const normalize = value => value.normalize('NFC');
 const count = value => Array.from(normalize(value)).length;
-const player = $('#player');
-const sprite = $('.sprite');
-const speech = $('.speech');
+
+const speech = $('#speech');
+const robotHit = $('#robot-hit');
 const words = $('#words');
 const nickname = $('#nickname');
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let noticeTimeout;
+
+// Set crisp inline SVG favicon
 const favicon = document.createElement('link');
 favicon.rel = 'icon';
-favicon.href = icon('logo').toDataURL();
+favicon.type = 'image/svg+xml';
+favicon.href = robotDataUrl('blue');
 document.head.append(favicon);
-let noticeTimeout;
 
 function notify(message) {
   clearTimeout(noticeTimeout);
   $('#notice').textContent = message;
   $('#notice').hidden = false;
-  noticeTimeout = setTimeout(() => $('#notice').hidden = true, 3000);
+  noticeTimeout = setTimeout(() => { $('#notice').hidden = true; }, 3200);
 }
 
 function validProfile(data) {
-  return data && typeof data.color === 'string' && Object.hasOwn(colors, data.color) &&
-    typeof data.place === 'string' &&
-    (data.place === 'plaza' || Object.hasOwn(places, data.place)) &&
+  return data &&
+    typeof data.color === 'string' && Object.hasOwn(colors, data.color) &&
+    typeof data.place === 'string' && Object.hasOwn(places, data.place) &&
     typeof data.message === 'string' && count(data.message) <= 512 && allowed.test(data.message) &&
     typeof data.name === 'string' && data.name.trim() && count(data.name) <= 10;
 }
@@ -58,10 +60,10 @@ function lastGuest() {
   return newGuestId();
 }
 
+const worldScene = new XinghaiScene($('#viewport'));
 let guestId;
 let guest;
 let walker;
-const camera = new Camera();
 
 function save(changes) {
   Object.assign(guest, readProfile(guestId), changes);
@@ -81,29 +83,27 @@ function enterWorld(id, profile) {
   save({});
   renderRobot();
   renderStatus();
-  drawTrail(walker,0);
-  camera.follow = true;
-  camera.focus(walker.position,true);
+  worldScene.locate(walker.position);
 }
 
 function renderRobot() {
-  sprite.replaceChildren(...['stand','blink','step'].map(pose => robot(guest.color, pose)));
+  worldScene.setRobotColor(guest.color);
   $('.portrait').replaceChildren(robot(guest.color, 'logo'));
   $('.portrait').style.background = colors[guest.color][3];
   $('#name').textContent = guest.name;
   $('.profile').title = guest.name + ' · 装扮机器人';
   speech.hidden = !guest.message;
   speech.querySelector('span').textContent = guest.message;
-  speech.classList.toggle('long',count(guest.message) > 20);
+  favicon.href = robotDataUrl(guest.color);
 }
 
 function renderStatus() {
-  const name = places[walker.destination]?.name ?? '中央广场';
+  const name = places[walker.destination].name;
   const moving = walker.route.length > 0;
-  $('#status').textContent = moving ? '前往' + name : name;
-  $('.status').classList.toggle('moving',moving);
+  $('#status').textContent = walker.sailing ? '水翼航行中' : moving ? '前往' + name : name;
+  $('.status').classList.toggle('moving', moving);
   document.querySelectorAll('[data-place]').forEach(button => {
-    if (button.dataset.place === walker.destination) button.setAttribute('aria-current','location');
+    if (button.dataset.place === walker.destination) button.setAttribute('aria-current', 'location');
     else button.removeAttribute('aria-current');
   });
 }
@@ -111,68 +111,117 @@ function renderStatus() {
 function travel(place) {
   $('#places').close();
   walker.travel(place);
-  camera.follow = true;
+  if (!worldScene.follow) worldScene.locate(walker.position);
   save({ place });
   renderStatus();
 }
 
+function browse(district) {
+  worldScene.lookAt(roads[district.center], 96);
+}
+
+let selectedDistrict;
+function selectDistrict(id) {
+  selectedDistrict = id;
+  for (const tab of $('#district-tabs').children) {
+    tab.setAttribute('aria-pressed', String(tab.dataset.district === id));
+  }
+  for (const button of $('#destination-list').children) {
+    button.hidden = places[button.dataset.place].district !== id;
+  }
+}
+
+const districtLabels = [];
+for (const [id, district] of Object.entries(districts)) {
+  const tab = document.createElement('button');
+  tab.type = 'button';
+  tab.dataset.district = id;
+  tab.textContent = district.name;
+  tab.onclick = () => selectDistrict(id);
+  $('#district-tabs').append(tab);
+
+  const label = document.createElement('button');
+  label.type = 'button';
+  label.className = 'district glass';
+  label.dataset.district = id;
+  label.append(icon(district.symbol), district.name);
+  label.onclick = () => browse(district);
+  $('#districts').append(label);
+  districtLabels.push({ el: label, pos: [district.origin[0], 24, district.origin[1]] });
+}
+
+const markerItems = [];
 for (const [id, place] of Object.entries(places)) {
-  for (const list of [$('#markers'), $('#destination-list')]) {
-    const button = document.createElement('button');
-    button.dataset.place = id;
-    button.append(icon(id), place.name);
-    if (list.id === 'markers') {
-      button.className = 'marker frame';
-      button.style.left = place.pin[0] + 'px';
-      button.style.top = place.pin[1] + 'px';
-    } else button.className = 'key';
-    button.onclick = () => travel(id);
-    list.append(button);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.place = id;
+  button.append(icon(place.icon), place.name);
+  button.onclick = () => travel(id);
+  $('#destination-list').append(button);
+
+  if (place.pin) {
+    const marker = document.createElement('button');
+    marker.type = 'button';
+    marker.className = 'marker';
+    marker.dataset.place = id;
+    marker.append(icon(place.icon), place.name);
+    marker.onclick = () => travel(id);
+    $('#markers').append(marker);
+    markerItems.push({ el: marker, pos: place.pin });
   }
 }
 
-const homeButton = document.createElement('button');
-homeButton.className = 'key';
-homeButton.dataset.place = 'plaza';
-homeButton.append(icon('logo'), '中央广场');
-homeButton.onclick = () => travel('plaza');
-$('#destination-list').append(homeButton);
+// Mood switcher (晴昼 / 星暮 / 极夜)
+document.querySelectorAll('.mood-switch button').forEach(btn => {
+  btn.onclick = () => {
+    const mood = btn.dataset.mood;
+    worldScene.applyMood(mood);
+    document.querySelectorAll('.mood-switch button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    $('#clock-icon').replaceChildren(icon(MOODS[mood].icon));
+  };
+});
 
-const markers = [...document.querySelectorAll('.marker')];
-function placeLabels() {
-  const [x, y] = walker.position;
-  const screenX = camera.x + x * camera.sx;
-  const screenY = camera.y + y * camera.sy;
-  const topSpace = screenY - $('header').getBoundingClientRect().bottom - sprite.offsetHeight;
-  speech.classList.toggle('compact', topSpace < 147);
-  const side = camera.width >= 530 && topSpace < 84;
-  speech.classList.toggle('right', side && screenX < camera.width / 2);
-  speech.classList.toggle('left', side && screenX >= camera.width / 2);
-  const bubble = speech.getBoundingClientRect();
-  const bot = sprite.getBoundingClientRect();
-  for (const marker of markers) {
-    const pin = marker.getBoundingClientRect();
-    const outside = pin.left < 0 || pin.right > camera.width || pin.bottom < 0 || pin.top > camera.height;
-    const overlaps = rect => pin.left < rect.right + 6 && pin.right > rect.left - 6 &&
-      pin.top < rect.bottom + 12 && pin.bottom > rect.top - 16;
-    marker.classList.toggle('obscured', outside || overlaps(bot) || (!speech.hidden && overlaps(bubble)));
-  }
-}
+// Radar minimap click & drag
+const minimap = $('#minimap');
+const moveCameraFromMinimap = event => {
+  const rect = minimap.getBoundingClientRect();
+  const u = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+  const v = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+  worldScene.lookAt(minimapToWorld(u, v), worldScene.overview ? 60 : Math.min(82, worldScene.desiredDistance));
+};
+minimap.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  minimap.setPointerCapture(e.pointerId);
+  moveCameraFromMinimap(e);
+});
+minimap.addEventListener('pointermove', e => {
+  if (minimap.hasPointerCapture(e.pointerId)) moveCameraFromMinimap(e);
+});
+
+$('#preview-area').onclick = () => {
+  $('#places').close();
+  browse(districts[selectedDistrict]);
+};
+$('#other-side').onclick = () => {
+  const target = districts[$('#other-side').dataset.district];
+  if (target) browse(target);
+};
+$('#overview').onclick = () => worldScene.showCity();
 
 for (const dialog of document.querySelectorAll('dialog')) {
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'close';
-  close.setAttribute('aria-label','关闭');
+  close.setAttribute('aria-label', '关闭');
   close.append(icon('close'));
   close.onclick = () => dialog.close();
   dialog.append(close);
-  dialog.addEventListener('click',event => {
+  dialog.addEventListener('click', event => {
     if (event.target === dialog) dialog.close();
   });
 }
 
-for (const [id,[label,fill]] of Object.entries(colors)) {
+for (const [id, [label, fill]] of Object.entries(colors)) {
   const swatch = document.createElement('input');
   swatch.type = 'radio';
   swatch.name = 'color';
@@ -187,7 +236,7 @@ for (const [id,[label,fill]] of Object.entries(colors)) {
 function customize(create) {
   const profile = create ? defaults : guest;
   $('#custom-title').textContent = create ? '创建机器人' : '我的机器人';
-  $('#custom-save').textContent = create ? '创建并进入' : '保存';
+  $('#custom-save').textContent = create ? '创建并进入' : '保存配置';
   $('#switch-guest').hidden = create;
   $('#customize .error').textContent = '';
   nickname.value = create ? '' : profile.name;
@@ -196,7 +245,8 @@ function customize(create) {
   $('#customize').showModal();
   if (create) nickname.focus();
 }
-$('#profile').onclick = $('.sprite').onclick = () => customize(false);
+
+$('#profile').onclick = robotHit.onclick = () => customize(false);
 $('#create-guest').onclick = () => {
   $('#guests').close();
   customize(true);
@@ -211,11 +261,11 @@ $('#switch-guest').onclick = () => {
       if (!profile) continue;
       const button = document.createElement('button');
       const status = document.createElement('span');
-      status.textContent = id === guestId ? '当前访客' : '进入';
-      button.append(robot(profile.color, 'logo'),profile.name,status);
+      status.textContent = id === guestId ? '当前档案' : '进入';
+      button.append(robot(profile.color, 'logo'), profile.name, status);
       button.onclick = () => {
         const current = readProfile(id);
-        if (current && id !== guestId) enterWorld(id,current);
+        if (current && id !== guestId) enterWorld(id, current);
         $('#guests').close();
       };
       list.append(button);
@@ -231,7 +281,7 @@ $('#switch-guest').onclick = () => {
 $('#custom-form').onsubmit = event => {
   event.preventDefault();
   const name = normalize(nickname.value.trim());
-  if (!name || count(name) > 10 || !allowed.test(name.replace(/[0-9]/g,''))) {
+  if (!name || count(name) > 10 || !allowed.test(name.replace(/[0-9]/g, ''))) {
     $('#customize .error').textContent = '请使用 1 到 10 个中、英、日、俄、西语字符或数字';
     return;
   }
@@ -249,12 +299,12 @@ function validateMessage() {
   const value = normalize(words.value);
   const size = count(value);
   $('#length').textContent = size + ' / 512';
-  $('#length').classList.toggle('invalid',size > 512);
+  $('#length').classList.toggle('invalid', size > 512);
   let error = '';
   if (size > 512) error = '超出 ' + (size - 512) + ' 个字，请缩短后再保存';
   else if (!allowed.test(value)) error = '包含不支持的字符，请使用指定语言和常用标点，保持一行';
   $('#message .error').textContent = error;
-  words.setAttribute('aria-invalid',String(Boolean(error)));
+  words.setAttribute('aria-invalid', String(Boolean(error)));
   $('#message [type=submit]').disabled = Boolean(error);
   return !error;
 }
@@ -280,14 +330,15 @@ $('#message-form').onsubmit = event => {
   $('#message').close();
 };
 
-$('#go').onclick = () => $('#places').showModal();
-$('#help').onclick = () => $('#guide').showModal();
-$('#zoom-in').onclick = () => camera.scale(camera.zoom * 1.25);
-$('#zoom-out').onclick = () => camera.scale(camera.zoom / 1.25);
-$('#locate').onclick = () => {
-  camera.follow = true;
-  camera.focus(walker.position,true);
+$('#go').onclick = () => {
+  const current = districtAt([worldScene.target.x, worldScene.target.z]);
+  selectDistrict(current?.id ?? places[walker.destination].district);
+  $('#places').showModal();
 };
+$('#help').onclick = () => $('#guide').showModal();
+$('#zoom-in').onclick = () => worldScene.zoomBy(0.76);
+$('#zoom-out').onclick = () => worldScene.zoomBy(1.3);
+$('#locate').onclick = () => worldScene.locate(walker.position);
 $('#fullscreen').hidden = !document.fullscreenEnabled;
 $('#fullscreen').onclick = async () => {
   try {
@@ -298,57 +349,138 @@ $('#fullscreen').onclick = async () => {
   }
 };
 document.addEventListener('fullscreenchange', () => {
-  const full = !!document.fullscreenElement;
+  const full = Boolean(document.fullscreenElement);
   const button = $('#fullscreen');
   button.replaceChildren(icon(full ? 'shrink' : 'expand'));
   button.title = full ? '退出全屏' : '全屏';
-  button.setAttribute('aria-label',button.title);
+  button.setAttribute('aria-label', button.title);
 });
 
 function updateClock() {
-  $('time').textContent = new Date().toTimeString().slice(0,5);
+  $('time').textContent = new Date().toTimeString().slice(0, 5);
 }
 updateClock();
-setInterval(updateClock,10000);
+setInterval(updateClock, 10000);
 
-window.addEventListener('storage',event => {
+window.addEventListener('storage', event => {
   if (event.key !== guestId) return;
   const profile = readProfile(guestId);
   if (!profile) return;
   if (profile.place !== guest.place) walker.travel(profile.place);
-  Object.assign(guest,profile);
+  Object.assign(guest, profile);
   renderRobot();
   renderStatus();
 });
 
+function updateOverlay() {
+  document.body.classList.toggle('overview', worldScene.overview);
+  const w = $('#viewport').clientWidth;
+  const h = $('#viewport').clientHeight;
+  const headerBottom = $('header').getBoundingClientRect().bottom;
+  const dockTop = $('.dock').getBoundingClientRect().top;
+
+  // Update live district indicator & quick-jump pill
+  const area = districtAt([worldScene.target.x, worldScene.target.z]);
+  const title = worldScene.overview ? '星海市' : area?.name ?? '星海海峡';
+  if ($('#town-label').textContent !== title) $('#town-label').textContent = title;
+
+  const westbound = worldScene.target.x > 0;
+  const other = $('#other-side');
+  const nextDist = westbound ? districts.bay : districts.spire;
+  if (other.dataset.district !== nextDist.id) {
+    other.dataset.district = nextDist.id;
+    other.classList.toggle('left', westbound);
+    other.replaceChildren(icon(nextDist.symbol), nextDist.name);
+  }
+
+  // Minimap beacon & camera box
+  const [bx, by] = worldToMinimap(walker.position);
+  $('#beacon').style.left = bx + '%';
+  $('#beacon').style.top = by + '%';
+  const [cx, cy] = worldToMinimap([worldScene.target.x, worldScene.target.z]);
+  $('#cam-dot').style.left = Math.max(4, Math.min(96, cx)) + '%';
+  $('#cam-dot').style.top = Math.max(6, Math.min(94, cy)) + '%';
+  const boxScale = Math.max(0.6, Math.min(2.6, worldScene.distance / 52));
+  $('#cam-dot').style.width = (22 * boxScale) + 'px';
+  $('#cam-dot').style.height = (12 * boxScale) + 'px';
+
+  // Project 3D district overview labels
+  for (const d of districtLabels) {
+    const p = worldScene.project(...d.pos);
+    if (!p || !worldScene.overview) {
+      d.el.style.display = 'none';
+      continue;
+    }
+    d.el.style.display = 'flex';
+    d.el.style.left = p[0] + 'px';
+    d.el.style.top = p[1] + 'px';
+  }
+
+  // Project 3D floating landmark pins
+  for (const m of markerItems) {
+    const p = worldScene.project(...m.pos);
+    const out = !p || p[0] < 46 || p[0] > w - 46 || p[1] < headerBottom + 18 || p[1] > dockTop - 22 || worldScene.overview;
+    m.el.classList.toggle('obscured', out);
+    if (p && !out) {
+      m.el.style.left = p[0] + 'px';
+      m.el.style.top = p[1] + 'px';
+    }
+  }
+
+  // Project robot hit target & speech bubble
+  const botBase = walker.sailing ? 0.1 : 1.05;
+  const botScreen = worldScene.project(walker.position[0], botBase + 1.8, walker.position[1]);
+  const headScreen = worldScene.project(walker.position[0], botBase + 4.35, walker.position[1]);
+  if (botScreen && !worldScene.overview) {
+    robotHit.style.display = 'block';
+    robotHit.style.left = botScreen[0] + 'px';
+    robotHit.style.top = botScreen[1] + 'px';
+  } else {
+    robotHit.style.display = 'none';
+  }
+  if (headScreen && !worldScene.overview && guest.message &&
+      headScreen[0] > 40 && headScreen[0] < w - 40 && headScreen[1] > headerBottom + 10 && headScreen[1] < dockTop) {
+    speech.hidden = false;
+    speech.style.left = Math.max(110, Math.min(w - 110, headScreen[0])) + 'px';
+    speech.style.top = Math.max(headerBottom + 76, headScreen[1] - 12) + 'px';
+  } else {
+    speech.hidden = true;
+  }
+}
+
 let lastTime = 0;
-let lastEffects = 0;
-let lastLayout = 0;
 function frame(time) {
-  const dt = Math.min(.08,(time - lastTime) / 1000);
+  const dt = Math.min(0.06, (time - lastTime) / 1000 || 0.016);
   lastTime = time;
   const traveling = walker.route.length > 0;
+  const sailing = walker.sailing;
   walker.advance(dt);
-  if (traveling) {
-    drawTrail(walker,time);
-    if (!walker.route.length) renderStatus();
-  }
-  player.style.left = walker.position[0] + 'px';
-  player.style.top = walker.position[1] + 'px';
-  player.classList.toggle('walking', !!(walker.route.length || walker.strollTarget));
-  player.classList.toggle('blink',time % 4100 < 145);
-  if (camera.follow) camera.focus(walker.position);
-  if (time - lastLayout > 65) {
-    lastLayout = time;
-    placeLabels();
-  }
-  if (time - lastEffects > 90 && !reducedMotion.matches) {
-    lastEffects = time;
-    environment(time);
-  }
+  if (sailing !== walker.sailing || (traveling && !walker.route.length)) renderStatus();
+  worldScene.render(walker, dt);
+  updateOverlay();
   requestAnimationFrame(frame);
 }
 
 const initialId = lastGuest();
 enterWorld(initialId, readProfile(initialId) ?? { ...defaults });
+
+// Optional URL parameters for deep-linking moods & camera views (?mood=day&view=overview)
+const params = new URLSearchParams(location.search);
+const moodParam = params.get('mood');
+if (moodParam && Object.hasOwn(MOODS, moodParam)) {
+  worldScene.applyMood(moodParam);
+  document.querySelectorAll('.mood-switch button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mood === moodParam)));
+  $('#clock-icon').replaceChildren(icon(MOODS[moodParam].icon));
+}
+const viewParam = params.get('view');
+if (params.get('go') && Object.hasOwn(places, params.get('go'))) {
+  travel(params.get('go'));
+}
+if (viewParam === 'overview') {
+  worldScene.showCity();
+  worldScene.updateCamera(true);
+} else if (viewParam && Object.hasOwn(districts, viewParam)) {
+  browse(districts[viewParam]);
+  worldScene.updateCamera(true);
+}
 requestAnimationFrame(frame);
