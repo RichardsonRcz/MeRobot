@@ -1,5 +1,7 @@
 # MeRobot · 晴湾镇
 
+[在线进入晴湾镇](https://richardsonrcz.github.io/MeRobot/) · 支持手机和电脑，访客无需注册。
+
 一座可自由探索的 2.5D 像素海滨小镇。用现代浏览器打开 [index.html](./index.html) 即可进入。地图、字体和脚本都随项目提供，可以离线运行。
 
 ## 玩法
@@ -14,6 +16,10 @@
 访客无需注册。每个本地访客拥有一台机器人，其名字、配色、气泡和最近的目的地保存在浏览器的 localStorage 中。同一浏览器下可切换访客，清除网站数据将删除存档。不同浏览器、设备和站点地址各自保存。当前版本为单机世界。
 
 [world.js](./world.js) 中的道路节点、连线和地标共用底图的 1672 × 941 坐标。扩展场景时，在 `roads` 和 `streets` 接入新路径，在 `places` 填写地名、标签位置和散步点，并在 [art.js](./art.js) 添加同名图标。地图按钮和目的地菜单会自动读取这些数据。
+
+## 发布到 GitHub Pages
+
+GitHub Pages 从 `gh-pages` 分支根目录发布。要上线新版，先在 `main` 分支提交改动，再运行 `git push origin main main:gh-pages`。可在 [Actions](https://github.com/RichardsonRcz/MeRobot/actions) 查看部署进度。
 
 ## 素材
 
