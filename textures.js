@@ -294,7 +294,7 @@ const Textures = (() => {
     return { map: finish(cc, 1, 2, true), emissiveMap: finish(ec, 1, 2, true) };
   }
 
-  function robotVisor(glowHex = '#7ce7ff', blink = false) {
+  function robotVisor(glowHex = '#7ce7ff', expr = 'normal') {
     const [c, ctx] = makeCanvas(256, 128);
     const g = ctx.createLinearGradient(0, 0, 0, 128);
     g.addColorStop(0, '#18345e');
@@ -305,7 +305,7 @@ const Textures = (() => {
 
     const blush = (x) => {
       const bg = ctx.createRadialGradient(x, 86, 2, x, 86, 24);
-      bg.addColorStop(0, 'rgba(255, 160, 214, 0.5)');
+      bg.addColorStop(0, expr === 'happy' || expr === 'star' ? 'rgba(255, 130, 198, 0.75)' : 'rgba(255, 160, 214, 0.5)');
       bg.addColorStop(1, 'rgba(255, 160, 214, 0)');
       ctx.fillStyle = bg;
       ctx.beginPath(); ctx.arc(x, 86, 24, 0, Math.PI * 2); ctx.fill();
@@ -313,15 +313,36 @@ const Textures = (() => {
     blush(48); blush(208);
 
     ctx.save();
-    ctx.shadowColor = glowHex;
+    ctx.shadowColor = expr === 'star' ? '#ffe07d' : glowHex;
     ctx.shadowBlur = 20;
-    ctx.fillStyle = glowHex;
-    ctx.strokeStyle = glowHex;
-    if (blink) {
-      ctx.lineWidth = 11;
+    ctx.fillStyle = expr === 'star' ? '#ffe07d' : glowHex;
+    ctx.strokeStyle = expr === 'star' ? '#ffe07d' : glowHex;
+
+    if (expr === 'blink' || expr === 'happy') {
+      ctx.lineWidth = expr === 'happy' ? 12 : 11;
       ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(92, 68, 20, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
-      ctx.beginPath(); ctx.arc(164, 68, 20, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      ctx.beginPath(); ctx.arc(92, 68, expr === 'happy' ? 22 : 20, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+      ctx.beginPath(); ctx.arc(164, 68, expr === 'happy' ? 22 : 20, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+    } else if (expr === 'sleepy') {
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.moveTo(72, 66); ctx.lineTo(110, 66); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(146, 66); ctx.lineTo(184, 66); ctx.stroke();
+    } else if (expr === 'star') {
+      const star = (cx, cy, r) => {
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const rad = i % 2 === 0 ? r : r * 0.42;
+          const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+          else ctx.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+      };
+      star(92, 58, 25);
+      star(164, 58, 25);
     } else {
       const eye = (cx) => {
         ctx.beginPath();
@@ -335,10 +356,14 @@ const Textures = (() => {
       };
       eye(92); eye(164);
     }
+
     ctx.lineWidth = 5.5;
     ctx.lineCap = 'round';
-    ctx.globalAlpha = blink ? 0.92 : 0.65;
-    ctx.beginPath(); ctx.arc(128, 78, 15, Math.PI * 0.2, Math.PI * 0.8); ctx.stroke();
+    ctx.globalAlpha = expr === 'sleepy' ? 0.4 : 0.72;
+    ctx.beginPath();
+    if (expr === 'happy' || expr === 'star') ctx.arc(128, 76, 17, Math.PI * 0.12, Math.PI * 0.88);
+    else ctx.arc(128, 78, 14, Math.PI * 0.22, Math.PI * 0.78);
+    ctx.stroke();
     ctx.restore();
 
     const tex = new THREE.CanvasTexture(c);

@@ -220,6 +220,20 @@ const iconDefs = {
          <path d="M9.6 9.3a2.6 2.6 0 1 1 4.1 2.1c-.9.7-1.7 1.1-1.7 2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
          <circle cx="12" cy="16.9" r="1.1" fill="currentColor"/>`,
   close: `<path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
+  volume: `<path d="M4.5 9.5H8l4.5-3.8v12.6L8 14.5H4.5v-5Z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+           <path d="M15.8 9a4.2 4.2 0 0 1 0 6M18.4 6.6a7.6 7.6 0 0 1 0 10.8" stroke="#68eeff" stroke-width="1.7" stroke-linecap="round"/>`,
+  mute: `<path d="M4.5 9.5H8l4.5-3.8v12.6L8 14.5H4.5v-5Z" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+         <path d="m16 9.5 4.5 5M20.5 9.5l-4.5 5" stroke="#ff8f9e" stroke-width="1.8" stroke-linecap="round"/>`,
+  door: `<path d="M6 20V5.5A1.5 1.5 0 0 1 7.5 4h9A1.5 1.5 0 0 1 18 5.5V20" fill="#68ebff" fill-opacity=".22" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+         <path d="M4 20h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+         <circle cx="14.2" cy="12" r="1.2" fill="#ffe084"/>`,
+  exit: `<path d="M9.5 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+         <path d="M14 8l4.5 4-4.5 4M9.5 12h9" stroke="#68eeff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+  wave: `<path d="M8.5 12.5V6.5a1.5 1.5 0 0 1 3 0v4M11.5 10.5V5a1.5 1.5 0 0 1 3 0v5.5M14.5 10.5V6.8a1.5 1.5 0 0 1 3 0V13a6 6 0 0 1-11.5 2.4L4.2 12a1.4 1.4 0 0 1 2.4-1.4L8.5 12.5Z" fill="#68efff" fill-opacity=".2" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>`,
+  sparkle: `<path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z" fill="#ffe184" fill-opacity=".35" stroke="#ffe184" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="m18.5 15.5.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" fill="#82f3ff"/>`,
+  sleep: `<path d="M6 7h6l-6 6h6M13.5 11.5H18l-4.5 4.5H18" stroke="#b9c8ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+  sakura: `<path d="M12 3.5c2 1.8 2.5 4.2.9 6 2.2-1 4.6-.1 5.6 2-2.2 1.4-4.5 1.4-5.7.1 1.4 1.9 1.1 4.4-.7 6.1-1.9-1.6-2.4-3.8-1.4-5.5-2.1 1.2-4.6.5-5.7-1.6 1.9-1.4 4.2-1.6 5.6-.3-1.3-1.9-.9-4.7 1.4-6.8Z" fill="#ffb8da" fill-opacity=".55" stroke="#ff95c8" stroke-width="1.3" stroke-linejoin="round"/>`,
   boat: `<defs>
            <linearGradient id="skimmer-hull" x1="0%" y1="0%" x2="100%" y2="0%">
              <stop offset="0%" stop-color="#d7ecff"/>

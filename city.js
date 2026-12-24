@@ -49,6 +49,7 @@ const districts = {
         name: '樱花学校',
         pin: [-64, 12.5, -13],
         anchor: [-64, -13],
+        interior: 'school',
         stroll: [[-58.5, -9], [-61, -6.2], [-56.5, -7.2], [-59.5, -10.2]]
       },
       cbd: {
@@ -61,6 +62,7 @@ const districts = {
         name: '星光商场',
         pin: [-28, 12.5, -12.5],
         anchor: [-28, -12.5],
+        interior: 'mall',
         stroll: [[-31.5, -8], [-29, -6.2], [-34, -6.5], [-32.2, -9.6]]
       },
       park: {
@@ -73,6 +75,7 @@ const districts = {
         name: '汉堡餐厅',
         pin: [-37.5, 10.2, 6.2],
         anchor: [-37.5, 6.2],
+        interior: 'food',
         stroll: [[-37.5, 9.5], [-40.5, 10.2], [-34.5, 10.2], [-37.5, 11.8]]
       },
       tower: {
@@ -128,18 +131,21 @@ const districts = {
         name: '望星天文台',
         pin: [28.5, 13.8, -13.2],
         anchor: [30.5, -13],
+        interior: 'observatory',
         stroll: [[33.5, -9.2], [35.5, -7.2], [31.5, -7.6], [36, -10.5]]
       },
       crystal: {
         name: '星晶大厦',
-        pin: [61.5, 21.5, -13.5],
+        pin: [61.5, 18.2, -13.5],
         anchor: [61.5, -13.5],
+        interior: 'crystal',
         stroll: [[58.5, -9.2], [56, -7.5], [60.8, -7], [55.8, -10.2]]
       },
       gallery: {
         name: '星海美术馆',
         pin: [34.5, 10.6, 8.2],
         anchor: [34.5, 7.6],
+        interior: 'gallery',
         stroll: [[34.5, 13.5], [31.8, 12.6], [37.5, 12.8], [34.5, 15.2]]
       },
       station: {

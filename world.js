@@ -17,6 +17,7 @@ for (const [id, district] of Object.entries(districts)) {
       name: landmark.name,
       icon: landmark.icon ?? name,
       anchor: landmark.anchor,
+      interior: landmark.interior ?? null,
       pin: landmark.pin,
       stroll: landmark.stroll
     };

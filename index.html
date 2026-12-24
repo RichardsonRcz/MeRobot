@@ -7,11 +7,17 @@
   <title>MeRobot · 星海市</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="vendor/three.min.js"></script>
+  <script defer src="vendor/supabase.min.js"></script>
   <script defer src="art.js"></script>
   <script defer src="city.js"></script>
   <script defer src="world.js"></script>
   <script defer src="textures.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="avatars.js"></script>
+  <script defer src="landmarks.js"></script>
+  <script defer src="interiors.js"></script>
   <script defer src="scene3d.js"></script>
+  <script defer src="network.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body data-mood="dusk">
@@ -19,29 +25,46 @@
     <div id="overlay" aria-hidden="false">
       <nav id="markers" aria-label="地图目的地"></nav>
       <nav id="districts" aria-label="街区"></nav>
+      <div id="remote-layer" aria-label="在线访客"></div>
       <button id="robot-hit" type="button" aria-label="装扮我的机器人"></button>
       <button class="speech glass" id="speech" type="button" aria-label="编辑头顶气泡"><span></span></button>
     </div>
   </main>
 
+  <div id="transition" aria-hidden="true"></div>
+
   <header>
-    <div class="brand glass">
-      <span class="brand-logo" data-icon="logo"></span>
-      <h1>Me<span>Robot</span></h1>
-      <span class="town" id="town-label">星海市</span>
+    <div class="brand-wrap">
+      <div class="brand glass">
+        <span class="brand-logo" data-icon="logo"></span>
+        <h1>Me<span>Robot</span></h1>
+        <span class="town" id="town-label">星海市</span>
+      </div>
+      <button id="online-pill" class="glass online-pill connecting" type="button" aria-label="查看在线玩家">
+        <i></i><span id="online-text">连接中…</span>
+      </button>
     </div>
 
     <div class="tools">
       <div class="mood-switch glass" role="group" aria-label="时间氛围">
+        <button type="button" data-mood="auto" aria-pressed="false">自动</button>
         <button type="button" data-mood="day" aria-pressed="false">晴昼</button>
         <button type="button" data-mood="dusk" aria-pressed="true">星暮</button>
         <button type="button" data-mood="night" aria-pressed="false">极夜</button>
       </div>
+      <button class="glass weather-btn" id="weather" type="button" aria-label="切换天气" title="切换天气（樱花 / 星雨 / 晴朗）">
+        <span id="weather-icon" data-icon="sakura"></span><span id="weather-label">樱花</span>
+      </button>
+      <button class="glass square" id="audio-toggle" type="button" aria-label="静音切换" title="环境音效开关" data-icon="volume"></button>
       <div class="clock glass"><span id="clock-icon" data-icon="sun"></span><time>00:00</time></div>
       <button class="glass square" id="fullscreen" aria-label="全屏" title="全屏" data-icon="expand"></button>
       <button class="glass square" id="help" aria-label="操作指南" title="操作指南" data-icon="help"></button>
     </div>
   </header>
+
+  <button id="exit-interior" class="glass" type="button" hidden>
+    <span data-icon="exit"></span><span>返回街道</span>
+  </button>
 
   <aside class="atlas glass" aria-label="城市导航">
     <button id="overview" aria-label="城市总览" title="城市总览">
@@ -79,19 +102,32 @@
     <button class="glass square" id="locate" aria-label="定位机器人" title="定位机器人" data-icon="target"></button>
   </aside>
 
-  <section class="dock glass" aria-label="我的机器人">
-    <button class="profile" id="profile" aria-label="装扮我的机器人">
-      <span class="portrait"></span>
-      <span class="details">
-        <span class="name"><strong id="name"></strong><span data-icon="pencil"></span></span>
-        <span class="status"><i></i><span id="status" role="status"></span></span>
-      </span>
-    </button>
-    <div class="actions">
-      <button class="action-btn primary" id="go"><span data-icon="pin"></span>去哪里</button>
-      <button class="action-btn accent" id="say"><span data-icon="chat"></span>说句话</button>
+  <div class="dock-wrap">
+    <div class="quick-bar">
+      <div class="emotes glass" role="group" aria-label="互动姿态">
+        <button type="button" data-emote="wave" title="招手"><span data-icon="wave"></span><span>招手</span></button>
+        <button type="button" data-emote="cheer" title="欢呼"><span data-icon="sparkle"></span><span>欢呼</span></button>
+        <button type="button" data-emote="rest" title="休息"><span data-icon="sleep"></span><span>休息</span></button>
+      </div>
+      <button id="enter-interior" class="enter-btn glass" type="button" hidden>
+        <span data-icon="door"></span><span id="enter-label">进入室内</span>
+      </button>
     </div>
-  </section>
+
+    <section class="dock glass" aria-label="我的机器人">
+      <button class="profile" id="profile" aria-label="装扮我的机器人">
+        <span class="portrait"></span>
+        <span class="details">
+          <span class="name"><strong id="name"></strong><span data-icon="pencil"></span></span>
+          <span class="status"><i></i><span id="status" role="status"></span></span>
+        </span>
+      </button>
+      <div class="actions">
+        <button class="action-btn primary" id="go"><span data-icon="pin"></span>去哪里</button>
+        <button class="action-btn accent" id="say"><span data-icon="chat"></span>说句话</button>
+      </div>
+    </section>
+  </div>
 
   <dialog id="places" aria-labelledby="places-title">
     <div class="panel">
@@ -138,14 +174,22 @@
     </form>
   </dialog>
 
+  <dialog id="online" aria-labelledby="online-title">
+    <div class="panel">
+      <h2 id="online-title">星海市在线访客</h2>
+      <p class="muted" id="online-summary">每位访客拥有独立的云端身份，仅可控制自己的机器人。</p>
+      <div id="online-list"></div>
+    </div>
+  </dialog>
+
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="panel">
-      <h2 id="guide-title">畅游星海市</h2>
-      <p>首次进入自动生成访客与一台专属 MeRobot。点击机器人或头像可修改名字、更换机身涂装或切换访客档案。</p>
-      <p>点击空中悬浮地标或「去哪里」，机器人将沿发光走廊自主寻路；跨海时会自动展开水翼艇飞渡海峡，抵达后在附近悠闲漫步。</p>
-      <p>左键拖动平移视野，滚轮或双指连续缩放；<strong>右键拖动（或按住 Shift 拖动）可自由旋转 3D 俯瞰视角</strong>。右上角支持一键切换「晴昼 / 星暮 / 极夜」三种天象光影。</p>
-      <p>点击「说句话」编辑头顶全息气泡，长文本支持气泡内滚动浏览。</p>
-      <p id="identity" class="muted">当前为本地离线存档，清除浏览器数据将删除档案。</p>
+      <h2 id="guide-title">畅游星海市 · V4.0 联机版</h2>
+      <p><strong>多人同屏</strong>：已接入 Supabase 匿名身份与实时频道，免注册即可与其他访客同屏漫步、互看气泡与动作，并由数据库 RLS 保证每位访客只能修改自己的机器人。点击左上角「在线」胶囊可查看访客列表、飞去TA身边或本地屏蔽气泡。</p>
+      <p><strong>建筑内部</strong>：前往樱花学校、星光商场、汉堡餐厅、望星天文台、星晶大厦或星海美术馆，点击底部「进入室内」或建筑本体进入 3D 室内微场景；双方都在同一室内时也能互相看见。</p>
+      <p><strong>世界互动</strong>：点击长椅休息、喷泉共振、磁悬浮加速鸣笛、游艇或全息终端彩蛋；底部可触发「招手 / 欢呼 / 休息」姿态并同步给其他在线玩家。</p>
+      <p><strong>视角与氛围</strong>：左键拖动平移，滚轮或双指缩放，右键/Shift 拖动旋转 3D 俯瞰视角；右上角支持自动天象、樱花/星雨天气与 Web Audio 静音开关。</p>
+      <p id="identity" class="muted">云端档案自动与本浏览器绑定，断网时自动降级为单机模式继续游玩。</p>
     </div>
   </dialog>
 
