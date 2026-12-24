@@ -1,8 +1,8 @@
 'use strict';
 
 // Single source of truth for Xinghai City 3D world coordinates (right-handed Y-up).
-// All existing district & landmark IDs are preserved for full localStorage compatibility.
-const worldBounds = { width: 158, depth: 76, minX: -79, maxX: 79, minZ: -38, maxZ: 38 };
+// V6.0 adds the levitating sky archipelago `aether` (elevation 20.5) including the AI Secret Base (`nexus`).
+const worldBounds = { width: 158, depth: 98, minX: -79, maxX: 79, minZ: -64, maxZ: 34 };
 
 const districts = {
   bay: {
@@ -13,6 +13,7 @@ const districts = {
     center: 'plaza',
     origin: [-46, 0],
     radius: [29.5, 22.5],
+    elevation: 0,
     nodes: {
       plaza: [-46, 0.5],
       west: [-54, -1.5],
@@ -100,6 +101,7 @@ const districts = {
     center: 'forum',
     origin: [46, 0],
     radius: [29.5, 22.5],
+    elevation: 0,
     nodes: {
       spireDock: [16, 12.5],
       spLanding: [21.8, 12.2],
@@ -161,11 +163,81 @@ const districts = {
         stroll: [[46, 0.5], [49, 2.2], [43, -1.8], [44.2, 3.2]]
       }
     }
+  },
+  aether: {
+    id: 'aether',
+    name: '云上浮岛',
+    subtitle: 'AI 幻想秘境',
+    symbol: 'cloud',
+    center: 'nexus',
+    origin: [0, -40],
+    radius: [23.5, 16.5],
+    elevation: 20.5,
+    nodes: {
+      aetherGate: [0, -29.2],
+      aetherPlaza: [0, -35.8],
+      sanctum: [-12.5, -40.5],
+      aerie: [12.5, -40.5],
+      nexus: [0, -42.5]
+    },
+    paths: [
+      ['aetherGate', 'aetherPlaza', 'nexus'],
+      ['aetherPlaza', 'sanctum', 'nexus'],
+      ['aetherPlaza', 'aerie', 'nexus']
+    ],
+    landmarks: {
+      nexus: {
+        name: 'AI 秘密基地',
+        icon: 'nexus',
+        pin: [0, 34.5, -44.5],
+        anchor: [0, -44.5],
+        interior: 'nexus',
+        stroll: [[0, -42.5], [-4.2, -39.5], [4.2, -39.5], [0, -36.5]]
+      },
+      sanctum: {
+        name: '星辉圣殿',
+        icon: 'crystal',
+        pin: [-14.2, 30.8, -42.2],
+        anchor: [-14.2, -42.2],
+        stroll: [[-12.5, -40.5], [-10.5, -38.8], [-14.5, -38.2], [-11.5, -42.2]]
+      },
+      aerie: {
+        name: '云海观星阁',
+        icon: 'cloud',
+        pin: [14.2, 31.4, -42.2],
+        anchor: [14.2, -42.2],
+        stroll: [[12.5, -40.5], [10.5, -38.8], [14.5, -38.2], [11.5, -42.2]]
+      },
+      aetherGate: {
+        name: '云港广场',
+        icon: 'sparkle',
+        anchor: [0, -29.2],
+        stroll: [[0, -29.2], [-3.2, -31.5], [3.2, -31.5], [0, -33.2]]
+      }
+    }
   }
 };
 
 const seaNodes = { buoy: [0, 12.5] };
 const ferries = [['bayDock', 'buoy'], ['buoy', 'spireDock']];
+
+// Luminous diagonal Sky-Lift Energy Bridges connecting lower islands up to Aether floating archipelago!
+const skyNodes = {
+  skyWest: [-15.5, -19.5],
+  skyEast: [15.5, -19.5]
+};
+const skyLinks = [
+  ['mall', 'skyWest'],
+  ['skyWest', 'aetherGate'],
+  ['observatory', 'skyEast'],
+  ['skyEast', 'aetherGate']
+];
+
+const nodeElevation = {};
+for (const d of Object.values(districts)) {
+  for (const n of Object.keys(d.nodes)) nodeElevation[n] = d.elevation || 0;
+}
+Object.assign(nodeElevation, { buoy: -0.95, skyWest: 10.5, skyEast: 10.5 });
 
 function districtAt([x, z]) {
   return Object.values(districts).find(d => {

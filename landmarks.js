@@ -61,6 +61,7 @@ class CityBuilder {
   buildAll() {
     this.buildDistantHorizon();
     this.buildIslands();
+    this.buildAetherFloatingDistrict();
     this.buildRoadNetwork();
     this.buildSkyBridge();
     this.buildBayLandmarks();
@@ -68,6 +69,160 @@ class CityBuilder {
     this.buildMaglevLoop();
     this.buildTreesAndProps();
     this.buildInteractiveProps();
+  }
+
+  buildAetherFloatingDistrict() {
+    // V6.0 Levitating Sky Archipelago (`aether`, elevation 20.5) hovering north-center over the strait!
+    const ey = 20.5;
+    const g = new THREE.Group();
+    g.position.set(0, ey, -40);
+
+    // Inverted faceted levitating crystal-rock under-island
+    const rockGeo = new THREE.ConeGeometry(21.5, 17.5, 12);
+    rockGeo.scale(1.08, 1, 0.76);
+    rockGeo.rotateX(Math.PI);
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x3b648f, roughness: 0.58, metalness: 0.22, emissive: 0x0f325c, emissiveIntensity: 0.35, flatShading: true });
+    const under = new THREE.Mesh(rockGeo, rockMat);
+    under.position.y = -8.8;
+    g.add(under);
+
+    // Glowing anti-gravity underside crystal core & floating rings
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(3.2, 0), this.mats.cyanGlow);
+    core.scale.set(1, 2.2, 1);
+    core.position.y = -15.5;
+    g.add(core);
+    this.addGlowSprite(g, this.tex.glowCyan, 16, 0, -14.5, 0, 0.7);
+    this.addHoloRing(g, this.tex.holoGold, 14.5, -2.5, 0, 0, 0.25, 0.65);
+
+    // Main pearl-titanium levitating deck + emerald garden ring
+    const deckGeo = new THREE.CylinderGeometry(1, 1.06, 1.4, 48);
+    deckGeo.scale(23.5, 1, 16.5);
+    const deck = new THREE.Mesh(deckGeo, this.mats.titanium);
+    deck.position.y = -0.35;
+    deck.receiveShadow = true;
+    g.add(deck);
+    const lawnGeo = new THREE.CylinderGeometry(0.95, 0.96, 0.28, 48);
+    lawnGeo.scale(23.5, 1, 16.5);
+    const lawn = new THREE.Mesh(lawnGeo, new THREE.MeshStandardMaterial({ color: 0x45d6b0, roughness: 0.72, emissive: 0x104c4a, emissiveIntensity: 0.25 }));
+    lawn.position.y = 0.42;
+    lawn.receiveShadow = true;
+    g.add(lawn);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.015, 8, 72), this.mats.goldGlow);
+    rim.rotation.x = Math.PI / 2;
+    rim.scale.set(23.6, 16.6, 1);
+    rim.position.y = 0.35;
+    g.add(rim);
+
+    // Wispy drifting cloud puffs cradling the floating island
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xf4f9ff, roughness: 0.95, emissive: 0x627ea8, emissiveIntensity: 0.22, transparent: true, opacity: 0.85 });
+    [[-16, -2.5, 9, 4.2], [-20, -1.8, -4, 3.8], [16, -2.5, 8, 4.4], [20, -1.6, -5, 3.6], [0, -4.5, 14, 4.0]].forEach(([cx, cy, cz, r]) => {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), cloudMat);
+      puff.scale.set(1.5, 0.52, 1.15);
+      puff.position.set(cx, cy, cz);
+      g.add(puff);
+    });
+
+    // Twin sky-waterfalls cascading off the floating cliff edge into mist!
+    [-11, 11].forEach(wx => {
+      const fall = new THREE.Mesh(new THREE.BoxGeometry(1.8, 12.5, 0.22), new THREE.MeshBasicMaterial({ color: 0x6ef6ff, transparent: true, opacity: 0.52 }));
+      fall.position.set(wx, -6.2, 12.5);
+      g.add(fall);
+      this.addGlowSprite(g, this.tex.glowCyan, 6.2, wx, -12.0, 12.5, 0.45);
+    });
+
+    // 1. AI 秘密基地 (`nexus`) — Central neural dome sanctuary!
+    const nexus = new THREE.Group();
+    nexus.position.set(0, 0.55, -4.5);
+    const nxBase = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.4, 1.2, 32), this.mats.titanium);
+    nxBase.position.y = 0.6;
+    nexus.add(nxBase);
+    const nxDome = new THREE.Mesh(new THREE.SphereGeometry(4.6, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2), this.mats.glassSapphire);
+    nxDome.position.y = 1.2;
+    nexus.add(nxDome);
+    const nxCore = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 1), new THREE.MeshStandardMaterial({
+      color: 0x70f6ff, emissive: 0x35b8ff, emissiveIntensity: 1.2, roughness: 0.08, wireframe: false
+    }));
+    nxCore.position.y = 7.6;
+    nexus.add(nxCore);
+    this.rotators.push({ obj: nxCore, axis: 'y', speed: 0.85 });
+    this.floaters.push({ obj: nxCore, baseY: 7.6, amp: 0.45, speed: 1.8 });
+    this.addHoloRing(nexus, this.tex.holoCyan, 4.8, 7.6, 0.35, 0.2, 0.55, 0.88);
+    this.addHoloRing(nexus, this.tex.holoGold, 3.8, 7.6, -0.45, 0.1, -0.65, 0.85);
+    this.addGlowSprite(nexus, this.tex.glowCyan, 10.5, 0, 7.6, 0, 0.78);
+    this.tagInteractable(nexus, { type: 'landmark', place: 'nexus', interior: 'nexus' });
+    g.add(nexus);
+
+    // 2. 星辉圣殿 (`sanctum`) — Floating astral rune crystal shrine
+    const sanctum = new THREE.Group();
+    sanctum.position.set(-14.2, 0.55, -2.2);
+    const sBase = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.0, 0.8, 8), this.mats.titanium);
+    sBase.position.y = 0.4;
+    sanctum.add(sBase);
+    const sCry = new THREE.Mesh(new THREE.OctahedronGeometry(1.5, 0), new THREE.MeshStandardMaterial({ color: 0xffa8e4, emissive: 0xd946b8, emissiveIntensity: 0.9, flatShading: true }));
+    sCry.scale.set(1, 2.5, 1);
+    sCry.position.y = 4.6;
+    sanctum.add(sCry);
+    this.rotators.push({ obj: sCry, axis: 'y', speed: 0.45 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const mono = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.4, 0.45), this.mats.gold);
+      mono.position.set(Math.cos(a) * 2.8, 2.2, Math.sin(a) * 2.8);
+      sanctum.add(mono);
+    }
+    this.addGlowSprite(sanctum, this.tex.glowRose, 7.2, 0, 4.8, 0, 0.65);
+    this.tagInteractable(sanctum, { type: 'landmark', place: 'sanctum' });
+    g.add(sanctum);
+
+    // 3. 云海观星阁 (`aerie`) — Cantilevered sky-pavilion tower
+    const aerie = new THREE.Group();
+    aerie.position.set(14.2, 0.55, -2.2);
+    const aBase = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.8, 0.9, 16), this.mats.titanium);
+    aBase.position.y = 0.45;
+    const aCol = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.4, 5.2, 12), this.mats.titanium);
+    aCol.position.y = 3.1;
+    const aRoof = new THREE.Mesh(new THREE.ConeGeometry(3.8, 1.8, 8), this.mats.gold);
+    aRoof.position.y = 6.6;
+    const aRing = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.12, 8, 32), this.mats.cyanGlow);
+    aRing.rotation.x = Math.PI / 2;
+    aRing.position.y = 5.4;
+    aerie.add(aBase, aCol, aRoof, aRing);
+    this.addGlowSprite(aerie, this.tex.glowGold, 6.2, 0, 7.4, 0, 0.62);
+    this.tagInteractable(aerie, { type: 'landmark', place: 'aerie' });
+    g.add(aerie);
+
+    // Glowing walkways on Aether surface
+    [[0, 10.8, 0, 4.2, 0], [0, 7.2, 0, 7.2, 0], [-6.8, 1.8, 0.95, 12, 0], [6.8, 1.8, -0.95, 12, 0]].forEach(([px, pz, ry, len]) => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, len), this.mats.path);
+      p.position.set(px, 0.58, pz);
+      p.rotation.y = ry;
+      g.add(p);
+    });
+    // Sky-Gate welcome portal arch
+    const gate = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.22, 8, 32, Math.PI), this.mats.gold);
+    gate.position.set(0, 0.55, 10.8);
+    g.add(gate);
+    this.scene.add(g);
+
+    // Luminous diagonal Sky-Lift Energy Bridges connecting Mall & Observatory UP to Aether!
+    const buildSkyBridgeLink = (from, to) => {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(from[0], from[1] + 1.1, from[2]),
+        new THREE.Vector3((from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + 2.5, (from[2] + to[2]) / 2),
+        new THREE.Vector3(to[0], to[1] + 0.5, to[2])
+      ]);
+      this.scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.22, 8, false), new THREE.MeshBasicMaterial({
+        color: 0x72f4ff, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false
+      })));
+      for (let i = 1; i <= 5; i++) {
+        const pt = curve.getPoint(i / 6);
+        const stepRing = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.06, 6, 20), this.mats.goldGlow);
+        stepRing.rotation.x = Math.PI / 2;
+        stepRing.position.copy(pt);
+        this.scene.add(stepRing);
+      }
+    };
+    buildSkyBridgeLink([-31.5, 0, -8], [0, ey, -29.2]);
+    buildSkyBridgeLink([33.5, 0, -9.2], [0, ey, -29.2]);
   }
 
   buildDistantHorizon() {
@@ -214,6 +369,7 @@ class CityBuilder {
       this.scene.add(pad);
     };
     for (const district of Object.values(districts)) {
+      if (district.elevation) continue; // Floating sky island draws its own elevated deck walkways
       for (const path of district.paths) {
         for (let i = 1; i < path.length; i++) addSegment(path[i - 1], path[i]);
       }

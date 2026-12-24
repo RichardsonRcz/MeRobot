@@ -125,11 +125,15 @@ function handleWorldInteract(info) {
     worldScene.city.boostFountains();
     worldScene.avatar.spawnBurst(0x62f4ff, 14, 0.9);
     audio.playFountainSplash();
-    notify(`触发「${info.name}」水雾共振！`, 2400);
+    const got = life.earn(5, `在「${info.name}」触发水雾共振`, 'fountain', 20000);
+    if (got) { syncLifeHUD(); save({}); }
+    notify(`触发「${info.name}」水雾共振！` + (got ? ' +5 星币' : ''), 2400);
   } else if (info.type === 'train') {
     worldScene.boostTrain();
     audio.playMaglevWhoosh(true);
-    notify('星穹磁悬浮加速启动 · 呜——！', 2400);
+    const got = life.earn(5, '为星穹磁悬浮加速鸣笛', 'train', 20000);
+    if (got) { syncLifeHUD(); save({}); }
+    notify('星穹磁悬浮加速启动 · 呜——！' + (got ? ' +5 星币' : ''), 2400);
   } else if (info.type === 'yacht') {
     worldScene.city.bounceYacht(info.idx);
     audio.playYachtChime();
@@ -142,18 +146,38 @@ function handleWorldInteract(info) {
   } else if (info.type === 'terminal') {
     audio.playTerminalPing();
     worldScene.avatar.spawnBurst(0x70f4ff, 10, 0.7);
+    const got = life.earn(4, '查阅星海全息终端情报', 'terminal', 20000);
+    if (got) { syncLifeHUD(); save({}); }
     notify('全息终端：' + worldScene.city.nextLore(), 4600);
   } else if (info.type === 'exhibit') {
     audio.playTerminalPing();
-    notify(`${info.title} · ${info.text}`, 4200);
+    const got = life.earn(6, `互动展品「${info.title}」`, 'exhibit:' + info.title, 25000);
+    if (got) { syncLifeHUD(); save({}); }
+    notify(`${info.title} · ${info.text}` + (got ? ' (+6 星币)' : ''), 4200);
   }
 }
 
 const worldScene = new XinghaiScene($('#viewport'), { onInteract: handleWorldInteract });
+const life = new LifeSystem();
+worldScene.setCosmetics(life.cosmetics);
 let guestId;
 let guest;
 let walker;
 const remoteTagEls = new Map();
+
+function syncLifeHUD() {
+  $('#coin-count').textContent = String(life.coins);
+  $('#shop-balance').textContent = `当前星币：✦ ${life.coins}`;
+  $('#auto-life-toggle').checked = life.autoLife;
+  worldScene.setCosmetics(life.cosmetics);
+  worldScene.setStatusAura(life.activeStatus);
+  const pill = $('#focus-btn');
+  pill.classList.remove('aura-focus', 'aura-coffee', 'aura-dnd', 'aura-rest');
+  if (life.activeStatus) pill.classList.add('aura-' + life.activeStatus);
+  document.querySelectorAll('#aura-list button').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.aura === life.activeStatus))
+  );
+}
 
 function buildLocalSnapshot() {
   if (!guest || !walker) return null;
@@ -166,10 +190,14 @@ function buildLocalSnapshot() {
     place: walker.destination,
     interior: worldScene.interiors.activeId,
     x: pos[0],
+    y: inInt ? 0.04 : (walker.sailing ? 0.08 : walker.elevation + 1.05),
     z: pos[1],
     heading: inInt ? worldScene.interiors.robotHeading : walker.heading,
     moving: inInt ? Boolean(worldScene.interiors.robotTarget) : walker.moving,
-    sailing: !inInt && walker.sailing
+    sailing: !inInt && walker.sailing,
+    flying: !inInt && walker.flying,
+    cosmetics: [...life.cosmetics],
+    active_status: life.activeStatus
   };
 }
 
@@ -228,6 +256,15 @@ function renderOnlineList() {
       }
     };
 
+    const giftBtn = document.createElement('button');
+    giftBtn.type = 'button';
+    giftBtn.textContent = '送星光';
+    giftBtn.onclick = () => {
+      online.broadcastReaction(uid, guest.name, 'sparkle');
+      audio.playGiftPing();
+      notify(`已向「${peer.name}」送出一颗星光`, 2000);
+    };
+
     const muteBtn = document.createElement('button');
     muteBtn.type = 'button';
     const isBlocked = online.isBlocked(uid);
@@ -238,7 +275,7 @@ function renderOnlineList() {
       renderOnlineList();
     };
 
-    row.append(robot(peer.color, 'logo'), meta, visitBtn, muteBtn);
+    row.append(robot(peer.color, 'logo'), meta, visitBtn, giftBtn, muteBtn);
     list.append(row);
   }
 }
@@ -251,17 +288,25 @@ const online = new OnlineWorld({
   onStatus: updateOnlinePill,
   onPeers: () => { if ($('#online').open) renderOnlineList(); },
   onRemoteEmote: (uid, kind) => worldScene.triggerRemoteEmote(uid, kind),
+  onReaction: (fromName, kind) => {
+    worldScene.triggerEmote('cheer');
+    worldScene.avatar.spawnBurst(kind === 'coffee' ? 0xffb85c : 0xffe084, 18, 1.0);
+    audio.playGiftPing();
+    notify(`收到来自「${fromName}」的星光回应！`, 3400);
+  },
   onCloudProfile: row => {
     const candidate = {
       name: row.name, color: row.color,
       message: row.message ?? '', place: row.place ?? 'forum'
     };
     if (!validProfile(candidate)) return;
+    life.mergeCloud(row);
+    syncLifeHUD();
     Object.assign(guest, candidate);
     save({});
     if (walker.destination !== candidate.place && !worldScene.inInterior) {
       walker = new Walker(candidate.place);
-      worldScene.locate(walker.position);
+      worldScene.locate(walker.position, walker.elevation);
     }
     renderRobot();
     renderStatus();
@@ -277,7 +322,7 @@ function save(changes) {
   } catch {
     notify('浏览器无法保存，改动仅在本次访问中生效');
   }
-  online.saveCloudProfile(guest, worldScene.interiors.activeId);
+  online.saveCloudProfile(guest, worldScene.interiors.activeId, life.snapshot());
   const snap = buildLocalSnapshot();
   if (snap) online.broadcastState(snap, true);
 }
@@ -312,7 +357,7 @@ function renderStatus() {
   }
   const cur = places[walker.destination];
   const moving = walker.route.length > 0;
-  $('#status').textContent = walker.sailing ? '水翼航行中' : moving ? '前往' + cur.name : cur.name;
+  $('#status').textContent = walker.flying ? '升空跃迁中' : walker.sailing ? '水翼航行中' : moving ? '前往' + cur.name : cur.name;
   $('.status').classList.toggle('moving', moving);
   document.querySelectorAll('[data-place]').forEach(button => {
     if (button.dataset.place === walker.destination) button.setAttribute('aria-current', 'location');
@@ -323,19 +368,24 @@ function renderStatus() {
   if (canEnter) $('#enter-label').textContent = '进入' + cur.name;
 }
 
-function travel(place) {
+function travel(place, fromAuto = false) {
   $('#places').close();
   if (worldScene.inInterior) switchInterior(null, true);
+  if (!fromAuto && life.autoLife) {
+    life.autoLife = false;
+    syncLifeHUD();
+    notify('已由你手动接管行程（自主日程已暂停）', 2400);
+  }
   audio.playTravelChime();
   walker.travel(place);
-  if (!worldScene.follow) worldScene.locate(walker.position);
+  if (!worldScene.follow) worldScene.locate(walker.position, walker.elevation);
   save({ place });
   renderStatus();
 }
 
 function browse(district) {
   if (worldScene.inInterior) return;
-  worldScene.lookAt(roads[district.center], 96);
+  worldScene.lookAt(roads[district.center], district.elevation ? 72 : 96, district.elevation || 0);
 }
 
 let selectedDistrict;
@@ -361,7 +411,7 @@ for (const [id, district] of Object.entries(districts)) {
   label.append(icon(district.symbol), district.name);
   label.onclick = () => { audio.playGlassClick(); browse(district); };
   $('#districts').append(label);
-  districtLabels.push({ el: label, pos: [district.origin[0], 24, district.origin[1]] });
+  districtLabels.push({ el: label, pos: [district.origin[0], (district.elevation || 0) + (district.elevation ? 15.5 : 22), district.origin[1]] });
 }
 
 const markerItems = [];
@@ -442,9 +492,221 @@ document.querySelectorAll('[data-emote]').forEach(btn => {
     worldScene.triggerEmote(kind);
     online.broadcastEmote(kind);
     audio.playEmote(kind);
+    const got = life.earn(2, `执行互动姿态「${{ wave: '招手', cheer: '欢呼', rest: '休息' }[kind]}」`, 'emote:' + kind, 15000);
+    if (got) { syncLifeHUD(); save({}); }
     const label = { wave: '挥手打招呼～', cheer: '开心欢呼！', rest: '进入惬意小憩模式' }[kind];
-    if (label) notify(guest.name + ' · ' + label, 2200);
+    if (label) notify(guest.name + ' · ' + label + (got ? ' (+2 星币)' : ''), 2200);
   };
+});
+
+// V5.0 Life modal (Schedule / Shop / Diary) & quick social status presets
+function renderLifeModal() {
+  const nowSlot = currentScheduleSlot();
+  const sList = $('#schedule-list');
+  sList.replaceChildren();
+  for (const slot of LIFE_SCHEDULE) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sched-row' + (slot === nowSlot ? ' now' : '');
+    const left = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = `${String(slot.start).padStart(2, '0')}:00-${String(slot.end).padStart(2, '0')}:00 · ${slot.label}`;
+    const sub = document.createElement('small');
+    sub.textContent = `${slot.desc}（${places[slot.place]?.name ?? slot.place}）`;
+    left.append(title, sub);
+    const goTag = document.createElement('span');
+    goTag.textContent = slot === nowSlot ? '当前' : '前往';
+    btn.append(left, goTag);
+    btn.onclick = () => { $('#life').close(); travel(slot.place); };
+    sList.append(btn);
+  }
+
+  const shList = $('#shop-list');
+  shList.replaceChildren();
+  $('#shop-balance').textContent = `当前星币：✦ ${life.coins}`;
+  for (const item of SHOP_ITEMS) {
+    const row = document.createElement('div');
+    row.className = 'shop-row';
+    const info = document.createElement('div');
+    const n = document.createElement('strong'); n.textContent = item.name;
+    const d = document.createElement('small'); d.textContent = item.desc;
+    info.append(n, d);
+    const b = document.createElement('button');
+    b.type = 'button';
+    const owned = life.cosmetics.has(item.id);
+    b.className = owned ? 'owned' : '';
+    b.textContent = owned ? '已解锁' : `✦ ${item.price}`;
+    b.disabled = owned;
+    b.onclick = () => {
+      const res = life.buy(item.id);
+      if (res.ok) {
+        audio.playArrivalChime();
+        worldScene.avatar.spawnBurst(0xffe084, 18, 1.0);
+        syncLifeHUD();
+        save({});
+        renderLifeModal();
+        notify(`成功解锁「${res.item.name}」！`, 2800);
+      } else {
+        notify(res.reason, 2200);
+      }
+    };
+    row.append(info, b);
+    shList.append(row);
+  }
+
+  const dList = $('#diary-list');
+  dList.replaceChildren();
+  const entries = life.diary.length ? life.diary : [{ time: '--:--', text: '还没有活动记录，去探索星海市或开启自主日程吧！' }];
+  for (const item of entries) {
+    const row = document.createElement('div');
+    row.className = 'diary-row';
+    const t = document.createElement('time'); t.textContent = item.time;
+    const tx = document.createElement('span'); tx.textContent = item.text;
+    row.append(t, tx);
+    dList.append(row);
+  }
+}
+
+document.querySelectorAll('[data-life-tab]').forEach(tab => {
+  tab.onclick = () => {
+    audio.playGlassClick(1.06);
+    const which = tab.dataset.lifeTab;
+    document.querySelectorAll('[data-life-tab]').forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
+    $('#life-schedule').hidden = which !== 'schedule';
+    $('#life-shop').hidden = which !== 'shop';
+    $('#life-diary').hidden = which !== 'diary';
+  };
+});
+
+$('#life-btn').onclick = () => {
+  audio.playGlassClick();
+  syncLifeHUD();
+  renderLifeModal();
+  $('#life').showModal();
+};
+$('#auto-life-toggle').onchange = e => {
+  life.autoLife = e.target.checked;
+  life.saveLocal();
+  save({});
+  notify(life.autoLife ? '已开启自主生活托管，机器人将按日程漫游！' : '已关闭自主生活托管', 2600);
+  if (life.autoLife) {
+    const slot = currentScheduleSlot();
+    if (walker.destination !== slot.place) travel(slot.place, true);
+  }
+};
+
+// V6.5 Focus Pomodoro Timer & Status Aura selector
+const BASE_TITLE = document.title;
+const focusTimer = new FocusTimer({
+  onTick: (text, running, mode) => {
+    $('#focus-label').textContent = running ? text : (life.activeStatus ? STATUS_AURAS[life.activeStatus].short : text);
+    $('#focus-clock').textContent = text;
+    $('#focus-btn').classList.toggle('running', running);
+    $('#focus-toggle').textContent = running ? '暂停' : '开始' + (mode.id === 'break5' ? '小憩' : '专注');
+    document.title = running ? `(${text}) ${BASE_TITLE}` : BASE_TITLE;
+  },
+  onStateChange: (running, mode) => {
+    $('#focus-mode-note').textContent = running
+      ? `计时进行中 · 完成后自动奖励 +${mode.reward} 星币`
+      : `开启后自动切换「${STATUS_AURAS[mode.aura].label}」光环并前往${places[mode.place].name}`;
+  },
+  onComplete: mode => {
+    audio.playBellChime();
+    worldScene.triggerEmote('cheer');
+    life.earn(mode.reward, `完成「${mode.label}」`);
+    if (mode.breakNext) {
+      setStatusAura('coffee', false);
+      travel('food', true);
+      focusTimer.selectMode('break5');
+      notify(`「${mode.label}」完成！+${mode.reward} 星币 · 已切换摸鱼光环，去海边餐厅歇歇吧`, 5200);
+    } else {
+      setStatusAura('focus', false);
+      focusTimer.selectMode('focus25');
+      notify(`小憩结束！+${mode.reward} 星币 · 准备好开始下一轮专注了吗？`, 4200);
+    }
+    syncLifeHUD();
+    save({});
+  }
+});
+
+function setStatusAura(key, announce = true) {
+  life.activeStatus = Object.hasOwn(STATUS_AURAS, key) ? key : '';
+  life.saveLocal();
+  syncLifeHUD();
+  $('#focus-label').textContent = focusTimer.running
+    ? focusTimer.format()
+    : (life.activeStatus ? STATUS_AURAS[life.activeStatus].short : focusTimer.format());
+  save({});
+  if (announce) {
+    const def = STATUS_AURAS[life.activeStatus];
+    worldScene.avatar.spawnBurst(def.color ?? 0x70f4ff, 12, 0.8);
+    audio.playGlassClick(1.12);
+    notify(`状态光环已切换为「${def.label}」` + (def.color ? '（已同步给在线好友）' : ''), 2400);
+  }
+}
+
+for (const mode of FOCUS_MODES) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.mode = mode.id;
+  b.textContent = mode.label;
+  b.setAttribute('aria-pressed', String(mode.id === focusTimer.modeId));
+  b.onclick = () => {
+    audio.playGlassClick(1.06);
+    focusTimer.selectMode(mode.id);
+    document.querySelectorAll('#focus-modes button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  };
+  $('#focus-modes').append(b);
+}
+
+for (const aura of Object.values(STATUS_AURAS)) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.aura = aura.id;
+  const dot = document.createElement('i');
+  if (aura.color) dot.style.background = '#' + aura.color.toString(16).padStart(6, '0');
+  b.append(dot, aura.label);
+  b.onclick = () => {
+    setStatusAura(aura.id);
+    if (aura.place) travel(aura.place, true);
+  };
+  $('#aura-list').append(b);
+}
+
+$('#focus-btn').onclick = () => {
+  audio.playGlassClick();
+  syncLifeHUD();
+  $('#focus').showModal();
+};
+$('#focus-toggle').onclick = () => {
+  audio.playGlassClick(1.12);
+  if (focusTimer.running) {
+    focusTimer.pause();
+  } else {
+    const mode = focusTimer.mode;
+    setStatusAura(mode.aura, false);
+    if (walker.destination !== mode.place) travel(mode.place, true);
+    focusTimer.start();
+    $('#focus').close();
+    notify(`已开启「${mode.label}」· 切换「${STATUS_AURAS[mode.aura].label}」光环！`, 2800);
+  }
+};
+$('#focus-reset').onclick = () => {
+  audio.playGlassClick(0.95);
+  focusTimer.stop(true);
+};
+
+// Daily ambient social status presets inside 说句话 modal
+STATUS_PRESETS.forEach(text => {
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  chip.textContent = text;
+  chip.onclick = () => {
+    audio.playGlassClick(1.1);
+    words.value = text;
+    validateMessage();
+  };
+  $('#status-presets').append(chip);
 });
 
 $('#online-pill').onclick = () => {
@@ -634,6 +896,14 @@ document.addEventListener('fullscreenchange', () => {
 function updateClock() {
   $('time').textContent = new Date().toTimeString().slice(0, 5);
   if (moodPreference === 'auto') setMoodPreference('auto');
+  if (life.autoLife && walker && walker.route.length === 0 && !worldScene.inInterior) {
+    const slot = currentScheduleSlot();
+    if (walker.destination !== slot.place) {
+      life.earn(6, `自主日程启程前往「${places[slot.place].name}」`, 'auto:' + slot.place, 60000);
+      syncLifeHUD();
+      travel(slot.place, true);
+    }
+  }
 }
 updateClock();
 setInterval(updateClock, 15000);
@@ -663,12 +933,14 @@ function updateOverlay() {
     const title = worldScene.overview ? '星海市' : area?.name ?? '星海海峡';
     if ($('#town-label').textContent !== title) $('#town-label').textContent = title;
 
-    const westbound = worldScene.target.x > 0;
+    const order = ['bay', 'spire', 'aether'];
+    const curDist = districtAt([worldScene.target.x, worldScene.target.z]);
+    const nextId = order[(order.indexOf(curDist?.id ?? 'bay') + 1) % order.length];
+    const nextDist = districts[nextId];
     const other = $('#other-side');
-    const nextDist = westbound ? districts.bay : districts.spire;
     if (other.dataset.district !== nextDist.id) {
       other.dataset.district = nextDist.id;
-      other.classList.toggle('left', westbound);
+      other.classList.toggle('left', nextId === 'bay');
       other.replaceChildren(icon(nextDist.symbol), nextDist.name);
     }
 
@@ -747,7 +1019,8 @@ function updateOverlay() {
     const badge = el.children[1];
     const badgeColor = colors[peer.color]?.[1] ?? '#31b0ff';
     if (badge.children[0].style.background !== badgeColor) badge.children[0].style.background = badgeColor;
-    if (badge.children[1].textContent !== peer.name) badge.children[1].textContent = peer.name;
+    const badgeName = Array.isArray(peer.cosmetics) && peer.cosmetics.includes('ai_badge') ? '✦ ' + peer.name : peer.name;
+    if (badge.children[1].textContent !== badgeName) badge.children[1].textContent = badgeName;
     const showBubble = peer.message && !online.isBlocked(uid);
     bubble.hidden = !showBubble;
     if (showBubble && bubble.textContent !== peer.message) bubble.textContent = peer.message;
@@ -767,7 +1040,11 @@ function frame(time) {
   const sailing = walker.sailing;
   if (!worldScene.inInterior) walker.advance(dt);
   if (sailing !== walker.sailing || (traveling && !walker.route.length)) {
-    if (traveling && !walker.route.length) audio.playArrivalChime();
+    if (traveling && !walker.route.length) {
+      audio.playArrivalChime();
+      const got = life.earn(8, `抵达「${places[walker.destination].name}」`, 'arrive:' + walker.destination, 25000);
+      if (got) { syncLifeHUD(); save({}); notify(`抵达「${places[walker.destination].name}」 · +8 星币`, 2600); }
+    }
     renderStatus();
   }
   worldScene.render(walker, dt, online.peers);
@@ -779,6 +1056,7 @@ function frame(time) {
 
 const initialId = lastGuest();
 enterWorld(initialId, readProfile(initialId) ?? { ...defaults });
+syncLifeHUD();
 
 // Deep-link params (?mood=auto|day|dusk|night&weather=sakura|starfall|clear&view=bay|spire|overview&interior=...&emote=...)
 const params = new URLSearchParams(location.search);
@@ -797,6 +1075,10 @@ const interiorParam = params.get('interior');
 if (interiorParam && INTERIOR_META[interiorParam]) switchInterior(interiorParam, true);
 const emoteParam = params.get('emote');
 if (emoteParam) worldScene.triggerEmote(emoteParam, 10);
+const auraParam = params.get('aura');
+if (auraParam && Object.hasOwn(STATUS_AURAS, auraParam)) setStatusAura(auraParam, false);
+if (params.has('openfocus')) $('#focus').showModal();
 
-online.connect(guest, buildLocalSnapshot);
+if (!params.has('offline')) online.connect(guest, buildLocalSnapshot);
+else updateOnlinePill('offline', '', 1);
 requestAnimationFrame(frame);

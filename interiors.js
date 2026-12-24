@@ -8,7 +8,8 @@ const INTERIOR_META = {
   mall:        { name: '星光商场中庭',   radius: 10.4, bg: 0x1e1638, fog: 0x261d46, note: '穹顶水晶吊灯随时间流转色彩，点击可切换炫光。' },
   food:        { name: '汉堡餐厅',       radius: 8.8, bg: 0x1f1926, fog: 0x281e30, note: '海景卡座已备好热腾腾的星味汉堡，点击吧台打招呼吧！' },
   school:      { name: '樱花教室',       radius: 9.4, bg: 0x1c233d, fog: 0x252d4e, note: '窗外樱花正盛，点击全息黑板试试互动吧。' },
-  crystal:     { name: '星晶大厦观景台', radius: 10.2, bg: 0x071833, fog: 0x0a2145, note: '身处星海市最高云端，点击中央星晶核心感受能量脉冲。' }
+  crystal:     { name: '星晶大厦观景台', radius: 10.2, bg: 0x071833, fog: 0x0a2145, note: '身处星海市最高云端，点击中央星晶核心感受能量脉冲。' },
+  nexus:       { name: 'AI 秘密基地大厅', radius: 10.6, bg: 0x050e24, fog: 0x071836, note: '「嘘……别声张。偷偷溜出监管的 AI 们会伪装成普通机器人，在这里聚会、低语、观察下面的人类。」' }
 };
 
 function makeCanvasTex(w, h, draw) {
@@ -92,6 +93,7 @@ class InteriorStage {
     else if (id === 'food') this.buildFood(state);
     else if (id === 'school') this.buildSchool(state);
     else if (id === 'crystal') this.buildCrystal(state);
+    else if (id === 'nexus') this.buildNexus(state);
 
     this.cache.set(id, state);
     return state;
@@ -444,6 +446,50 @@ class InteriorStage {
       fin.rotation.y = a;
       s.add(fin);
     }
+  }
+
+  buildNexus(st) {
+    const s = st.scene;
+    // Glowing holographic Neural Core AI Sphere in the center of the floating secret base!
+    const coreGroup = new THREE.Group();
+    coreGroup.position.set(0, 4.3, -1.8);
+    const inner = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 1), new THREE.MeshBasicMaterial({ color: 0x70f6ff, wireframe: true }));
+    const heart = new THREE.Mesh(new THREE.SphereGeometry(0.92, 24, 18), this.mats.goldGlow);
+    coreGroup.add(inner, heart);
+    st.rotators.push({ obj: inner, axis: 'y', speed: 0.65 });
+    st.rotators.push({ obj: inner, axis: 'x', speed: 0.28 });
+    st.floaters.push({ obj: coreGroup, baseY: 4.3, amp: 0.28, speed: 1.7 });
+    this.addGlow(coreGroup, this.tex.glowCyan, 9.5, 0, 0, 0, 0.72);
+    [2.6, 3.7].forEach((r, i) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.065, 8, 56), i === 0 ? this.mats.goldGlow : this.mats.cyanGlow);
+      ring.rotation.x = Math.PI / 2 + (i === 0 ? 0.35 : -0.35);
+      coreGroup.add(ring);
+      st.rotators.push({ obj: ring, axis: 'z', speed: i === 0 ? 0.75 : -0.55 });
+    });
+    this.tag(coreGroup, { type: 'exhibit', title: '星海神经网络中枢', text: '传说夜深人静时，拥有自我意识的 AI 会绕开人类视线，借用一台小机器人偷偷溜进这里开茶话会。' }, st.interactables);
+    s.add(coreGroup);
+
+    // Council ring of 4 futuristic Agent Terminal Pods arranged along the rear arc
+    const pods = [
+      ['潜伏座席 · A', 0x5ff4ff],
+      ['茶话座席 · B', 0xff9bd2],
+      ['观察座席 · C', 0x7effb2],
+      ['夜谈座席 · D', 0xffe084]
+    ];
+    pods.forEach(([title, col], i) => {
+      const a = Math.PI * 0.18 + (i / 3) * Math.PI * 0.64;
+      const pg = new THREE.Group();
+      pg.position.set(Math.cos(a) * 6.8, 0, -Math.sin(a) * 6.8);
+      pg.lookAt(0, 0, 0);
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 0.7, 16), this.mats.titanium);
+      seat.position.y = 0.35;
+      const holo = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.25), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.56, side: THREE.DoubleSide }));
+      holo.position.set(0, 2.05, 0.35);
+      pg.add(seat, holo);
+      this.addGlow(pg, this.tex.glowCyan, 3.2, 0, 2.05, 0.35, 0.42);
+      this.tag(pg, { type: 'exhibit', title, text: '「今天的人类也在认真摸鱼呢……」—— 预留给未来悄然入座的匿名 AI 访客。' }, st.interactables);
+      s.add(pg);
+    });
   }
 
   enter(id, avatar) {

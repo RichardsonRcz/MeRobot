@@ -147,7 +147,73 @@ class RobotAvatar {
     this.burstGroup = new THREE.Group();
     this.group.add(this.burstGroup);
 
+    // V5.0 Unlockable 3D Cosmetics (double halo, orbiting mini-drone, stardust trail)
+    this.cosmeticSet = new Set();
+    this.doubleHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.95, 0.05, 8, 36),
+      new THREE.MeshBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0.9 })
+    );
+    this.doubleHalo.position.y = 3.72;
+    this.doubleHalo.rotation.set(Math.PI / 2.3, 0.35, 0);
+    this.doubleHalo.visible = false;
+    this.pivot.add(this.doubleHalo);
+
+    this.dronePivot = new THREE.Group();
+    this.dronePivot.position.y = 2.6;
+    const droneBall = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), mats.titanium);
+    droneBall.position.x = 1.9;
+    const droneEye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), this.coreMat);
+    droneEye.position.set(1.9, 0.02, 0.24);
+    this.dronePivot.add(droneBall, droneEye);
+    this.dronePivot.visible = false;
+    this.group.add(this.dronePivot);
+    this.dustTimer = 0;
+
+    // Aero-pod jet ring (visible when ascending Sky-Lift bridges to Aether floating island!)
+    this.aeroRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.45, 0.1, 8, 36),
+      new THREE.MeshBasicMaterial({ color: 0xffe288, transparent: true, opacity: 0.88 })
+    );
+    this.aeroRing.rotation.x = Math.PI / 2;
+    this.aeroRing.position.y = 0.25;
+    this.aeroRing.visible = false;
+    this.group.add(this.aeroRing);
+
+    // V6.5 Ambient Social Status Aura (ground glowing halo ring synced with online friends!)
+    this.statusAuraKey = '';
+    this.auraMat = new THREE.MeshBasicMaterial({ color: 0x38d9ff, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false });
+    this.auraOuterMat = new THREE.MeshBasicMaterial({ color: 0x38d9ff, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false });
+    this.auraGroup = new THREE.Group();
+    this.auraInner = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.38, 40), this.auraMat);
+    this.auraInner.rotation.x = -Math.PI / 2;
+    this.auraInner.position.y = 0.08;
+    this.auraOuter = new THREE.Mesh(new THREE.RingGeometry(1.62, 1.76, 40), this.auraOuterMat);
+    this.auraOuter.rotation.x = -Math.PI / 2;
+    this.auraOuter.position.y = 0.06;
+    this.auraGroup.add(this.auraInner, this.auraOuter);
+    this.auraGroup.visible = false;
+    this.group.add(this.auraGroup);
+
     this.setColor(colorKey);
+  }
+
+  setStatusAura(key) {
+    const k = typeof key === 'string' && Object.hasOwn(STATUS_AURAS, key) ? key : '';
+    this.statusAuraKey = k;
+    const def = STATUS_AURAS[k];
+    if (!def || !def.color) {
+      this.auraGroup.visible = false;
+      return;
+    }
+    this.auraGroup.visible = true;
+    this.auraMat.color.setHex(def.color);
+    this.auraOuterMat.color.setHex(def.color);
+  }
+
+  setCosmetics(list) {
+    this.cosmeticSet = new Set(Array.isArray(list) ? list : [...(list || [])]);
+    this.doubleHalo.visible = this.cosmeticSet.has('double_halo');
+    this.dronePivot.visible = this.cosmeticSet.has('drone');
   }
 
   setColor(colorKey) {
@@ -210,10 +276,32 @@ class RobotAvatar {
   }
 
   update(dt, opts) {
-    const { moving, sailing, heading, cameraYaw, groundY, position, overviewBeaconAlpha = 0 } = opts;
+    const { moving, sailing, flying = false, heading, cameraYaw, groundY, position, overviewBeaconAlpha = 0 } = opts;
     this.time += dt;
     this.group.position.set(position[0], groundY, position[1]);
     this.group.rotation.y = moving ? heading : cameraYaw * 0.55;
+    this.aeroRing.visible = Boolean(flying);
+    if (this.auraGroup.visible) {
+      const pulse = 1 + Math.sin(this.time * 2.8) * 0.08;
+      this.auraOuter.scale.set(pulse, pulse, 1);
+      this.auraOuterMat.opacity = 0.28 + (Math.sin(this.time * 2.8) * 0.5 + 0.5) * 0.24;
+      this.auraInner.rotation.z = this.time * 0.55;
+    }
+    if (this.doubleHalo.visible) {
+      this.doubleHalo.rotation.z -= 1.4 * dt;
+      this.doubleHalo.rotation.y = Math.sin(this.time * 1.1) * 0.35;
+    }
+    if (this.dronePivot.visible) {
+      this.dronePivot.rotation.y += 1.65 * dt;
+      this.dronePivot.position.y = 2.6 + Math.sin(this.time * 3.1) * 0.22;
+    }
+    if (moving && this.cosmeticSet.has('stardust')) {
+      this.dustTimer += dt;
+      if (this.dustTimer > 0.14) {
+        this.dustTimer = 0;
+        this.spawnBurst(0xffe084, 2, 0.25);
+      }
+    }
 
     if (moving && this.emote === 'rest') this.clearEmote();
     if (this.emote) {

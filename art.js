@@ -234,6 +234,15 @@ const iconDefs = {
             <path d="m18.5 15.5.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" fill="#82f3ff"/>`,
   sleep: `<path d="M6 7h6l-6 6h6M13.5 11.5H18l-4.5 4.5H18" stroke="#b9c8ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
   sakura: `<path d="M12 3.5c2 1.8 2.5 4.2.9 6 2.2-1 4.6-.1 5.6 2-2.2 1.4-4.5 1.4-5.7.1 1.4 1.9 1.1 4.4-.7 6.1-1.9-1.6-2.4-3.8-1.4-5.5-2.1 1.2-4.6.5-5.7-1.6 1.9-1.4 4.2-1.6 5.6-.3-1.3-1.9-.9-4.7 1.4-6.8Z" fill="#ffb8da" fill-opacity=".55" stroke="#ff95c8" stroke-width="1.3" stroke-linejoin="round"/>`,
+  cloud: `<path d="M6.8 18.2h10.5a4.2 4.2 0 0 0 .6-8.35A5.6 5.6 0 0 0 7.1 8.4a3.9 3.9 0 0 0-.3 9.8Z" fill="#a8eeff" fill-opacity=".28" stroke="#9beeff" stroke-width="1.7" stroke-linejoin="round"/>`,
+  nexus: `<circle cx="12" cy="12" r="3.1" fill="#70f4ff" fill-opacity=".65" stroke="#d8fcff" stroke-width="1.6"/>
+          <ellipse cx="12" cy="12" rx="9" ry="4" stroke="#75f4ff" stroke-width="1.4" transform="rotate(-24 12 12)"/>
+          <ellipse cx="12" cy="12" rx="9" ry="4" stroke="#ffd978" stroke-width="1.4" transform="rotate(36 12 12)"/>`,
+  coin: `<circle cx="12" cy="12" r="8.6" fill="#ffd96b" fill-opacity=".28" stroke="#ffe184" stroke-width="1.7"/>
+         <path d="M12 6.8 13.7 10.3 17.2 12 13.7 13.7 12 17.2 10.3 13.7 6.8 12 10.3 10.3Z" fill="#ffe794"/>`,
+  calendar: `<rect x="4" y="5.5" width="16" height="14.5" rx="3" fill="#6eeeff" fill-opacity=".16" stroke="currentColor" stroke-width="1.7"/>
+             <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+             <circle cx="9.5" cy="14.5" r="1.3" fill="#75f5ff"/><circle cx="14.5" cy="14.5" r="1.3" fill="#ffe084"/>`,
   boat: `<defs>
            <linearGradient id="skimmer-hull" x1="0%" y1="0%" x2="100%" y2="0%">
              <stop offset="0%" stop-color="#d7ecff"/>

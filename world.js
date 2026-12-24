@@ -1,9 +1,9 @@
 'use strict';
 
-// Graph navigation and locomotion over Xinghai City [x, z] coordinates.
-const roads = { ...seaNodes };
+// Graph navigation and 3D locomotion (walk, sea ferry skimmer, and sky-lift flight!).
+const roads = { ...seaNodes, ...skyNodes };
 const places = {};
-const streets = [...ferries];
+const streets = [...ferries, ...skyLinks];
 
 for (const [id, district] of Object.entries(districts)) {
   for (const [name, point] of Object.entries(district.nodes)) {
@@ -19,6 +19,7 @@ for (const [id, district] of Object.entries(districts)) {
       anchor: landmark.anchor,
       interior: landmark.interior ?? null,
       pin: landmark.pin,
+      elevation: district.elevation || 0,
       stroll: landmark.stroll
     };
   }
@@ -62,6 +63,7 @@ class Walker {
     this.at = place;
     this.destination = place;
     this.position = [...roads[place]];
+    this.elevation = nodeElevation[place] ?? 0;
     this.heading = 0;
     this.route = [];
     this.rest = 2;
@@ -93,6 +95,11 @@ class Walker {
       (this.at === a && this.route[0] === b) || (this.at === b && this.route[0] === a));
   }
 
+  get flying() {
+    return skyLinks.some(([a, b]) =>
+      (this.at === a && this.route[0] === b) || (this.at === b && this.route[0] === a));
+  }
+
   get moving() {
     return this.route.length > 0 || Boolean(this.strollTarget);
   }
@@ -112,6 +119,7 @@ class Walker {
       this.strollTarget = [spot[0] + (Math.random() - 0.5) * 0.9, spot[1] + (Math.random() - 0.5) * 0.9];
     }
     const target = next ? roads[next] : this.strollTarget;
+    const targetElev = next ? (nodeElevation[next] ?? 0) : (places[this.at]?.elevation ?? 0);
     const dx = target[0] - this.position[0];
     const dz = target[1] - this.position[1];
     const remaining = Math.hypot(dx, dz);
@@ -122,9 +130,10 @@ class Walker {
       while (delta < -Math.PI) delta += Math.PI * 2;
       this.heading += delta * Math.min(1, dt * 8);
     }
-    const step = dt * (this.sailing ? 14.5 : next ? 9.5 : 1.75);
+    const step = dt * (this.flying ? 15.5 : this.sailing ? 14.5 : next ? 9.5 : 1.75);
     if (remaining <= step) {
       this.position = [...target];
+      this.elevation = targetElev;
       if (next) this.at = this.route.shift();
       if (!this.route.length) {
         this.strollTarget = null;
@@ -132,6 +141,8 @@ class Walker {
       }
       return;
     }
-    this.position = [this.position[0] + (dx / remaining) * step, this.position[1] + (dz / remaining) * step];
+    const frac = step / remaining;
+    this.position = [this.position[0] + dx * frac, this.position[1] + dz * frac];
+    this.elevation += (targetElev - this.elevation) * frac;
   }
 }

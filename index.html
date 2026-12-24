@@ -16,6 +16,8 @@
   <script defer src="avatars.js"></script>
   <script defer src="landmarks.js"></script>
   <script defer src="interiors.js"></script>
+  <script defer src="life.js"></script>
+  <script defer src="focus.js"></script>
   <script defer src="scene3d.js"></script>
   <script defer src="network.js"></script>
   <script defer src="app.js"></script>
@@ -56,6 +58,12 @@
         <span id="weather-icon" data-icon="sakura"></span><span id="weather-label">樱花</span>
       </button>
       <button class="glass square" id="audio-toggle" type="button" aria-label="静音切换" title="环境音效开关" data-icon="volume"></button>
+      <button class="glass coin-btn" id="life-btn" type="button" aria-label="星海生活与商店" title="星海生活 · 自主日程 / 商店 / 日记">
+        <span data-icon="coin"></span><span id="coin-count">100</span>
+      </button>
+      <button class="glass focus-pill" id="focus-btn" type="button" aria-label="番茄专注钟" title="开启番茄专注钟 & 切换状态光环">
+        <i id="focus-dot"></i><span id="focus-label">25:00</span>
+      </button>
       <div class="clock glass"><span id="clock-icon" data-icon="sun"></span><time>00:00</time></div>
       <button class="glass square" id="fullscreen" aria-label="全屏" title="全屏" data-icon="expand"></button>
       <button class="glass square" id="help" aria-label="操作指南" title="操作指南" data-icon="help"></button>
@@ -71,7 +79,7 @@
       <span data-icon="map"></span><span>城市总览</span><span class="atlas-expand" data-icon="expand"></span>
     </button>
     <button id="minimap" title="点击或拖动查看区域" aria-label="星海市雷达缩略图">
-      <svg viewBox="0 0 158 76" preserveAspectRatio="none" aria-hidden="true">
+      <svg viewBox="0 0 158 98" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <radialGradient id="mm-bay" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stop-color="#3cf0d8" stop-opacity=".55"/>
@@ -81,11 +89,17 @@
             <stop offset="0%" stop-color="#7ce4ff" stop-opacity=".6"/>
             <stop offset="100%" stop-color="#6068f0" stop-opacity=".2"/>
           </radialGradient>
+          <radialGradient id="mm-aether" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffe49e" stop-opacity=".62"/>
+            <stop offset="100%" stop-color="#64a8ff" stop-opacity=".2"/>
+          </radialGradient>
         </defs>
-        <ellipse cx="33" cy="38" rx="29" ry="22" fill="url(#mm-bay)" stroke="#62f2ff" stroke-opacity=".55" stroke-width=".9"/>
-        <ellipse cx="125" cy="38" rx="29" ry="22" fill="url(#mm-spire)" stroke="#8ad2ff" stroke-opacity=".6" stroke-width=".9"/>
-        <path d="M58 35.5 Q79 30 100 35.5" stroke="#ffe188" stroke-opacity=".55" stroke-width="1" fill="none"/>
-        <path d="M63 50.5 Q79 50.5 95 50.5" stroke="#5ff2ff" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="2.4 2" fill="none"/>
+        <ellipse cx="33" cy="64" rx="29" ry="22" fill="url(#mm-bay)" stroke="#62f2ff" stroke-opacity=".55" stroke-width=".9"/>
+        <ellipse cx="125" cy="64" rx="29" ry="22" fill="url(#mm-spire)" stroke="#8ad2ff" stroke-opacity=".6" stroke-width=".9"/>
+        <ellipse cx="79" cy="24" rx="23" ry="16" fill="url(#mm-aether)" stroke="#ffe084" stroke-opacity=".7" stroke-width=".9"/>
+        <path d="M47 56 L79 35 L111 55" stroke="#78f4ff" stroke-opacity=".6" stroke-width="1" stroke-dasharray="2 2" fill="none"/>
+        <path d="M58 61.5 Q79 56 100 61.5" stroke="#ffe188" stroke-opacity=".55" stroke-width="1" fill="none"/>
+        <path d="M63 76.5 Q79 76.5 95 76.5" stroke="#5ff2ff" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="2.4 2" fill="none"/>
       </svg>
       <span id="cam-dot" aria-hidden="true"></span>
       <i id="beacon" aria-hidden="true"></i>
@@ -167,11 +181,56 @@
     <form class="panel" id="message-form">
       <h2 id="message-title">说句话</h2>
       <textarea id="words" rows="4" aria-label="头顶气泡内容" placeholder="输入想展示在头顶全息气泡的话…" aria-describedby="limits"></textarea>
+      <div id="status-presets" aria-label="日常快捷状态"></div>
       <div class="counter"><button type="button" id="clear">清空</button><output id="length" for="words"></output></div>
       <p id="limits" class="muted">支持中文、英语、日语、俄语、西班牙语及常用标点，单行最多 512 字，留空保存可隐藏。</p>
       <p class="error" role="alert"></p>
       <button class="action-btn accent wide" type="submit">同步气泡</button>
     </form>
+  </dialog>
+
+  <dialog id="life" aria-labelledby="life-title">
+    <div class="panel">
+      <h2 id="life-title">星海生活 · 日程与经济</h2>
+      <div id="life-tabs" role="tablist">
+        <button type="button" data-life-tab="schedule" aria-pressed="true">自主日程</button>
+        <button type="button" data-life-tab="shop" aria-pressed="false">星海商店</button>
+        <button type="button" data-life-tab="diary" aria-pressed="false">活动日记</button>
+      </div>
+      <div id="life-schedule">
+        <div class="life-toggle">
+          <span>开启自主生活托管<br><small class="muted">按当前时间自动跨区逛街、工作、去 AI 基地，随时可手动接管</small></span>
+          <input type="checkbox" id="auto-life-toggle" aria-label="开启自主生活">
+        </div>
+        <div id="schedule-list"></div>
+      </div>
+      <div id="life-shop" hidden>
+        <p class="muted" id="shop-balance">当前星币：100</p>
+        <div id="shop-list"></div>
+      </div>
+      <div id="life-diary" hidden>
+        <div id="diary-list"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="focus" aria-labelledby="focus-title">
+    <div class="panel">
+      <h2 id="focus-title">专注搭子 · 番茄钟 & 光环</h2>
+      <div class="focus-dial">
+        <strong id="focus-clock">25:00</strong>
+        <span id="focus-mode-note" class="muted">开启后自动切换专注光环并飞往云端 CBD</span>
+      </div>
+      <div id="focus-modes" role="group" aria-label="番茄钟模式"></div>
+      <div class="focus-controls">
+        <button type="button" class="action-btn primary" id="focus-toggle">开始专注</button>
+        <button type="button" class="glass focus-reset" id="focus-reset">重置</button>
+      </div>
+      <div class="aura-section">
+        <div class="muted" style="margin-bottom:8px">状态光环（脚下 3D 发光光环，实时同步给在线好友）</div>
+        <div id="aura-list" role="group" aria-label="选择状态光环"></div>
+      </div>
+    </div>
   </dialog>
 
   <dialog id="online" aria-labelledby="online-title">

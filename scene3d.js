@@ -431,6 +431,14 @@ class XinghaiScene {
     return id;
   }
 
+  setCosmetics(list) {
+    this.avatar.setCosmetics(list);
+  }
+
+  setStatusAura(key) {
+    this.avatar.setStatusAura(key);
+  }
+
   updateRoute(walker) {
     const key = walker.route.length ? walker.destination + '|' + walker.route.join(',') : '';
     if (key !== this.lastRouteKey) {
@@ -439,8 +447,12 @@ class XinghaiScene {
       this.routeBeads.forEach(b => this.scene.remove(b));
       this.routeBeads = [];
       if (walker.route.length) {
-        const pts = [new THREE.Vector3(walker.position[0], 1.25, walker.position[1])];
-        walker.route.forEach(n => { const p = roads[n]; pts.push(new THREE.Vector3(p[0], n === 'buoy' ? 0.35 : 1.25, p[1])); });
+        const pts = [new THREE.Vector3(walker.position[0], walker.elevation + 1.25, walker.position[1])];
+        walker.route.forEach(n => {
+          const p = roads[n];
+          const elev = nodeElevation[n] ?? 0;
+          pts.push(new THREE.Vector3(p[0], n === 'buoy' ? 0.35 : elev + 1.25, p[1]));
+        });
         this.routeCurve = new THREE.CatmullRomCurve3(pts);
         this.routeLine = new THREE.Mesh(
           new THREE.TubeGeometry(this.routeCurve, Math.max(16, walker.route.length * 14), 0.24, 6, false),
@@ -454,7 +466,7 @@ class XinghaiScene {
           this.routeBeads.push(bead);
         }
         const dest = roads[walker.destination];
-        this.targetRing.position.set(dest[0], 1.15, dest[1]);
+        this.targetRing.position.set(dest[0], (nodeElevation[walker.destination] ?? 0) + 1.15, dest[1]);
         this.targetRing.visible = true;
       } else {
         this.routeCurve = null;
@@ -561,10 +573,10 @@ class XinghaiScene {
     if (!this.inInterior) this.overview = this.desiredDistance > 125;
   }
 
-  lookAt([x, z], dist = 96) {
+  lookAt([x, z], dist = 96, elev = 0) {
     if (this.inInterior) return;
     this.follow = false;
-    this.desiredTarget.set(x, 4.5, z);
+    this.desiredTarget.set(x, elev + 4.5, z);
     this.desiredDistance = dist;
     this.overview = dist > 125;
   }
@@ -573,21 +585,21 @@ class XinghaiScene {
     if (this.inInterior) return;
     this.follow = false;
     this.overview = true;
-    this.desiredTarget.set(0, 3.5, 0);
-    this.desiredDistance = this.camera.aspect < 1 ? 186 : 162;
+    this.desiredTarget.set(0, 10.5, -14);
+    this.desiredDistance = this.camera.aspect < 1 ? 205 : 178;
     this.desiredYaw = 0;
-    this.desiredPitch = 0.62;
+    this.desiredPitch = 0.56;
   }
 
-  locate([x, z]) {
+  locate([x, z], elev = 0) {
     if (this.inInterior) {
       this.desiredTarget.set(this.interiors.robotPos[0], 2.2, this.interiors.robotPos[1]);
-      this.desiredDistance = 22;
+      this.desiredDistance = 24;
       return;
     }
     this.follow = true;
     this.overview = false;
-    this.desiredTarget.set(x, 4.5, z);
+    this.desiredTarget.set(x, elev + 4.5, z);
     if (this.desiredDistance > 112 || this.desiredDistance < 76) this.desiredDistance = 96;
   }
 
@@ -615,7 +627,7 @@ class XinghaiScene {
 
   robotWorldPos(walker) {
     if (this.inInterior) return [this.interiors.robotPos[0], 0.04, this.interiors.robotPos[1]];
-    return [walker.position[0], walker.sailing ? 0.08 : 1.05, walker.position[1]];
+    return [walker.position[0], walker.sailing ? 0.08 : walker.elevation + 1.05, walker.position[1]];
   }
 
   triggerRemoteEmote(uid, kind) {
@@ -644,11 +656,13 @@ class XinghaiScene {
         let entry = this.remoteAvatars.get(uid);
         if (!entry) {
           const av = new RobotAvatar(this.mats, this.tex.glowCyan, peer.color, 1.12);
-          av.group.position.set(peer.x, peer.interior ? 0.04 : 1.05, peer.z);
-          entry = { avatar: av, x: peer.x, z: peer.z, heading: peer.heading, interior: peer.interior };
+          av.group.position.set(peer.x, peer.interior ? 0.04 : (peer.y ?? 1.05), peer.z);
+          entry = { avatar: av, x: peer.x, y: peer.y ?? 1.05, z: peer.z, heading: peer.heading, interior: peer.interior };
           this.remoteAvatars.set(uid, entry);
         }
         if (entry.avatar.colorKey !== peer.color) entry.avatar.setColor(peer.color);
+        if (Array.isArray(peer.cosmetics)) entry.avatar.setCosmetics(peer.cosmetics);
+        entry.avatar.setStatusAura(peer.active_status || '');
 
         const sameSpace = (peer.interior || null) === (curInterior || null);
         if (sameSpace) {
@@ -661,6 +675,7 @@ class XinghaiScene {
 
         const lerp = Math.min(1, dt * 8.5);
         entry.x += (peer.x - entry.x) * lerp;
+        entry.y += ((peer.y ?? 1.05) - entry.y) * lerp;
         entry.z += (peer.z - entry.z) * lerp;
         let dh = peer.heading - entry.heading;
         while (dh > Math.PI) dh -= Math.PI * 2;
@@ -669,9 +684,9 @@ class XinghaiScene {
         entry.interior = peer.interior;
 
         entry.avatar.update(dt, {
-          moving: peer.moving, sailing: !curInterior && peer.sailing,
+          moving: peer.moving, sailing: !curInterior && peer.sailing, flying: !curInterior && Boolean(peer.flying),
           heading: entry.heading, cameraYaw: this.yaw,
-          groundY: curInterior ? 0.04 : (peer.sailing ? 0.08 : 1.05),
+          groundY: curInterior ? 0.04 : (peer.sailing ? 0.08 : entry.y),
           position: [entry.x, entry.z], overviewBeaconAlpha: 0
         });
       }
@@ -693,7 +708,7 @@ class XinghaiScene {
       if ((peer.interior || null) !== (curInterior || null)) continue;
       const entry = this.remoteAvatars.get(uid);
       if (!entry || !entry.avatar.group.visible) continue;
-      const gy = curInterior ? 0.04 : (peer.sailing ? 0.08 : 1.05);
+      const gy = curInterior ? 0.04 : (peer.sailing ? 0.08 : entry.y);
       const head = this.project(entry.x, gy + 4.15, entry.z);
       if (head) list.push({ uid, peer, head });
     }
@@ -717,8 +732,8 @@ class XinghaiScene {
 
     const beaconAlpha = Math.max(0, Math.min(0.65, (this.distance - 118) / 38));
     this.avatar.update(dt, {
-      moving: walker.moving, sailing: walker.sailing, heading: walker.heading,
-      cameraYaw: this.yaw, groundY: walker.sailing ? 0.08 : 1.05,
+      moving: walker.moving, sailing: walker.sailing, flying: walker.flying, heading: walker.heading,
+      cameraYaw: this.yaw, groundY: walker.sailing ? 0.08 : walker.elevation + 1.05,
       position: walker.position, overviewBeaconAlpha: beaconAlpha
     });
 
@@ -726,7 +741,7 @@ class XinghaiScene {
       this.wakeTimer += dt;
       if (this.wakeTimer > 0.18) { this.wakeTimer = 0; this.spawnWake(walker.position[0], walker.position[1]); }
     }
-    if (this.follow) this.desiredTarget.set(walker.position[0], 4.5, walker.position[1]);
+    if (this.follow) this.desiredTarget.set(walker.position[0], walker.elevation + 4.5, walker.position[1]);
     this.updateRoute(walker);
 
     for (let i = this.wakeRings.length - 1; i >= 0; i--) {

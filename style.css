@@ -327,7 +327,7 @@ time { font-size: 15px; font-weight: 600; letter-spacing: 0.04em; }
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 158 / 76;
+  aspect-ratio: 158 / 98;
   border-radius: 10px;
   background:
     radial-gradient(circle at 50% 50%, rgba(28, 120, 180, 0.25), rgba(5, 14, 34, 0.82)),
@@ -404,6 +404,111 @@ time { font-size: 15px; font-weight: 600; letter-spacing: 0.04em; }
 .scales { width: var(--size); border-radius: 14px; overflow: hidden; }
 .scales button { width: 100%; height: calc(var(--size) - 4px); border-radius: 0; }
 #zoom-in { border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+
+/* V6.5 Focus Pomodoro pill, Status Aura rings & dialog */
+.focus-pill {
+  height: var(--size);
+  padding: 0 13px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.focus-pill:hover { border-color: rgba(110, 232, 255, 0.7); transform: translateY(-1px); }
+.focus-pill i { width: 8px; height: 8px; border-radius: 50%; background: #8fa8c7; transition: background .2s, box-shadow .2s; }
+.focus-pill.running { border-color: rgba(82, 226, 255, 0.72); box-shadow: 0 0 18px rgba(56, 217, 255, 0.25); }
+.focus-pill.running i { background: #38d9ff; box-shadow: 0 0 10px #38d9ff; }
+.focus-pill.aura-coffee i { background: #ffb85c; box-shadow: 0 0 10px #ffb85c; }
+.focus-pill.aura-dnd i { background: #f472b6; box-shadow: 0 0 10px #f472b6; }
+.focus-pill.aura-rest i { background: #9f9bff; box-shadow: 0 0 10px #9f9bff; }
+
+.focus-dial {
+  text-align: center;
+  padding: 18px 12px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 30%, rgba(56, 217, 255, 0.16), rgba(8, 22, 48, 0.45));
+  border: 1px solid rgba(110, 230, 255, 0.24);
+  margin-bottom: 14px;
+}
+#focus-clock {
+  display: block;
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(120deg, #fff 15%, #7cf2ff 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+#focus-modes { display: flex; gap: 6px; margin-bottom: 12px; background: rgba(255, 255, 255, 0.06); padding: 4px; border-radius: 12px; }
+#focus-modes button { flex: 1; padding: 7px 6px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+#focus-modes [aria-pressed="true"] { background: rgba(70, 214, 255, 0.24); color: #fff; box-shadow: inset 0 0 0 1px rgba(110, 236, 255, 0.5); }
+.focus-controls { display: flex; gap: 10px; margin-bottom: 18px; }
+.focus-controls .primary { flex: 1; }
+.focus-reset { height: 46px; padding: 0 18px; border-radius: 14px; font-size: 14px; font-weight: 600; }
+.aura-section { border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 14px; }
+#aura-list { display: flex; flex-wrap: wrap; gap: 8px; }
+#aura-list button {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14);
+}
+#aura-list button i { width: 8px; height: 8px; border-radius: 50%; background: #8fa8c7; }
+#aura-list button[aria-pressed="true"] { border-color: var(--cyan); background: rgba(88, 224, 255, 0.22); color: #fff; }
+
+/* V5.0 Economy coin pill, Life modal & Quick Status presets */
+.coin-btn {
+  height: var(--size);
+  padding: 0 13px 0 10px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffe699;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.coin-btn:hover { border-color: rgba(255, 224, 132, 0.72); transform: translateY(-1px); }
+.coin-btn [data-icon="coin"] { width: 18px; height: 18px; display: grid; place-items: center; }
+
+#life-tabs { display: flex; gap: 6px; margin-bottom: 14px; background: rgba(255, 255, 255, 0.06); padding: 4px; border-radius: 12px; }
+#life-tabs button { flex: 1; padding: 7px 8px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+#life-tabs [aria-pressed="true"] { background: rgba(255, 220, 120, 0.22); color: #fff2c2; box-shadow: inset 0 0 0 1px rgba(255, 224, 132, 0.5); }
+
+.life-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); margin-bottom: 12px; font-size: 13px; }
+.life-toggle input { width: 20px; height: 20px; accent-color: #ffd866; cursor: pointer; flex: none; }
+
+#schedule-list, #shop-list, #diary-list { display: grid; gap: 8px; max-height: 40vh; overflow-y: auto; }
+.sched-row, .shop-row, .diary-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.11);
+  font-size: 13px; text-align: left;
+}
+.sched-row.now { border-color: rgba(255, 224, 132, 0.65); background: rgba(255, 214, 110, 0.12); }
+.sched-row:hover { border-color: var(--cyan); }
+.sched-row small, .shop-row small { display: block; color: var(--text-muted); font-size: 12px; }
+.shop-row button {
+  padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  color: #1c1506; background: linear-gradient(135deg, #ffe28a, #ffb95a);
+}
+.shop-row button.owned { background: rgba(94, 247, 198, 0.18); color: #8dffdc; border: 1px solid rgba(94, 247, 198, 0.4); }
+.diary-row { justify-content: flex-start; color: rgba(226, 242, 255, 0.9); }
+.diary-row time { color: var(--cyan); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+
+#status-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#status-presets button {
+  padding: 4px 10px; border-radius: 999px; font-size: 12px;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(145, 225, 255, 0.25);
+}
+#status-presets button:hover { background: rgba(88, 224, 255, 0.22); border-color: var(--cyan); }
 
 /* V4.0 Online status pill, players modal & remote tags */
 .brand-wrap { display: flex; align-items: center; gap: 10px; }

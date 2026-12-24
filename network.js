@@ -67,12 +67,17 @@ class OnlineWorld {
     const place = validPlaces && Object.hasOwn(validPlaces, raw.place) ? raw.place : 'forum';
     const interior = raw.interior && validInteriors && Object.hasOwn(validInteriors, raw.interior) ? raw.interior : null;
     const x = Number.isFinite(raw.x) ? Math.max(-95, Math.min(95, raw.x)) : 46;
-    const z = Number.isFinite(raw.z) ? Math.max(-55, Math.min(55, raw.z)) : 0.5;
+    const y = Number.isFinite(raw.y) ? Math.max(-2, Math.min(35, raw.y)) : 1.05;
+    const z = Number.isFinite(raw.z) ? Math.max(-75, Math.min(55, raw.z)) : 0.5;
     const heading = Number.isFinite(raw.heading) ? raw.heading : 0;
     const sailing = Boolean(raw.sailing);
+    const flying = Boolean(raw.flying);
     const moving = Boolean(raw.moving);
+    const cosmetics = Array.isArray(raw.cosmetics) ? raw.cosmetics.filter(c => typeof c === 'string').slice(0, 8) : [];
+    const activeStatus = typeof raw.active_status === 'string' && Object.hasOwn(STATUS_AURAS, raw.active_status) ? raw.active_status : '';
     return {
-      uid, name, color, message, place, interior, x, z, heading, sailing, moving,
+      uid, name, color, message, place, interior, x, y, z, heading, sailing, flying, moving, cosmetics,
+      active_status: activeStatus,
       emote: typeof raw.emote === 'string' ? raw.emote : null,
       emoteAt: Number.isFinite(raw.emoteAt) ? raw.emoteAt : 0,
       lastSeen: Date.now()
@@ -104,7 +109,7 @@ class OnlineWorld {
       // Sync durable cloud profile (Postgres + RLS strictly tied to auth.uid())
       const { data: row, error: readErr } = await this.client
         .from('robots')
-        .select('name, color, message, place, interior')
+        .select('name, color, message, place, interior, coins, auto_life, cosmetics, active_status')
         .eq('user_id', this.uid)
         .maybeSingle();
       if (!readErr && row) {
@@ -128,6 +133,7 @@ class OnlineWorld {
         })
         .on('broadcast', { event: 'state' }, ({ payload }) => this.handleRemotePacket(payload))
         .on('broadcast', { event: 'emote' }, ({ payload }) => this.handleRemoteEmote(payload))
+        .on('broadcast', { event: 'react' }, ({ payload }) => this.handleRemoteReaction(payload))
         .subscribe(async status => {
           if (status === 'SUBSCRIBED') {
             this.setStatus('online');
@@ -214,7 +220,24 @@ class OnlineWorld {
     this.hooks.onRemoteEmote?.(uid, kind);
   }
 
-  async saveCloudProfile(profile, interior = null) {
+  handleRemoteReaction(payload) {
+    if (!payload || payload.to !== this.uid || payload.from === this.uid) return;
+    const kind = ['sparkle', 'coffee', 'poke'].includes(payload.kind) ? payload.kind : null;
+    if (!kind) return;
+    const fromName = typeof payload.fromName === 'string' ? Array.from(payload.fromName).slice(0, 10).join('') : '访客';
+    this.hooks.onReaction?.(fromName, kind, payload.from);
+  }
+
+  broadcastReaction(toUid, fromName, kind = 'sparkle') {
+    if (!this.channel || !this.uid || this.status !== 'online' || !toUid) return;
+    this.channel.send({
+      type: 'broadcast',
+      event: 'react',
+      payload: { from: this.uid, fromName, to: toUid, kind }
+    });
+  }
+
+  async saveCloudProfile(profile, interior = null, lifeSnap = null) {
     if (!this.client || !this.uid) return;
     try {
       const payload = {
@@ -223,7 +246,13 @@ class OnlineWorld {
         color: profile.color,
         message: profile.message || '',
         place: profile.place || 'forum',
-        interior: interior || null
+        interior: interior || null,
+        ...(lifeSnap ? {
+          coins: lifeSnap.coins,
+          auto_life: lifeSnap.auto_life,
+          cosmetics: lifeSnap.cosmetics,
+          active_status: lifeSnap.active_status ?? ''
+        } : {})
       };
       await this.client.from('robots').upsert(payload, { onConflict: 'user_id' });
       if (this.channel && this.status === 'online') {
@@ -237,7 +266,7 @@ class OnlineWorld {
     const now = performance.now();
     const key = [
       snapshot.name, snapshot.color, snapshot.message, snapshot.place,
-      snapshot.interior ?? '', snapshot.moving ? 1 : 0, snapshot.sailing ? 1 : 0,
+      snapshot.interior ?? '', snapshot.active_status ?? '', snapshot.moving ? 1 : 0, snapshot.sailing ? 1 : 0,
       Math.round(snapshot.x * 4), Math.round(snapshot.z * 4)
     ].join('|');
     if (!force && key === this.lastSentKey) return;

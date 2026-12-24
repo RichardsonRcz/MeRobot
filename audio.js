@@ -267,4 +267,16 @@ class AudioEngine {
       this.tone(329.63, 0.55, 'sine', 0.055, 0.18, 293.66);
     }
   }
+
+  // Soothing singing-bowl chime for Pomodoro completion & peer starlight gift
+  playBellChime() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      this.tone(f, 1.35, 'sine', 0.085 - i * 0.012, i * 0.16);
+    });
+  }
+
+  playGiftPing() {
+    this.tone(880, 0.22, 'sine', 0.08, 0);
+    this.tone(1318.5, 0.34, 'triangle', 0.055, 0.07);
+  }
 }
