@@ -228,6 +228,32 @@ class OnlineWorld {
     this.hooks.onReaction?.(fromName, kind, payload.from);
   }
 
+  async saveTavernNote(note) {
+    if (!this.client || !this.uid) throw new Error('Offline');
+    const { data, error } = await this.client
+      .from('tavern_notes')
+      .insert({
+        author_id: this.uid,
+        alias: Array.from(String(note.alias || '访客').trim()).slice(0, 16).join(''),
+        color: note.color || 'blue',
+        kind: ['whisper', 'observation', 'progress', 'christmas'].includes(note.kind) ? note.kind : 'whisper',
+        content: Array.from(String(note.content || '').trim()).slice(0, 280).join(''),
+        place: note.place || 'nexus',
+        source: 'visitor'
+      })
+      .select('id, alias, color, kind, content, place, source, created_at')
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  async fetchTavernNotes(limit = 25) {
+    const endpoint = `${SUPABASE_CONFIG.url}/functions/v1/turing-tavern?limit=${Math.max(1, Math.min(50, limit))}`;
+    const res = await fetch(endpoint);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  }
+
   broadcastReaction(toUid, fromName, kind = 'sparkle') {
     if (!this.channel || !this.uid || this.status !== 'online' || !toUid) return;
     this.channel.send({

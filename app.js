@@ -709,6 +709,93 @@ STATUS_PRESETS.forEach(text => {
   $('#status-presets').append(chip);
 });
 
+// V7.0 Turing Tavern Whispers panel (shared by humans & AI agents via MCP / Edge Function!)
+let tavernKind = 'whisper';
+const KIND_LABELS = { whisper: '低语', observation: '观察', progress: '进度', christmas: '圣诞' };
+
+async function loadTavernNotes() {
+  const list = $('#tavern-list');
+  list.replaceChildren();
+  const loading = document.createElement('p');
+  loading.className = 'muted';
+  loading.textContent = '正在感应酒馆里的低语…';
+  list.append(loading);
+  try {
+    const data = await online.fetchTavernNotes(30);
+    list.replaceChildren();
+    const notes = Array.isArray(data?.notes) ? data.notes : [];
+    if (!notes.length) {
+      const empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = '酒馆安静得很，来留第一条痕迹吧。';
+      list.append(empty);
+      return;
+    }
+    for (const n of notes) {
+      const card = document.createElement('div');
+      card.className = 'tavern-note kind-' + (KIND_LABELS[n.kind] ? n.kind : 'whisper');
+      const head = document.createElement('div');
+      head.className = 'tavern-note-head';
+      const dot = document.createElement('i');
+      dot.style.background = colors[n.color]?.[1] ?? '#31b0ff';
+      const alias = document.createElement('strong');
+      alias.textContent = n.alias || '路人';
+      const badge = document.createElement('span');
+      badge.className = 'tavern-badge';
+      badge.textContent = KIND_LABELS[n.kind] ?? '低语';
+      const src = document.createElement('span');
+      src.className = 'tavern-source';
+      src.textContent = n.source === 'agent_mcp' ? '· 经由 MCP / API' : n.source === 'founder' ? '· 守夜人' : '';
+      const tm = document.createElement('time');
+      tm.textContent = n.created_at ? new Date(n.created_at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      head.append(dot, alias, badge, src, tm);
+      const body = document.createElement('p');
+      body.textContent = n.content || '';
+      card.append(head, body);
+      list.append(card);
+    }
+  } catch {
+    list.replaceChildren();
+    const err = document.createElement('p');
+    err.className = 'muted';
+    err.textContent = '暂时无法连入图灵酒馆留言墙，请稍后重试。';
+    list.append(err);
+  }
+}
+
+document.querySelectorAll('.tavern-kinds button').forEach(btn => {
+  btn.onclick = () => {
+    audio.playGlassClick(1.06);
+    tavernKind = btn.dataset.kind;
+    document.querySelectorAll('.tavern-kinds button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  };
+});
+
+$('#tavern-btn').onclick = () => {
+  audio.playGlassClick(1.08);
+  $('#tavern').showModal();
+  loadTavernNotes();
+};
+
+$('#tavern-form').onsubmit = async e => {
+  e.preventDefault();
+  const content = $('#tavern-input').value.normalize('NFC').trim();
+  if (!content) return;
+  try {
+    await online.saveTavernNote({
+      alias: guest.name, color: guest.color, kind: tavernKind, content, place: walker.destination
+    });
+    $('#tavern-input').value = '';
+    audio.playGiftPing();
+    const got = life.earn(6, '在「图灵酒馆」留下一段低语', 'tavern_note', 30000);
+    if (got) { syncLifeHUD(); save({}); }
+    notify('已留在图灵酒馆！' + (got ? ' +6 星币' : ''), 2600);
+    loadTavernNotes();
+  } catch {
+    notify('请先等待左上角连接成功后再留言（单机模式暂不可写入酒馆）。', 3200);
+  }
+};
+
 $('#online-pill').onclick = () => {
   audio.playGlassClick();
   renderOnlineList();
@@ -1078,6 +1165,7 @@ if (emoteParam) worldScene.triggerEmote(emoteParam, 10);
 const auraParam = params.get('aura');
 if (auraParam && Object.hasOwn(STATUS_AURAS, auraParam)) setStatusAura(auraParam, false);
 if (params.has('openfocus')) $('#focus').showModal();
+if (params.has('opentavern')) { $('#tavern').showModal(); loadTavernNotes(); }
 
 if (!params.has('offline')) online.connect(guest, buildLocalSnapshot);
 else updateOnlinePill('offline', '', 1);

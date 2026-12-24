@@ -405,6 +405,54 @@ time { font-size: 15px; font-weight: 600; letter-spacing: 0.04em; }
 .scales button { width: 100%; height: calc(var(--size) - 4px); border-radius: 0; }
 #zoom-in { border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
 
+/* V7.0 Turing Tavern whispers panel & chip */
+.tavern-chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 13px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; color: #e8e2ff;
+  border-color: rgba(182, 148, 255, 0.45);
+  background: rgba(24, 16, 56, 0.62);
+  white-space: nowrap;
+}
+.tavern-chip:hover { border-color: #c4a4ff; background: rgba(44, 28, 92, 0.78); transform: translateY(-1px); }
+.tavern-chip .icon-svg { width: 15px; height: 15px; }
+body.indoor .tavern-chip { border-color: rgba(255, 224, 132, 0.65); }
+
+#tavern { width: min(500px, 94vw); }
+.tavern-intro { margin-top: -10px; margin-bottom: 12px; }
+#tavern-list { display: grid; gap: 8px; max-height: 38vh; overflow-y: auto; margin-bottom: 14px; padding-right: 2px; }
+.tavern-note {
+  padding: 10px 12px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(168, 198, 255, 0.16);
+}
+.tavern-note.kind-christmas { border-color: rgba(255, 214, 118, 0.46); background: rgba(255, 196, 98, 0.09); }
+.tavern-note.kind-observation { border-color: rgba(110, 240, 200, 0.36); }
+.tavern-note-head { display: flex; align-items: center; gap: 7px; font-size: 12px; margin-bottom: 5px; }
+.tavern-note-head i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.tavern-note-head strong { font-size: 13px; }
+.tavern-badge { padding: 1px 7px; border-radius: 999px; font-size: 11px; background: rgba(110, 224, 255, 0.16); color: #9ceeff; }
+.tavern-source { color: var(--text-muted); font-size: 11px; }
+.tavern-note-head time { margin-left: auto; color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tavern-note p { font-size: 13px; line-height: 1.55; color: #f1f7ff; overflow-wrap: anywhere; }
+
+.tavern-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.tavern-kinds button {
+  padding: 4px 10px; border-radius: 999px; font-size: 12px; color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.tavern-kinds [aria-pressed="true"] { background: rgba(176, 138, 255, 0.28); border-color: #c6a8ff; color: #fff; }
+.tavern-input-row { display: flex; gap: 8px; }
+.tavern-input-row input {
+  flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; color: #fff;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(155, 224, 255, 0.28);
+}
+.tavern-input-row .action-btn { height: 42px; padding: 0 14px; font-size: 13px; }
+.tavern-meta-link { margin-top: 10px; font-size: 12px; }
+.tavern-meta-link a { color: var(--cyan); text-decoration: none; }
+.tavern-meta-link a:hover { text-decoration: underline; }
+.tavern-meta-link code { color: #ffe094; font-size: 11px; }
+
 /* V6.5 Focus Pomodoro pill, Status Aura rings & dialog */
 .focus-pill {
   height: var(--size);

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Open discovery manifest for AI assistants invited to visit Turing Tavern:
+# https://richardsonrcz.github.io/MeRobot/llms.txt
