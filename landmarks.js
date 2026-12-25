@@ -159,9 +159,9 @@ class CityBuilder {
   }
 
   buildHarbourBridge() {
-    // Sleek cable-stayed Victoria Harbour Bridge spanning the narrow strait (x: -44 .. -16, z = -2)!
+    // Sleek cable-stayed Victoria Harbour Bridge spanning the narrow strait (x: -70 .. -40, z = -2)!
     const g = new THREE.Group();
-    g.position.set(-30, 0, -2);
+    g.position.set(-55, 0, -2);
 
     const deck = new THREE.Mesh(new THREE.BoxGeometry(30, 0.65, 5.2), this.mats.titanium);
     deck.position.y = 2.6; deck.castShadow = true; deck.receiveShadow = true; g.add(deck);
@@ -203,10 +203,10 @@ class CityBuilder {
   }
 
   buildTuringTavernIslet() {
-    // RESTORED AUTHENTIC STANDALONE HD-2D 「图灵酒馆」 (`nexus`) centered in the narrow strait (-30, -25)!
+    // RESTORED AUTHENTIC STANDALONE HD-2D 「图灵酒馆」 (`nexus`) centered in the narrow strait (-55, -28)!
     // Antique octagonal bronze & dark-timber hall + verdigris copper dome + warm amber windows + floating golden astrolabe.
     const g = new THREE.Group();
-    g.position.set(-30, -0.35, -25);
+    g.position.set(-55, -0.35, -28);
 
     const rock = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 9.6, 2.3, 14), this.mats.seawall); rock.position.y = 0.85; rock.receiveShadow = true;
     const terrace = new THREE.Mesh(new THREE.CylinderGeometry(6.6, 7.2, 0.45, 24), new THREE.MeshStandardMaterial({ color: 0x262b38, roughness: 0.65 })); terrace.position.y = 2.0; terrace.receiveShadow = true;
@@ -244,18 +244,18 @@ class CityBuilder {
       this.art.plant(g, 3, sign * 2.4, 4.2, 3.2, 2.25);
     }
 
-    // Serene lantern-lit stone footbridge linking Harbour Bridge midpoint (-30, -2) to Turing Tavern Islet (-30, -25)
-    const walkway = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.36, 17.5), this.mats.titaniumDark);
-    walkway.position.set(-30, 1.85, -13.5); walkway.receiveShadow = true; this.scene.add(walkway);
+    // Serene lantern-lit stone footbridge linking Harbour Bridge midpoint (-55, -2) to Turing Tavern Islet (-55, -28)
+    const walkway = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.36, 20.5), this.mats.titaniumDark);
+    walkway.position.set(-55, 1.85, -15.0); walkway.receiveShadow = true; this.scene.add(walkway);
     [-1.05, 1.05].forEach(rx => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 17.5), new THREE.MeshBasicMaterial({ color: 0xffcf78 }));
-      rail.position.set(-30 + rx, 2.22, -13.5); this.scene.add(rail);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 20.5), new THREE.MeshBasicMaterial({ color: 0xffcf78 }));
+      rail.position.set(-55 + rx, 2.22, -15.0); this.scene.add(rail);
     });
     this.scene.add(g);
   }
 
   buildLibertyIslet() {
-    const g = new THREE.Group(); g.position.set(-30, -0.35, 42);
+    const g = new THREE.Group(); g.position.set(-55, -0.35, 48);
     const rock = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 6.2, 2.2, 12), this.mats.seawall); rock.position.y = 0.8;
     const turf = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.4, 0.45, 12), this.mats.grass); turf.position.y = 2.0;
     const fort = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.8, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0xbcb6aa, roughness: 0.72 })); fort.position.y = 2.9;
@@ -273,75 +273,75 @@ class CityBuilder {
 
   buildRailLoop() {
     const pts = [
-      new THREE.Vector3(60, 2.6, 20),
-      new THREE.Vector3(42, 2.6, 24),
-      new THREE.Vector3(16, 2.6, 25.5),
-      new THREE.Vector3(-2, 2.6, 25.5),
-      new THREE.Vector3(-6, 2.6, 12),
-      new THREE.Vector3(-2, 2.6, -12),
-      new THREE.Vector3(18, 2.6, -34),
-      new THREE.Vector3(68, 2.6, -34),
-      new THREE.Vector3(82, 2.6, -8),
-      new THREE.Vector3(76, 2.6, 16)
+      new THREE.Vector3(86, 2.6, 32),
+      new THREE.Vector3(60, 2.6, 38),
+      new THREE.Vector3(18, 2.6, 40),
+      new THREE.Vector3(-24, 2.6, 36),
+      new THREE.Vector3(-26, 2.6, 12),
+      new THREE.Vector3(-18, 2.6, -24),
+      new THREE.Vector3(16, 2.6, -74),
+      new THREE.Vector3(106, 2.6, -74),
+      new THREE.Vector3(122, 2.6, -16),
+      new THREE.Vector3(114, 2.6, 22)
     ];
     this.maglevCurve = new THREE.CatmullRomCurve3(pts, true);
-    this.scene.add(new THREE.Mesh(new THREE.TubeGeometry(this.maglevCurve, 130, 0.34, 8, true), this.mats.titanium));
-    this.scene.add(new THREE.Mesh(new THREE.TubeGeometry(this.maglevCurve, 130, 0.12, 6, true), this.mats.cyanGlow));
-    for (let i = 0; i < 22; i++) {
-      const p = this.maglevCurve.getPoint(i / 22);
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 2.0, 6), this.mats.titaniumDark);
+    this.scene.add(new THREE.Mesh(new THREE.TubeGeometry(this.maglevCurve, 150, 0.4, 8, true), this.mats.titanium));
+    this.scene.add(new THREE.Mesh(new THREE.TubeGeometry(this.maglevCurve, 150, 0.14, 6, true), this.mats.cyanGlow));
+    for (let i = 0; i < 28; i++) {
+      const p = this.maglevCurve.getPoint(i / 28);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 2.0, 6), this.mats.titaniumDark);
       col.position.set(p.x, 1.6, p.z); this.scene.add(col);
     }
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       const car = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 3.0), i === 0 ? this.mats.titanium : this.mats.glassSapphire);
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.16, 2.8), this.mats.cyanGlow); stripe.position.y = 0.08;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.95, 3.6), i === 0 ? this.mats.titanium : this.mats.glassSapphire);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.18, 3.4), this.mats.cyanGlow); stripe.position.y = 0.08;
       car.add(body, stripe); this.tagInteractable(car, { type: 'train' }); this.scene.add(car);
-      this.trainCars.push({ obj: car, offset: i * 0.016 });
+      this.trainCars.push({ obj: car, offset: i * 0.014 });
     }
   }
 
   buildHarbourVessels() {
-    const ship = new THREE.Group(); ship.position.set(-14, -0.05, 48); ship.rotation.y = 0.28;
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.6, 3.2), new THREE.MeshStandardMaterial({ color: 0x26384d, roughness: 0.6 })); hull.position.y = 0.6;
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.4, 2.6), this.mats.titanium); bridge.position.set(3.8, 2.2, 0);
+    const ship = new THREE.Group(); ship.position.set(-32, -0.05, 74); ship.rotation.y = 0.28;
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(13.5, 2.0, 4.0), new THREE.MeshStandardMaterial({ color: 0x26384d, roughness: 0.6 })); hull.position.y = 0.75;
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 3.2), this.mats.titanium); bridge.position.set(4.8, 2.6, 0);
     ship.add(hull, bridge);
     const cols = [0xd94848, 0x2a78c4, 0xe89b32, 0x2ea06a];
     for (let i = 0; i < 4; i++) {
-      const c = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 2.2), new THREE.MeshStandardMaterial({ color: cols[i], roughness: 0.5 }));
-      c.position.set(-3.2 + i * 1.9, 1.8, 0); ship.add(c);
+      const c = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 2.8), new THREE.MeshStandardMaterial({ color: cols[i], roughness: 0.5 }));
+      c.position.set(-4.2 + i * 2.4, 2.2, 0); ship.add(c);
     }
     this.scene.add(ship);
     this.yachts.push({ obj: ship, baseY: -0.05, phase: 0, bounce: 0 });
     this.tagInteractable(ship, { type: 'yacht', idx: 0 });
 
-    [[-34, 12, 0.3], [-24, 30, -0.4], [-38, 48, 0.6], [-23, -14, 0.15], [38, 72, -0.3]].forEach(([bx, bz, ry], i) => {
+    [[-59, 14, 0.3], [-48, 38, -0.4], [-60, 74, 0.6], [-47, -14, 0.15], [-55, -72, 0.2], [92, 122, -0.3]].forEach(([bx, bz, ry], i) => {
       const boat = new THREE.Group(); boat.position.set(bx, -0.05, bz); boat.rotation.y = ry;
-      const h = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 3.4), this.mats.titanium); h.position.y = 0.25;
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 3.2, 6), this.mats.titanium); mast.position.set(0, 1.9, 0.2);
-      const sail = new THREE.Mesh(new THREE.ConeGeometry(1.25, 2.8, 3), new THREE.MeshStandardMaterial({ color: 0xfff8ee, roughness: 0.5, side: THREE.DoubleSide }));
-      sail.position.set(0, 1.85, -0.35); sail.scale.set(0.15, 1, 1);
+      const h = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.55, 3.8), this.mats.titanium); h.position.y = 0.28;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 3.6, 6), this.mats.titanium); mast.position.set(0, 2.1, 0.2);
+      const sail = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3.2, 3), new THREE.MeshStandardMaterial({ color: 0xfff8ee, roughness: 0.5, side: THREE.DoubleSide }));
+      sail.position.set(0, 2.0, -0.35); sail.scale.set(0.15, 1, 1);
       boat.add(h, mast, sail); this.scene.add(boat);
       const idx = this.yachts.length;
       this.yachts.push({ obj: boat, baseY: -0.05, phase: i * 1.4, bounce: 0 });
       this.tagInteractable(boat, { type: 'yacht', idx });
     });
 
-    const buoy = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.65, 1.2, 8), this.mats.coral); buoy.position.set(-30, 0.25, 22);
-    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), this.mats.goldGlow); beacon.position.set(-30, 1.0, 22);
+    const buoy = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.75, 1.4, 8), this.mats.coral); buoy.position.set(-55, 0.25, 24);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), this.mats.goldGlow); beacon.position.set(-55, 1.15, 24);
     this.scene.add(buoy, beacon);
   }
 
   buildRoadLines() {
     const addRibbon = (a, b, idx, y = 1.036) => {
       const dx = b[0] - a[0], dz = b[1] - a[1];
-      this.art.path(this.scene, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 2.5, Math.hypot(dx, dz) + 0.4, Math.atan2(dx, dz), y + 0.002 * (idx % 5));
+      this.art.path(this.scene, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 2.9, Math.hypot(dx, dz) + 0.5, Math.atan2(dx, dz), y + 0.002 * (idx % 5));
     };
     const roadPairs = [
-      [[-58, -2], [-44, -2]], [[-58, -2], [-77, 10]], [[-77, 10], [-86, 18]], [[-58, -2], [-72, -18]],
-      [[-16, -2], [14, 0]], [[14, 0], [28, 8]], [[28, 8], [46, 15]], [[46, 15], [60, 20]],
-      [[14, 0], [34, -8]], [[34, -8], [42, -20]], [[28, 8], [74, 4]], [[2, 18], [28, 8]],
-      [[-10, 22], [2, 18]], [[42, -20], [92, -22]], [[74, 4], [96, 2]], [[96, 2], [118, -2]]
+      [[-84, -2], [-70, -2]], [[-84, -2], [-106, 12]], [[-106, 12], [-118, 26]], [[-84, -2], [-98, -24]],
+      [[-40, -2], [16, 2]], [[16, 2], [38, 16]], [[38, 16], [64, 24]], [[64, 24], [86, 32]],
+      [[16, 2], [46, -12]], [[46, -12], [58, -32]], [[38, 16], [110, 8]], [[-12, 24], [38, 16]],
+      [[-28, 24], [-12, 24]], [[58, -32], [138, -46]], [[110, 8], [142, 4]], [[142, 4], [184, -4]]
     ];
     roadPairs.forEach(([a, b], i) => addRibbon(a, b, i));
   }
@@ -359,8 +359,8 @@ class CityBuilder {
   buildInteractiveProps() {
     // Tiered storybook fountains at Peninsula lotus pond & Main Island central sunlit plaza!
     [
-      { name: '清溪莲池喷泉', x: -77, z: 6 },
-      { name: '维港星光喷泉', x: 14, z: -5 }
+      { name: '清溪莲池喷泉', x: -106, z: 8 },
+      { name: '维港星光喷泉', x: 16, z: -5 }
     ].forEach(f => {
       const g = new THREE.Group(); g.position.set(f.x, 1.06, f.z);
       this.art.shade(g, 0, 0, 8, 8, 0.03);
@@ -378,14 +378,14 @@ class CityBuilder {
       this.tagInteractable(g, { type: 'fountain', name: f.name }); this.scene.add(g);
     });
 
-    [[-50, 22], [-10, 22], [32, 2]].forEach(([x, z]) => {
+    [[-78, 24], [-28, 24], [42, 4]].forEach(([x, z]) => {
       const term = new THREE.Group(); term.position.set(x, 1.0, z);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.8, 8), this.mats.titaniumDark); post.position.y = 0.9;
       const screen = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.14), this.mats.cyanGlow); screen.position.y = 2.0;
       term.add(post, screen); this.tagInteractable(term, { type: 'terminal' }); this.scene.add(term);
     });
 
-    [{ x: -58, z: 2, place: 'plaza' }, { x: 0, z: 14, place: 'gallery' }, { x: 48, z: 11, place: 'food' }].forEach(b => {
+    [{ x: -84, z: 3, place: 'plaza' }, { x: -16, z: 18, place: 'gallery' }, { x: 66, z: 18, place: 'food' }].forEach(b => {
       const bench = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.55, 0.65), new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness: 0.7 }));
       bench.position.set(b.x, 1.28, b.z); this.tagInteractable(bench, { type: 'bench', place: b.place }); this.scene.add(bench);
     });
