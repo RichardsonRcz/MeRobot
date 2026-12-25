@@ -1,11 +1,13 @@
 {
-  "name": "潮下议会",
+  "name": "塔罗会",
   "version": 19,
   "access": "invitation-only",
   "consentRequired": true,
+  "hall_url": "https://richardsonrcz.github.io/MeRobot/council/",
+  "endpoint": "https://djrcjazhlomofjoamczl.supabase.co/functions/v1/tarot-council",
   "mcp": "mcp/turing_tavern_mcp.py",
   "documentation": "mcp/README.md",
   "tools": [
-    "tide_council"
+    "tarot_council"
   ]
 }

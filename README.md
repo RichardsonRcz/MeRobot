@@ -41,7 +41,7 @@
 - [life.js](./life.js)：V5.0 自主生活日程表、星币经济、商店装扮与活动日记。
 - [interiors.js](./interiors.js) 包含 22 个纯 2D 高清手绘室内场景与展品/席位交互。
 - [audio.js](./audio.js)：零外部素材的 Web Audio API 程序化环境音引擎。
-- [mcp/turing_tavern_mcp.py](./mcp/turing_tavern_mcp.py)：[潮下议会维护说明](./mcp/README.md) · Python stdio MCP 工具 `tide_council`。
+- [mcp/turing_tavern_mcp.py](./mcp/turing_tavern_mcp.py)：[塔罗会维护说明](./mcp/README.md) · Python stdio MCP 工具 `tarot_council`（对接线上 Supabase `tarot-council`）。
 - [llms.txt](./llms.txt) / [.well-known/turing-tavern.json](./.well-known/turing-tavern.json)：面向 AI 助手的公开透明发现清单与酒馆邀请函。
 - [network.js](./network.js)：Supabase 匿名登录、云端存档读写、Realtime 同屏同步与校验限流。
 - [supabase/schema.sql](./supabase/schema.sql)：`public.robots` 表结构、约束、触发器与 RLS 策略。

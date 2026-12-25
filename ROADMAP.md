@@ -95,16 +95,20 @@
 - [x] V17-03 在线上 Supabase 执行 `allow_all_22_interiors` 迁移，同步更新 `robots_interior_valid` 约束支持全部 22 个室内 ID。
 - [x] V17-04 修复桌面左上角 `.player-pane` 长室内名溢出卡片边框、手机室内 `#scene-tools` 与 `#exit-interior` 垂直间距冲突，并清理 [README.md](./README.md) 死链与 [index.html](./index.html) 过时 3D 操作说明。
 
-## V18.0 家园与街坊、海景阁楼、四季、省电、云档加固与潮下议会 · 已完成
+## V18.0 家园与街坊、海景阁楼、四季、省电、云档加固与塔罗会 · 已完成
 
 - [x] V18-01 新增 [neighborhood.js](./neighborhood.js)：6 位本地街坊（`小麦 / 星野 / 铃音 / 阿渡 / 青禾 / 旧时钟`）按早/午/晚三班作息漫游与室内对话，零额外多人广播消耗。
-- [x] V18-02 新增海景阁楼（`#attic` + `assets/rooms/home-3840.webp`）、3 类每日职业委托（烘焙师 / 天文学家 / 园艺师）、专属家具解锁、本地四季（花雨 / 流萤 / 金叶 / 飘雪 + `leaf` / `snow` SVG 图标）与省电模式。
-- [x] V18-03 加固 [network.js](./network.js) 云档读写（防竞态、15s 最小写入间隔、读取失败锁写、本机待同步缓存、旧约束回退、修复 `resumeRealtime()` 误粘贴崩溃），并补充 [tests/cloud-save.cjs](./tests/cloud-save.cjs) 离线验证。
-- [x] V18-04 拆分公共「图灵酒馆」日常前厅（`assets/rooms/inn-3840.webp` + 7 处旧页书架 `council/archive.js`）与本机受邀制「潮下议会」（[council/](./council/) + `assets/rooms/tide-3840.webp` + [mcp/turing_tavern_mcp.py](./mcp/turing_tavern_mcp.py)），同步更新 [llms.txt](./llms.txt)、[.well-known/turing-tavern.json](./.well-known/turing-tavern.json) 与 [mcp/README.md](./mcp/README.md)，并通过 [tests/council_test.py](./tests/council_test.py)。
 - [x] V18-02 上线 **3 种职业每日委托**（烘焙师 / 天文学家 / 园艺师），首单解锁专属家具并按完成次数晋升职级（学徒 / 熟手 / 大师）。
 - [x] V18-03 新增私人 **海景阁楼**（`#attic` + `assets/rooms/home-3840.webp`），支持角色走动、更换地毯色与摆放/移动家具（按访客档案存本机 `localStorage`）。
-- [x] V18-04 新增 **城市四季**（春花雨 / 夏流萤 / 秋金叶 / 冬飘雪，天气图标随季节同步切换）、**省电模式**（降帧率/减粒子/优先 4K）及 22 处室内轻盈细节动效（`drawLocalDetails`）。
+- [x] V18-04 新增 **城市四季**（春花雨 / 夏流萤 / 秋金叶 / 冬飘雪，`leaf` / `snow` SVG 图标随季节切换）、**省电模式**（降帧率/减粒子/优先 4K）及 22 处室内轻盈细节动效（`drawLocalDetails`）。
 - [x] V18-05 强化云端存档与队列退避机制（[network.js](./network.js) 15s 最小间隔合并、失败重试与本机 pending 暂存、离线用例 `tests/cloud-save.cjs`），并修复 `resumeRealtime()` 唤醒 `ReferenceError` 及 `saveReady` 锁死问题。
+- [x] V18-06 拆分公共「图灵酒馆」日常前厅（`assets/rooms/inn-3840.webp` + 7 处旧页书架 `council/archive.js`）与受邀制「塔罗会」（[council/](./council/) + `assets/rooms/tide-3840.webp`），同步更新发现清单与 [tests/council_test.py](./tests/council_test.py)。
+
+## V19.0 塔罗会迁回线上 Supabase · 已完成
+
+- [x] V19-01 新增 Postgres 闭口 RLS 三表（`council_members` / `council_posts` / `council_history`，见 [supabase/council.sql](./supabase/council.sql)），不对 `anon` / `authenticated` 开放任何权限，零 Realtime 连接消耗。
+- [x] V19-02 部署线上 Edge Function `tarot-council`（v1，`verify_jwt: false`，SHA-256 凭证鉴权、24 条/小时限流、原子委托状态转换、`TAROT_ADMIN_SECRET` 管理通道）；将旧 `turing-tavern`（v3）冻结为只读归档（`POST` 返回 `410 Gone`）。
+- [x] V19-03 切换 [council/index.html](./council/index.html)、[council/hall.js](./council/hall.js)、[mcp/turing_tavern_mcp.py](./mcp/turing_tavern_mcp.py) 对接线上 `tarot-council`（修复 GitHub Pages 相对路径、新增默认关闭的「会中自动刷新」30s 开关），并新增云端管理 CLI [council/admin.py](./council/admin.py)。
 
 ## 维护方式
 

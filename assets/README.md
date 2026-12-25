@@ -64,7 +64,7 @@ Create ONE independent, new, full-bleed interior background plate for a playable
 
 ## 酒馆双景
 
-内置 imagegen 参考维港街景，1672 × 941 原画经离线超分辨率输出 3840 × 2160 WebP。inn 为日常酒馆，tide 为议会背景。旧 nexus 图保留以便回溯。
+内置 imagegen 参考维港街景，1672 × 941 原画经离线超分辨率输出 3840 × 2160 WebP。`inn` 为日常酒馆，`tide` 为塔罗会背景（随 GitHub Pages 公开托管，省去 Supabase Storage 流量）。旧 `nexus` 图保留以便回溯。
 
 > Create ONE independent, new, full-bleed interior background plate for a playable 2D hand-drawn JRPG in the same town as the reference. Reference is for the painting style ONLY. Use the same gorgeous Japanese gouache, precise ink line art and clear shapes as the reference. New scene entirely indoors, not the reference architecture. Wide landscape 16:9, maximum possible resolution, 3840x2160 if supported, high clarity, crisp fine detail with no blur. Slightly elevated three-quarter overhead 2D game view looking down at the floor at 38 degrees, back wall horizontal across top. No perspective vanishing point. Specific room: warm ordinary medieval seaside pub, arched windows over harbor at sunset center, oak bar barrels left, brass pendulum wall clock, old ledger, glowing fireplace right, sleeping black cat by hearth, long horizontal communal wooden table with chairs at mid height, golden lanterns, cozy oak floor. No symbols or magic. Leave a large clean walkable FLOOR at bottom center spanning from y=60% to bottom of image, place furniture along the perimeter. Framed yet uncluttered. No people, no characters, one black cat, no robots, no UI, no words, no text, no lettering, no watermark, no chart labels, no border. Not 3D rendered, no pixel art. Fill the frame.
 
