@@ -816,12 +816,13 @@ window.addEventListener('keydown', e => {
 
 // Radar minimap click & drag
 const minimap = $('#minimap');
-for (const [, name, x, z] of islands) {
+for (const [id, name, x, z, , rx, rz] of islands) {
   const tile = document.createElementNS(SVG_NS, 'g');
-  tile.setAttribute('transform', 'translate(' + (122+x/2) + ' ' + (74+z/2) + ')');
-  tile.innerHTML = '<ellipse rx="26" ry="20" fill="url(#land)" stroke="#fff1bc"/><path d="M-19 4L-12 -9L-5 4M6 4L12 -5L18 4" fill="#578553"/><circle r="3" fill="#a75942" stroke="white"/>';
+  tile.setAttribute('transform', 'translate(' + (160 + x) + ' ' + (112 + z) + ')');
+  const fill = id === 'starhill' ? '#4a8c8a' : 'url(#land)';
+  tile.innerHTML = `<ellipse rx="${rx}" ry="${rz}" fill="${fill}" stroke="#fff1bc" stroke-width="2"/><circle r="3" fill="${id === 'roseport' ? '#f59ab8' : id === 'sunfield' ? '#e8b948' : '#7ef4ff'}" stroke="white"/>`;
   const label = document.createElementNS(SVG_NS, 'text');
-  label.setAttribute('y', 13);
+  label.setAttribute('y', rz + 9);
   label.textContent = name;
   tile.append(label);
   $('#outer-map').append(tile);

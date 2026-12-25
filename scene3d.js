@@ -81,17 +81,17 @@ class XinghaiScene {
     this.scene.fog = new THREE.FogExp2(MOODS.day.fogColor, MOODS.day.fogDensity);
     this.camera = new THREE.PerspectiveCamera(34, container.clientWidth / Math.max(1, container.clientHeight), 0.5, 3500);
 
-    // Camera state
-    this.target = new THREE.Vector3(34, 6.0, 2);
+    // Camera state — opens on sunlit harbourfront plaza framed by skyline, fountain & cherry blossoms!
+    this.target = new THREE.Vector3(14, 5.5, 0);
     this.desiredTarget = this.target.clone();
-    this.distance = 34;
-    this.desiredDistance = 34;
-    this.yaw = 0.28;
-    this.desiredYaw = 0.28;
-    this.pitch = 0.73;
-    this.desiredPitch = 0.73;
+    this.distance = 62;
+    this.desiredDistance = 62;
+    this.yaw = -0.08;
+    this.desiredYaw = -0.08;
+    this.pitch = 0.56;
+    this.desiredPitch = 0.56;
     this.minDistance = 12;
-    this.maxDistance = 2500;
+    this.maxDistance = 680;
     this.follow = true;
     this.overview = false;
     this.savedExteriorCam = null;
@@ -259,14 +259,14 @@ class XinghaiScene {
           float nz=sin(p.y*0.48+uTime*1.2)*0.08+sin(p.x*0.36+p.y*0.18-uTime*0.8)*0.06;
           vec3 N=normalize(vec3(nx,1.0,nz)); vec3 V=normalize(cameraPosition-vW);
           float fres=pow(1.0-max(dot(N,V),0.0),3.2);
-          float dPen=length((p-vec2(-68.0,2.0))/vec2(54.0,46.0));
-          float dIsl=length((p-vec2(66.0,0.0))/vec2(52.0,46.0));
-          float dLib=length((p-vec2(0.0,38.0))/vec2(6.5,6.5));
-          float dTav=length((p-vec2(0.0,-24.0))/vec2(10.0,10.0));
-          float dMin=min(min(dPen,dIsl),min(dLib,dTav));
-          vec2 island=abs(p);
-          dMin=min(dMin,length((island-vec2(62.,100.))/vec2(54.,42.)));
-          dMin=min(dMin,length((island-vec2(185.,0.))/vec2(54.,42.)));
+          float dPen=length((p-vec2(-108.0,4.0))/vec2(72.0,50.0));
+          float dIsl=length((p-vec2(54.0,0.0))/vec2(76.0,54.0));
+          float dLib=length((p-vec2(-30.0,42.0))/vec2(6.5,6.5));
+          float dTav=length((p-vec2(-30.0,-25.0))/vec2(10.0,10.0));
+          float dR=length((p-vec2(-86.0,78.0))/vec2(27.0,19.0));
+          float dS=length((p-vec2(84.0,82.0))/vec2(29.0,20.0));
+          float dK=length((p-vec2(124.0,-74.0))/vec2(21.0,16.0));
+          float dMin=min(min(min(dPen,dIsl),min(dLib,dTav)),min(min(dR,dS),dK));
           float shallow=1.0-smoothstep(0.92,1.42,dMin);
           float caustic=sin(p.x*.82+sin(p.y*.52)+uTime*1.7)*sin(p.y*2.6+sin(p.x*.56)-uTime*1.4)*0.5+0.5;
           vec3 w=mix(uDeep,uShallow,shallow*0.82+caustic*0.045);
@@ -598,10 +598,10 @@ class XinghaiScene {
     if (this.inInterior) return;
     this.follow = false;
     this.overview = true;
-    this.desiredTarget.set(0, 7.5, -2);
-    this.desiredDistance = Math.min(this.maxDistance, Math.max(490, 880 / this.camera.aspect));
+    this.desiredTarget.set(2, 6.0, 4);
+    this.desiredDistance = Math.min(this.maxDistance, Math.max(335, 585 / this.camera.aspect));
     this.desiredYaw = 0;
-    this.desiredPitch = 1.04;
+    this.desiredPitch = 0.72;
   }
 
   locate([x, z], elev = 0) {
@@ -613,10 +613,10 @@ class XinghaiScene {
     this.follow = true;
     this.overview = false;
     this.desiredTarget.set(x, elev + 5.5, z);
-    if (this.desiredDistance > 68) {
-      this.desiredDistance = 34;
-      this.desiredYaw = .28;
-      this.desiredPitch = .73;
+    if (this.desiredDistance > 98) {
+      this.desiredDistance = 62;
+      this.desiredYaw = -0.08;
+      this.desiredPitch = 0.56;
     }
   }
 
@@ -749,7 +749,7 @@ class XinghaiScene {
     this.oceanUniforms.uTime.value = this.time;
     this.trainBoost = Math.max(0, this.trainBoost - dt * 1.1);
 
-    const beaconAlpha = Math.max(0, Math.min(0.65, (this.distance - 118) / 38));
+    const beaconAlpha = Math.max(0, Math.min(0.24, (this.distance - 150) / 80));
     this.avatar.update(dt, {
       moving: walker.moving, sailing: walker.sailing, flying: walker.flying, heading: walker.heading,
       cameraYaw: this.yaw, groundY: walker.sailing ? 0.08 : walker.elevation + 1.05,
