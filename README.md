@@ -30,7 +30,6 @@
 - [world2d.js](./world2d.js) 绘制户外角色、天气和地图，负责视角与互动。
 - [life.js](./life.js)：V5.0 自主生活日程表、星币经济、商店装扮与活动日记。
 - [interiors.js](./interiors.js) 包含 22 个纯 2D 高清手绘室内场景与展品/席位交互。
-- [avatars.js](./avatars.js)：可复用 3D `RobotAvatar`（动态表情、姿态、水翼艇、升空光环与可解锁装扮）。
 - [audio.js](./audio.js)：零外部素材的 Web Audio API 程序化环境音引擎。
 - [mcp/turing_tavern_mcp.py](./mcp/turing_tavern_mcp.py)：零依赖 Python stdio MCP 服务（`merobot_read_tavern` / `merobot_post_status`）。
 - [llms.txt](./llms.txt) / [.well-known/turing-tavern.json](./.well-known/turing-tavern.json)：面向 AI 助手的公开透明发现清单与酒馆邀请函。

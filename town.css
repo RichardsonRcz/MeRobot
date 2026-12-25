@@ -11,9 +11,12 @@ h1,h1 span {font:bold italic 18px Georgia;color:white;background:none}
 h1 span {color:#fff1ab}
 .town {display:block;font-size:12px;margin-left:auto;padding-left:6px}
 .profile {padding:6px;gap:10px;justify-content:flex-start;width:100%}
+.profile .details {min-width:0;flex:1}
 .profile:hover .name strong {color:#1674bb}
-.portrait {border-radius:50%;border:2px solid #e9b963;box-shadow:0 0 0 1px #846b43}
-.status {color:#596b79;font-size:12px}
+.portrait {border-radius:50%;border:2px solid #e9b963;box-shadow:0 0 0 1px #846b43;flex:none}
+.status {color:#596b79;font-size:12px;max-width:100%;overflow:hidden;justify-content:flex-start}
+.status i {flex:none}
+#status {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .player-links,.tools {display:flex;gap:3px}
 .player-links>* {flex:1;justify-content:center}
 .player-links .glass,.tools .glass,.camera button {background:linear-gradient(white,#e0ebf4);color:var(--ink);border:1px solid #98aabd;box-shadow:inset 0 0 0 1px #fff;border-radius:5px;padding:0 8px;font-size:13px;height:32px}
@@ -208,6 +211,6 @@ body.street #viewport {background:#ecd6b5}
 @media(max-width:650px) and (min-height:511px) {
   .indoor #scene-title {position:fixed;top:max(12px,env(safe-area-inset-top));right:18px}
   .indoor #location-name {display:none}
-  .indoor #scene-tools {top:132px}
-  .indoor #exit-interior {top:140px}
+  .indoor #scene-tools {top:182px;left:50%;transform:translateX(-50%);z-index:30}
+  .indoor #exit-interior {top:138px}
 }
