@@ -5,19 +5,31 @@ const SUPABASE_CONFIG = {
   url: 'https://djrcjazhlomofjoamczl.supabase.co',
   key: 'sb_publishable_E73eCzRcph7YhNeFhpnCGQ_GaU1xnZX',
   channel: 'xinghai:world',
+  publicChatChannel: 'xinghai:chat',
   maxPeers: 30,
-  moveThrottleMs: 1200,
+  moveThrottleMs: 10000,
   presenceThrottleMs: 5000,
   saveDebounceMs: 1500,
   idleSleepMs: 45000,
   tavernCacheMs: 60000
 };
 
+const DM_PREFIX = 'merobot.dm.';
+const DM_MAX_HISTORY = 60;
+
 class OnlineWorld {
   constructor(hooks = {}) {
-    this.hooks = hooks; // { onStatus, onPeers, onRemoteEmote, onCloudProfile, allowedRegex, validColors, validPlaces, validInteriors }
+    this.hooks = hooks; // { onStatus, onPeers, onRemoteEmote, onCloudProfile, onDmInvite, onDmMessage, onPublicMessage, allowedRegex, validColors, validPlaces, validInteriors }
     this.client = null;
     this.channel = null;
+    this.dmChannel = null;
+    this.dmPeerUid = null;
+    this.dmReady = false;
+    this.dmInvited = new Set();
+    this.dmPending = new Map();
+    this.dmUnread = new Set();
+    this.publicChatChannel = null;
+    this.publicChatOn = false;
     this.uid = null;
     this.status = 'offline'; // 'offline' | 'connecting' | 'online' | 'idle'
     this.peers = new Map();
@@ -185,6 +197,7 @@ class OnlineWorld {
       .on('broadcast', { event: 'state' }, ({ payload }) => this.handleRemotePacket(payload))
       .on('broadcast', { event: 'emote' }, ({ payload }) => this.handleRemoteEmote(payload))
       .on('broadcast', { event: 'react' }, ({ payload }) => this.handleRemoteReaction(payload))
+      .on('broadcast', { event: 'dm_open' }, ({ payload }) => this.handleDmInvite(payload))
       .subscribe(async status => {
         if (status === 'SUBSCRIBED') {
           this.setStatus('online');
@@ -204,6 +217,11 @@ class OnlineWorld {
   pauseRealtime() {
     if (this.sleeping || !this.channel) return;
     this.sleeping = true;
+    this.closeDmChannel();
+    if (this.publicChatChannel) {
+      try { this.client?.removeChannel(this.publicChatChannel); } catch {}
+      this.publicChatChannel = null;
+    }
     try { this.channel.untrack(); } catch {}
     try { this.client?.removeChannel(this.channel); } catch {}
     this.channel = null;
@@ -216,6 +234,7 @@ class OnlineWorld {
     if (!this.sleeping || !this.client || !this.uid) return;
     this.setStatus('connecting');
     this.joinChannel(this.getStateFn);
+    if (this.publicChatOn) this.setPublicChat(true);
   }
 
   setupVisibilitySleep() {
@@ -333,6 +352,170 @@ class OnlineWorld {
     const data = await res.json();
     this.tavernCache = { data, at: now };
     return data;
+  }
+
+  cleanChatText(raw, maxLen) {
+    if (typeof raw !== 'string') return '';
+    return raw.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLen);
+  }
+
+  loadDmHistory(peerUid) {
+    if (!peerUid) return [];
+    try {
+      const list = JSON.parse(localStorage.getItem(DM_PREFIX + peerUid) || '[]');
+      return Array.isArray(list) ? list.slice(-DM_MAX_HISTORY) : [];
+    } catch { return []; }
+  }
+
+  appendDmHistory(peerUid, entry) {
+    if (!peerUid || !entry) return [];
+    const list = this.loadDmHistory(peerUid);
+    list.push(entry);
+    const trimmed = list.slice(-DM_MAX_HISTORY);
+    try { localStorage.setItem(DM_PREFIX + peerUid, JSON.stringify(trimmed)); } catch {}
+    return trimmed;
+  }
+
+  dmChannelName(peerUid) {
+    return 'dm:' + [this.uid, peerUid].sort().join('_');
+  }
+
+  handleDmInvite(payload) {
+    if (!payload || payload.to !== this.uid || !payload.from || payload.from === this.uid) return;
+    if (this.isBlocked(payload.from)) return;
+    const fromName = this.cleanChatText(payload.fromName, 10) || '访客';
+    const fromColor = this.hooks.validColors && Object.hasOwn(this.hooks.validColors, payload.fromColor) ? payload.fromColor : 'blue';
+    if (this.dmPeerUid !== payload.from) this.dmUnread.add(payload.from);
+    this.hooks.onDmInvite?.(payload.from, fromName, fromColor);
+  }
+
+  openDmChannel(peerUid) {
+    if (!this.client || !this.uid || !peerUid || peerUid === this.uid || this.status !== 'online') return false;
+    this.dmUnread.delete(peerUid);
+    if (this.dmPeerUid === peerUid && this.dmChannel) return true;
+    this.closeDmChannel();
+    this.dmPeerUid = peerUid;
+    this.dmReady = false;
+    this.dmChannel = this.client.channel(this.dmChannelName(peerUid), {
+      config: { broadcast: { self: false, ack: false } }
+    });
+    this.dmChannel
+      .on('broadcast', { event: 'dm_msg' }, ({ payload }) => {
+        if (!payload || payload.from !== peerUid || this.isBlocked(peerUid)) return;
+        const text = this.cleanChatText(payload.text, 280);
+        if (!text) return;
+        const entry = {
+          self: false,
+          from: peerUid,
+          fromName: this.cleanChatText(payload.fromName, 10) || '访客',
+          text,
+          ts: Number.isFinite(payload.ts) ? payload.ts : Date.now()
+        };
+        this.appendDmHistory(peerUid, entry);
+        this.hooks.onDmMessage?.(peerUid, entry);
+      })
+      .on('broadcast', { event: 'dm_ready' }, ({ payload }) => {
+        if (!payload || payload.from !== peerUid) return;
+        this.dmReady = true;
+        this.flushPendingDm(peerUid);
+      })
+      .subscribe(status => {
+        if (status === 'SUBSCRIBED') {
+          this.dmReady = true;
+          this.dmChannel?.send({ type: 'broadcast', event: 'dm_ready', payload: { from: this.uid } });
+          this.flushPendingDm(peerUid);
+        }
+      });
+    return true;
+  }
+
+  closeDmChannel() {
+    if (this.dmChannel) {
+      try { this.client?.removeChannel(this.dmChannel); } catch {}
+      this.dmChannel = null;
+    }
+    this.dmPeerUid = null;
+    this.dmReady = false;
+  }
+
+  flushPendingDm(peerUid) {
+    const queue = this.dmPending.get(peerUid);
+    if (!queue?.length || !this.dmChannel || !this.dmReady) return;
+    this.dmPending.delete(peerUid);
+    for (const msg of queue) {
+      this.dmChannel.send({ type: 'broadcast', event: 'dm_msg', payload: msg });
+    }
+  }
+
+  sendDmMessage(peerUid, fromProfile, rawText) {
+    const text = this.cleanChatText(rawText, 280);
+    if (!text || !peerUid || peerUid === this.uid) return { ok: false, reason: 'empty' };
+    if (this.isBlocked(peerUid)) return { ok: false, reason: 'blocked' };
+    const ts = Date.now();
+    const entry = { self: true, from: this.uid, fromName: fromProfile.name, text, ts };
+    this.appendDmHistory(peerUid, entry);
+    if (this.status !== 'online' || !this.channel) return { ok: false, reason: 'offline', entry };
+
+    // Send a content-free knock ONCE per session on the main channel so the peer knows to open the DM channel
+    if (!this.dmInvited.has(peerUid)) {
+      this.dmInvited.add(peerUid);
+      this.channel.send({
+        type: 'broadcast',
+        event: 'dm_open',
+        payload: { from: this.uid, to: peerUid, fromName: fromProfile.name, fromColor: fromProfile.color }
+      });
+    }
+    const packet = { from: this.uid, fromName: fromProfile.name, text, ts };
+    if (this.dmChannel && this.dmPeerUid === peerUid && this.dmReady) {
+      this.dmChannel.send({ type: 'broadcast', event: 'dm_msg', payload: packet });
+    } else {
+      const q = this.dmPending.get(peerUid) || [];
+      q.push(packet);
+      this.dmPending.set(peerUid, q.slice(-10));
+      if (!this.dmChannel || this.dmPeerUid !== peerUid) this.openDmChannel(peerUid);
+    }
+    return { ok: true, entry };
+  }
+
+  setPublicChat(enabled) {
+    this.publicChatOn = Boolean(enabled);
+    if (!this.publicChatOn) {
+      if (this.publicChatChannel) {
+        try { this.client?.removeChannel(this.publicChatChannel); } catch {}
+        this.publicChatChannel = null;
+      }
+      return false;
+    }
+    if (!this.client || !this.uid || this.status !== 'online' || this.publicChatChannel) return this.publicChatOn;
+    this.publicChatChannel = this.client.channel(SUPABASE_CONFIG.publicChatChannel, {
+      config: { broadcast: { self: false, ack: false } }
+    });
+    this.publicChatChannel
+      .on('broadcast', { event: 'pub_msg' }, ({ payload }) => {
+        if (!payload || !payload.from || payload.from === this.uid || this.isBlocked(payload.from)) return;
+        const text = this.cleanChatText(payload.text, 160);
+        if (!text) return;
+        this.hooks.onPublicMessage?.({
+          self: false,
+          from: payload.from,
+          fromName: this.cleanChatText(payload.fromName, 10) || '访客',
+          color: this.hooks.validColors && Object.hasOwn(this.hooks.validColors, payload.color) ? payload.color : 'blue',
+          text,
+          ts: Number.isFinite(payload.ts) ? payload.ts : Date.now()
+        });
+      })
+      .subscribe();
+    return true;
+  }
+
+  sendPublicMessage(fromProfile, rawText) {
+    const text = this.cleanChatText(rawText, 160);
+    if (!text) return { ok: false, reason: 'empty' };
+    if (!this.publicChatOn || !this.publicChatChannel || this.status !== 'online') return { ok: false, reason: 'off' };
+    const ts = Date.now();
+    const packet = { from: this.uid, fromName: fromProfile.name, color: fromProfile.color, text, ts };
+    this.publicChatChannel.send({ type: 'broadcast', event: 'pub_msg', payload: packet });
+    return { ok: true, entry: { ...packet, self: true } };
   }
 
   broadcastReaction(toUid, fromName, kind = 'sparkle') {

@@ -57,6 +57,21 @@ dialog h2 {color:#ffedbf}
 #tavern-bar button:hover {background:var(--blue);color:white}
 #tavern-bar .icon-svg {width:16px;height:16px}
 .online-pill.idle i {background:#f0c46c;box-shadow:0 0 6px #f0c46c88}
+.online-pill.has-unread::after {content:'';width:7px;height:7px;border-radius:50%;background:#ff6b72;box-shadow:0 0 6px #ff6b72;flex:none}
+#dm {width:min(440px,94vw)}
+.dm-hint {margin-top:-8px;margin-bottom:10px;font-size:12px}
+#dm-list,#pubchat-list {display:grid;gap:6px;max-height:34vh;overflow-y:auto;padding:6px 4px;margin-bottom:10px;background:rgba(10,20,38,.36);border:1px solid rgba(255,232,175,.22);border-radius:10px}
+.chat-msg {display:flex;flex-direction:column;gap:2px;max-width:86%;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.1);color:#f3f9ff;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.chat-msg.self {margin-left:auto;background:rgba(66,158,214,.38);border:1px solid rgba(140,224,255,.35)}
+.chat-msg-head {display:flex;align-items:center;gap:6px;font-size:11px;color:#ffdca0}
+.chat-msg-head time {margin-left:auto;opacity:.7;font-variant-numeric:tabular-nums}
+.chat-input-row {display:flex;gap:8px}
+.chat-input-row input {flex:1;min-width:0;border-radius:10px;padding:8px 11px;border:1px solid rgba(255,232,175,.35);background:rgba(8,18,36,.65);color:#fff;font-size:13px}
+.chat-input-row .action-btn {height:38px;padding:0 14px;font-size:13px;width:auto}
+.pubchat-box {margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,232,175,.24)}
+.pubchat-head {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;font-size:13px;color:#f3f9ff}
+.pubchat-head input[type=checkbox] {width:18px;height:18px;accent-color:#58ebff;cursor:pointer}
+.online-row button.dm-btn.unread {background:rgba(255,107,114,.28);border-color:#ff8f95;color:#fff}
 .atlas.expanded {width:min(500px,92vw,110vh);z-index:15}
 #overview {flex:1}
 .map-row {display:flex;gap:3px}

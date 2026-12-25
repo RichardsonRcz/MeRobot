@@ -250,6 +250,31 @@
       <h2 id="online-title">星海市在线访客</h2>
       <p class="muted" id="online-summary">每位访客拥有独立的云端身份，仅可控制自己的机器人。</p>
       <div id="online-list"></div>
+      <div class="pubchat-box">
+        <div class="pubchat-head">
+          <span><strong>公共聊天频道</strong><br><small class="muted">默认关闭（0 额外广播消耗），开启后仅在同好间实时收发</small></span>
+          <input type="checkbox" id="pubchat-toggle" aria-label="开启公共聊天频道">
+        </div>
+        <div id="pubchat-panel" hidden>
+          <div id="pubchat-list" aria-live="polite"></div>
+          <form id="pubchat-form" class="chat-input-row">
+            <input id="pubchat-input" maxlength="160" autocomplete="off" placeholder="发一句公共消息（最多 160 字）…">
+            <button type="submit" class="action-btn accent">发送</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dm" aria-labelledby="dm-title">
+    <div class="panel">
+      <h2 id="dm-title">私聊</h2>
+      <p class="muted dm-hint">仅在打开本窗口时加入独立 1 对 1 频道（关闭立即退订），记录仅保存在本机浏览器。</p>
+      <div id="dm-list" aria-live="polite"></div>
+      <form id="dm-form" class="chat-input-row">
+        <input id="dm-input" maxlength="280" autocomplete="off" placeholder="输入私聊内容（最多 280 字）…">
+        <button type="submit" class="action-btn primary">发送</button>
+      </form>
     </div>
   </dialog>
 

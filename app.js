@@ -214,9 +214,10 @@ function buildLocalSnapshot() {
   if (!guest || !walker) return null;
   const inInt = worldScene.inInterior;
   const pos = inInt ? worldScene.interiors.robotPos : walker.position;
+  // Skip random ambient strolling in broadcasts — only sync intentional travel destinations!
   const destPt = inInt
     ? (worldScene.interiors.robotTarget || pos)
-    : (walker.strollTarget || (walker.route.length ? roads[walker.destination] : pos));
+    : (walker.route.length ? roads[walker.destination] : roads[walker.at] || pos);
   return {
     name: guest.name,
     color: guest.color,
@@ -229,7 +230,7 @@ function buildLocalSnapshot() {
     tx: destPt[0],
     tz: destPt[1],
     heading: inInt ? worldScene.interiors.robotHeading : walker.heading,
-    moving: inInt ? Boolean(worldScene.interiors.robotTarget) : walker.moving,
+    moving: inInt ? Boolean(worldScene.interiors.robotTarget) : walker.route.length > 0,
     sailing: !inInt && walker.sailing,
     flying: !inInt && walker.flying,
     cosmetics: [...life.cosmetics],
@@ -298,6 +299,16 @@ function renderOnlineList() {
       }
     };
 
+    const dmBtn = document.createElement('button');
+    dmBtn.type = 'button';
+    const hasUnread = online.dmUnread.has(uid);
+    dmBtn.className = 'dm-btn' + (hasUnread ? ' unread' : '');
+    dmBtn.textContent = hasUnread ? '私聊 · 新' : '私聊';
+    dmBtn.onclick = () => {
+      $('#online').close();
+      openDmDialog(uid, peer.name);
+    };
+
     const giftBtn = document.createElement('button');
     giftBtn.type = 'button';
     giftBtn.textContent = '送星光';
@@ -313,11 +324,12 @@ function renderOnlineList() {
     muteBtn.className = isBlocked ? 'muted-btn' : '';
     muteBtn.textContent = isBlocked ? '解除屏蔽' : '屏蔽气泡';
     muteBtn.onclick = () => {
-      online.toggleBlock(uid);
+      const nowBlocked = online.toggleBlock(uid);
+      if (nowBlocked) { online.dmUnread.delete(uid); syncDmBadge(); }
       renderOnlineList();
     };
 
-    row.append(robot(peer.color, 'logo'), meta, visitBtn, giftBtn, muteBtn);
+    row.append(robot(peer.color, 'logo'), meta, visitBtn, dmBtn, giftBtn, muteBtn);
     list.append(row);
   }
 }
@@ -335,6 +347,21 @@ const online = new OnlineWorld({
     worldScene.avatar.spawnBurst(kind === 'coffee' ? 0xffb85c : 0xffe084, 18, 1.0);
     audio.playGiftPing();
     notify(`收到来自「${fromName}」的星光回应！`, 3400);
+  },
+  onDmInvite: (fromUid, fromName) => {
+    syncDmBadge();
+    audio.playGiftPing();
+    notify(`收到来自「${fromName}」的私聊邀请 · 点左上角在线人数查看`, 4500);
+    if ($('#online').open) renderOnlineList();
+  },
+  onDmMessage: (peerUid) => {
+    if (activeDmUid === peerUid && $('#dm').open) renderDmHistory(peerUid);
+    else { online.dmUnread.add(peerUid); syncDmBadge(); audio.playGlassClick(1.16); }
+  },
+  onPublicMessage: entry => {
+    pubChatHistory.push(entry);
+    if (pubChatHistory.length > 60) pubChatHistory.shift();
+    renderPublicChat();
   },
   onCloudProfile: row => {
     const candidate = {
@@ -355,7 +382,7 @@ const online = new OnlineWorld({
   }
 });
 
-function save(changes) {
+function save(changes, forceBroadcast = true) {
   Object.assign(guest, readProfile(guestId), changes);
   try {
     localStorage.setItem(guestId, JSON.stringify(guest));
@@ -366,7 +393,7 @@ function save(changes) {
   }
   online.saveCloudProfile(guest, worldScene.interiors.activeId, life.snapshot());
   const snap = buildLocalSnapshot();
-  if (snap) online.broadcastState(snap, true);
+  if (snap) online.broadcastState(snap, forceBroadcast);
 }
 
 function enterWorld(id, profile) {
@@ -423,7 +450,7 @@ function travel(place, fromAuto = false) {
   audio.playTravelChime();
   walker.travel(place);
   if (!worldScene.follow || place === 'forum') worldScene.locate(walker.position, walker.elevation);
-  save({ place });
+  save({ place }, false);
   renderStatus();
 }
 
@@ -839,6 +866,99 @@ $('#online-pill').onclick = () => {
   audio.playGlassClick();
   renderOnlineList();
   $('#online').showModal();
+};
+
+// 1-on-1 Realtime DM & optional Public Room Chat (0 extra cost when closed/off!)
+let activeDmUid = null;
+const pubChatHistory = [];
+
+function syncDmBadge() {
+  $('#online-pill').classList.toggle('has-unread', online.dmUnread.size > 0);
+}
+
+function renderChatList(container, entries, emptyText) {
+  container.replaceChildren();
+  if (!entries.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.style.padding = '8px';
+    empty.textContent = emptyText;
+    container.append(empty);
+    return;
+  }
+  for (const m of entries) {
+    const row = document.createElement('div');
+    row.className = 'chat-msg' + (m.self ? ' self' : '');
+    const head = document.createElement('div');
+    head.className = 'chat-msg-head';
+    const who = document.createElement('strong');
+    who.textContent = m.self ? guest.name : (m.fromName || '访客');
+    const tm = document.createElement('time');
+    tm.textContent = m.ts ? new Date(m.ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
+    head.append(who, tm);
+    const body = document.createElement('span');
+    body.textContent = m.text;
+    row.append(head, body);
+    container.append(row);
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+function renderDmHistory(peerUid) {
+  renderChatList($('#dm-list'), online.loadDmHistory(peerUid), '暂无记录，先打个招呼吧（仅对方在线且打开聊天窗时可实时收到）。');
+}
+
+function openDmDialog(peerUid, peerName) {
+  activeDmUid = peerUid;
+  $('#dm-title').textContent = `私聊 · ${peerName}`;
+  online.openDmChannel(peerUid);
+  syncDmBadge();
+  renderDmHistory(peerUid);
+  $('#dm').showModal();
+  $('#dm-input').focus();
+}
+
+$('#dm').addEventListener('close', () => {
+  activeDmUid = null;
+  online.closeDmChannel();
+});
+
+$('#dm-form').onsubmit = e => {
+  e.preventDefault();
+  if (!activeDmUid) return;
+  const res = online.sendDmMessage(activeDmUid, guest, $('#dm-input').value);
+  if (res.reason === 'blocked') { notify('你已屏蔽该访客，请先解除屏蔽再发私聊。', 2400); return; }
+  if (res.entry) {
+    $('#dm-input').value = '';
+    renderDmHistory(activeDmUid);
+    if (res.reason === 'offline') notify('当前处于单机模式，消息已仅保存在本地。', 2400);
+  }
+};
+
+function renderPublicChat() {
+  renderChatList($('#pubchat-list'), pubChatHistory, '公共频道已开启，发一句问候吧（不会打扰未开启的人）。');
+}
+
+$('#pubchat-toggle').onchange = e => {
+  const on = online.setPublicChat(e.target.checked);
+  $('#pubchat-panel').hidden = !on;
+  if (on) {
+    renderPublicChat();
+    if (online.status !== 'online') notify('当前处于单机模式，联机后公共频道将自动生效。', 2600);
+  }
+};
+
+$('#pubchat-form').onsubmit = e => {
+  e.preventDefault();
+  const res = online.sendPublicMessage(guest, $('#pubchat-input').value);
+  if (res.ok) {
+    $('#pubchat-input').value = '';
+    pubChatHistory.push(res.entry);
+    if (pubChatHistory.length > 60) pubChatHistory.shift();
+    renderPublicChat();
+  } else if (res.reason === 'off') {
+    notify('请等待联机连接成功并开启公共聊天频道。', 2200);
+  }
 };
 
 // Enter / Exit 3D interior buttons + Esc shortcut
