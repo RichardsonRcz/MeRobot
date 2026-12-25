@@ -31,6 +31,9 @@ h1 span {color:#fff1ab}
 #cam-dot {border-color:#244368}
 #other-side,#exit-interior {padding:8px 12px}
 #exit-interior {top:168px}
+#tavern-door {position:fixed;left:var(--gap);top:218px;z-index:12;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:10px;border:2px solid #d4a14f;background:linear-gradient(#132a44ee,#0b1c30f2);color:#ffe4a3;font-size:13px;font-weight:bold;text-decoration:none;letter-spacing:.08em;box-shadow:0 6px 18px #04101f99;transition:transform .18s,box-shadow .18s,border-color .18s}
+#tavern-door:hover,#tavern-door:focus-visible {border-color:#9eeaff;color:#fff;box-shadow:0 0 18px #56dafaaa;transform:translateY(-1px)}
+#tavern-door .icon-svg {width:16px;height:16px}
 .camera .glass {width:auto;padding:3px}
 .camera .scales {display:grid;gap:3px}
 .camera button,.camera #locate {width:36px;height:36px}
@@ -213,6 +216,7 @@ body.street #viewport {background:#ecd6b5}
   .indoor #location-name {display:none}
   .indoor #scene-tools {top:182px;left:50%;transform:translateX(-50%);z-index:30}
   .indoor #exit-interior {top:138px}
+  #tavern-door {top:182px;padding:6px 10px;font-size:12px}
 }
 
 #life-tabs button {padding:8px 2px;white-space:nowrap;color:#e4f3ff}

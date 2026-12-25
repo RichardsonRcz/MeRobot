@@ -30,5 +30,9 @@ function readFragment(room,x,z){
   const entry=line?line.alias+' · '+line.body:title+' · '+body;
   notify(entry,6500);
   life.log(entry);
+  if (room==='nexus' && index===6) {
+    const door=document.getElementById('tavern-door');
+    if (door) door.hidden=false;
+  }
   return true;
 }

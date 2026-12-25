@@ -97,6 +97,7 @@ async function switchInterior(id, instant = false) {
       document.body.classList.remove('street');
       $('#exit-interior').hidden = false;
       $('#exit-label').textContent = returnToStreet ? '返回大道' : '返回地图';
+      $('#tavern-door').hidden = true;
       audio.setIndoor(true, id === 'forum' ? 'bakery' : id);
       const meta = worldScene.interiors.meta;
       notify(`已进入「${meta.name}」 · ${meta.note}`, 4200);
@@ -107,6 +108,7 @@ async function switchInterior(id, instant = false) {
       const prev = worldScene.exitInterior();
       document.body.classList.remove('indoor');
       $('#exit-interior').hidden = true;
+      $('#tavern-door').hidden = true;
       audio.setIndoor(false, 'default');
       if (returnToStreet && !instant) {
         worldScene.enterStreet();
@@ -150,6 +152,7 @@ function switchStreet(enter, instant = false) {
     } else {
       worldScene.exitStreet();
       $('#exit-interior').hidden = true;
+      $('#tavern-door').hidden = true;
       audio.setIndoor(false, 'default');
       notify('已返回星海维港世界地图', 2200);
     }
@@ -212,7 +215,14 @@ function handleWorldInteract(info) {
     audio.playTerminalPing();
     const got = life.earn(6, `互动展品「${info.title}」`, 'exhibit:' + info.title, 25000);
     if (got) { syncLifeHUD(); save({}); }
-    notify(`${info.title} · ${info.text}` + (got ? ' (+6 星币)' : ''), 4200);
+    const isLedgerDoor = worldScene.interiors.activeId === 'nexus' && info.title === '旧账簿';
+    if (isLedgerDoor) $('#tavern-door').hidden = false;
+    notify(
+      `${info.title} · ${info.text}` +
+      (isLedgerDoor ? '（夹层里露出了一枚微亮的「叩门」印记）' : '') +
+      (got ? ' (+6 星币)' : ''),
+      isLedgerDoor ? 5400 : 4200
+    );
     if (worldScene.inInterior) town.task(info.title);
   }
 }
