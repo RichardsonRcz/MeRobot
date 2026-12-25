@@ -21,11 +21,196 @@ const TERMINAL_LORE = [
   '回到维港中心大道，试试轻点喷泉或长椅。'
 ];
 
-// Open scenic railway loop traced directly from harbour-1920.webp (station exit -> Victoria Peak -> east coast)
-const RAIL_ARC_PTS = [
-  [74.2, 77.8], [77.5, 81.0], [82.0, 83.8], [85.8, 84.5], [89.2, 82.5],
-  [92.5, 78.0], [94.5, 71.0], [95.0, 63.5], [94.2, 55.5], [94.0, 48.0], [92.8, 41.0]
+// Local scenery uses coordinates measured on the 1200 × 675 harbour plate.
+const HARBOUR_SCALE = worldBounds.width / 1200;
+const RAIL_ROUTE = 'M900 539 C943 564 970 588 1033 575 C1050 571 1077 554 1099 539 C1120 525 1120 499 1106 481 C1084 457 1076 438 1101 415 C1126 396 1147 379 1119 342';
+const RAIL_BEND = new Path2D('M1024 577 Q1040 576 1058 565 L1099 540 Q1105 536 1110 528');
+const STREAMS = new Path2D(
+  'M215 50 C241 48 220 70 260 68 S288 83 327 88 Q348 91 350 106 ' +
+  'M387 99 C306 95 359 121 321 143 Q291 161 326 172 Q356 189 328 207 ' +
+  'M135 163 Q154 165 167 179 M177 215 Q228 229 203 255 Q184 276 238 293 ' +
+  'M258 309 Q285 344 238 373 M378 323 Q322 347 282 333 ' +
+  'M213 396 Q190 427 243 445 M259 465 Q272 472 281 488'
+);
+const CASCADES = [[127,132,3,31,12],[167,179,4,35,16],[281,486,2,23,24]];
+const SEA_LANES = [
+  // Open water between the harbour, islands and bridge piers.
+  [502,320,663,320,-6,29,0.17],
+  [691,91,480,49,12,37,0.38],
+  [472,587,632,631,10,34,0.58]
 ];
+
+class HarbourMotion {
+  constructor() {
+    const rail = document.createElementNS('http://www.w3.org/2000/svg','path');
+    rail.setAttribute('d',RAIL_ROUTE);
+    this.length = Math.ceil(rail.getTotalLength());
+    // Sample once so carriages follow curves at constant speed without DOM work per frame.
+    this.track = Array.from({length:this.length+1},(_,i)=>rail.getPointAtLength(i));
+    // A small, reusable strip of shrubs blends the repaired rail bed into the hillside.
+    this.hedge = document.createElement('canvas');
+    this.hedge.width = 336;
+    this.hedge.height = 246;
+    const g = this.hedge.getContext('2d');
+    g.scale(3,3);
+    g.translate(-1010,-502);
+    for (let i=0;i<19;i++) {
+      const x = 1023+i*4.35;
+      const y = 566-Math.pow(i/18,1.36)*43 + Math.sin(i*2.3)*1.7;
+      const r = 5.8+Math.cos(i*1.7)*1.7;
+      const shade = g.createRadialGradient(x-2,y-3,0,x,y,r);
+      shade.addColorStop(0,i%3?'#819645':'#97a74d');
+      shade.addColorStop(.82,'#536d33');
+      shade.addColorStop(1,'#354e30');
+      g.fillStyle=shade;
+      g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();
+    }
+    this.clock = 0;
+    this.trainTime = 0;
+    this.cars = [];
+    this.ferries = [];
+  }
+
+  update(dt,boost) {
+    this.clock += dt;
+    const tick = Math.floor(this.clock*12);
+    if (this.tick === tick) return;
+    const t = tick/12;
+    this.trainTime += (tick-(this.tick ?? tick))/12*(1+boost*.45);
+    this.tick = tick;
+    const trip = (this.trainTime/23+.37)%2;
+    const distance = (1-Math.abs(trip-1))*(this.length-72)+36;
+    this.cars = [-24,0,24].map(offset=>{
+      const i = Math.round(distance+offset);
+      const a = this.track[i-9], b = this.track[i+9];
+      return {p:this.track[i],angle:Math.atan2(b.y-a.y,b.x-a.x),offset};
+    });
+    this.ferries = SEA_LANES.map(([x,y,u,v,bend,period,start])=>{
+      const f = (t/period+start)%1;
+      return {x:x+(u-x)*f,y:y+(v-y)*f+bend*Math.sin(Math.PI*f),
+        dir:Math.sign(u-x),alpha:Math.min(1,f*9,(1-f)*9)};
+    });
+  }
+
+  draw(ctx,dt,boost,scene) {
+    this.update(dt,boost);
+    const t = this.tick/12;
+    const halfW = scene.vw/(2*scene.zoom*HARBOUR_SCALE);
+    const halfH = scene.vh/(2*scene.zoom*HARBOUR_SCALE);
+    const cx = scene.target.x/HARBOUR_SCALE, cy = scene.target.z/HARBOUR_SCALE;
+    const water = cx-halfW<410 && cy-halfH<530;
+    const rail = cx+halfW>875 && cy+halfH>300;
+    const sea = cx+halfW>440 && cx-halfW<720;
+    if (!water && !rail && !sea) return;
+    ctx.save();
+    ctx.scale(HARBOUR_SCALE,HARBOUR_SCALE);
+    ctx.lineCap = 'round';
+    if (water) this.drawStreams(ctx,t);
+    if (sea) this.drawBoats(ctx,t);
+    if (rail) this.drawTrain(ctx);
+    ctx.restore();
+  }
+
+  drawStreams(ctx,t) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(221,255,255,.52)';
+    ctx.lineWidth = 1.15;
+    ctx.setLineDash([4,9,2,17]);
+    ctx.lineDashOffset = -t*6;
+    ctx.stroke(STREAMS);
+    ctx.restore();
+    for (const [x,y,dx,h,w] of CASCADES) {
+      ctx.strokeStyle = 'rgba(245,255,255,.62)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i=0;i<6;i++) {
+        const f = (t*(.65+.09*(i%3))+i*.38)%1;
+        const a = x+w*(i/6-.42)+dx*f;
+        ctx.moveTo(a,y+f*(h-7));
+        ctx.lineTo(a+dx*.22,y+f*(h-7)+7);
+      }
+      ctx.stroke();
+      for(let i=0;i<2;i++) {
+        const f = (t*.64+i*.5)%1;
+        ctx.globalAlpha = 1-f;
+        ctx.beginPath();
+        ctx.ellipse(x+dx,y+h+f*5,w*(.35+.48*f),2+3*f,0,0,Math.PI);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  drawBoats(ctx,t) {
+    this.ferries.forEach((boat,i)=>{
+      ctx.save();
+      ctx.translate(boat.x,boat.y+Math.sin(t*1.6+i)*.7);
+      ctx.scale(boat.dir,1);
+      ctx.globalAlpha = boat.alpha;
+      ctx.strokeStyle = 'rgba(227,255,255,.65)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-20,-1); ctx.quadraticCurveTo(-10,3,7,2); ctx.lineTo(-18,7);
+      ctx.stroke();
+      ctx.fillStyle = '#19465688';
+      ctx.beginPath(); ctx.ellipse(0,3,10,2.5,0,0,Math.PI*2); ctx.fill();
+      ctx.lineWidth = .9;
+      ctx.strokeStyle = '#34434a';
+      ctx.fillStyle = '#ffefca';
+      ctx.beginPath();ctx.moveTo(-9,-2);ctx.lineTo(11,-2);ctx.lineTo(6,3);ctx.lineTo(-6,3);ctx.closePath();
+      ctx.fill();ctx.stroke();
+      ctx.fillStyle = '#a9472f';ctx.fillRect(-6,1,12,1.6);
+      if (i===1) {
+        ctx.fillStyle='#fff5cd';
+        ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(7,-3);ctx.lineTo(-7,-3);ctx.closePath();
+        ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(0,-2);ctx.stroke();
+      } else {
+        ctx.fillStyle='#fff1cb';ctx.fillRect(-6,-7,11,5);ctx.strokeRect(-6,-7,11,5);
+        ctx.fillStyle='#24617c';ctx.fillRect(-5,-6,4,3);ctx.fillRect(1,-6,3,3);
+        ctx.fillStyle=i?'#eaa444':'#b94f33';ctx.fillRect(-7,-8,13,2);
+      }
+      ctx.restore();
+    });
+  }
+
+  drawTrain(ctx) {
+    // Continue the rails beneath the train painted into the original bend.
+    ctx.save();
+    ctx.save();
+    ctx.translate(-4,-8);
+    ctx.lineWidth=15;
+    ctx.lineCap='butt';
+    ctx.strokeStyle='#526d39';
+    ctx.stroke(RAIL_BEND);
+    ctx.restore();
+    ctx.drawImage(this.hedge,1010,502,112,82);
+    ctx.lineCap='butt';
+    for (const [width,color] of [[10,'#71543a'],[8,'#aa8a61'],[6,'#d3bd91'],[4,'#735542']]) {
+      ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke(RAIL_BEND);
+    }
+    ctx.lineCap='butt';ctx.setLineDash([1.3,3]);ctx.lineWidth=8;ctx.strokeStyle='#54362499';ctx.stroke(RAIL_BEND);
+    ctx.restore();
+    for (const {p,angle,offset} of this.cars) {
+      ctx.save();
+      ctx.translate(p.x,p.y-2);
+      ctx.rotate(angle);
+      if (offset<0) ctx.scale(-1,1);
+      ctx.beginPath();
+      ctx.moveTo(-12,-5);ctx.lineTo(5,-5);
+      if (offset) ctx.bezierCurveTo(11,-5,20,5,10,5);
+      else {ctx.lineTo(12,-5);ctx.lineTo(12,5);}
+      ctx.lineTo(-12,5);ctx.closePath();
+      ctx.fillStyle='#fffbed';ctx.fill();
+      ctx.strokeStyle='#434552';ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle='#316493';ctx.fillRect(-11,2,offset?21:23,1.8);
+      ctx.fillStyle='#233e58';
+      for(let j=-10;j<(offset?4:11);j+=4) ctx.fillRect(j,-1,3,2.5);
+      if(offset){ctx.beginPath();ctx.moveTo(5,-4);ctx.lineTo(8,-3);ctx.lineTo(12,1);ctx.lineTo(6,1);ctx.fill();}
+      ctx.restore();
+    }
+  }
+}
 
 // Gentle animated wake ripples around the 3 painted sailboats on harbour-1920.webp
 const PAINTED_BOATS = [
@@ -797,6 +982,11 @@ class XinghaiScene {
     ctx.imageSmoothingQuality = 'high';
     if (atlas) ctx.drawImage(atlas, 0, 0, worldBounds.width, worldBounds.depth);
 
+    if (atlas && !this.reducedMotion && !document.hidden) {
+      this.harbourMotion ??= new HarbourMotion();
+      this.harbourMotion.draw(ctx,dt,this.trainBoost,this);
+    }
+
     // 2. Subtle animated ocean shimmer glints
     ctx.fillStyle = 'rgba(255,255,255,0.42)';
     for (let i = 0; i < 24; i++) {
@@ -857,17 +1047,6 @@ class XinghaiScene {
       ctx.fillStyle = mood.tint;
       ctx.fillRect(0, 0, worldBounds.width, worldBounds.depth);
     }
-
-    // 7. Animated high-speed bullet train pulse strictly along the open scenic track loop
-    const tPos = ((this.time * 0.09 * (1 + this.trainBoost)) % 1 + 1) % 1;
-    const tAlpha = Math.min(1, tPos * 6, (1 - tPos) * 6);
-    const segF = tPos * (RAIL_ARC_PTS.length - 1);
-    const si = Math.floor(segF), frac = segF - si;
-    const pA = RAIL_ARC_PTS[si], pB = RAIL_ARC_PTS[Math.min(RAIL_ARC_PTS.length - 1, si + 1)];
-    const tx = (pA[0] + (pB[0] - pA[0]) * frac) * 13.44, ty = (pA[1] + (pB[1] - pA[1]) * frac) * 7.56;
-    ctx.save(); ctx.globalAlpha = tAlpha * (mood.nightAlpha > 0 ? 0.95 : 0.72);
-    ctx.fillStyle = '#92f8ff'; ctx.shadowColor = '#5ef2ff'; ctx.shadowBlur = 10;
-    ctx.beginPath(); ctx.arc(tx, ty, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 
     // 8. Glowing Lighthouse Sweeping Beam drawn ON TOP of night grading so it truly illuminates!
     const lx = 63.9 * 13.44, ly = 81.2 * 7.56;
