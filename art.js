@@ -205,6 +205,9 @@ const iconDefs = {
          <circle cx="8.5" cy="11.3" r="1.15" fill="currentColor"/><circle cx="12" cy="11.3" r="1.15" fill="currentColor"/><circle cx="15.5" cy="11.3" r="1.15" fill="currentColor"/>`,
   sun: `<circle cx="12" cy="12" r="4.1" fill="#ffd973" fill-opacity=".42" stroke="#ffe184" stroke-width="1.8"/>
         <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" stroke="#ffe184" stroke-width="1.8" stroke-linecap="round"/>`,
+  sunset: `<path d="M4 16.5h16M7 19.5h10" stroke="#ffb36b" stroke-width="1.7" stroke-linecap="round"/>
+           <path d="M7.5 16.5a4.5 4.5 0 0 1 9 0" fill="#ff9d5c" fill-opacity=".45" stroke="#ffd28a" stroke-width="1.8"/>
+           <path d="M12 5.2v2.4M6.2 8.2l1.6 1.6M17.8 8.2l-1.6 1.6" stroke="#ffd28a" stroke-width="1.6" stroke-linecap="round"/>`,
   moon: `<path d="M19.2 14.4A7.6 7.6 0 1 1 9.6 4.8a6 6 0 0 0 9.6 9.6Z" fill="#9bd2ff" fill-opacity=".3" stroke="#b9e2ff" stroke-width="1.8" stroke-linejoin="round"/>
          <path d="M16.5 4.2 17 5.8 18.6 6.3 17 6.8 16.5 8.4 16 6.8 14.4 6.3 16 5.8Z" fill="#ffe799"/>`,
   pencil: `<path d="m14.8 4.8 4.4 4.4L8.6 19.8H4.2v-4.4L14.8 4.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="currentColor" fill-opacity=".14"/>

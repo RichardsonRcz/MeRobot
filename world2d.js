@@ -1,15 +1,11 @@
 'use strict';
 
-// V12.0 Hybrid 2D Illustrated World Engine (`world2d.js`):
-// Renders the lush hand-illustrated 1344x756 harbour atlas on a HiDPI 2D canvas with live FX
-// (ocean glints, waterfall mist, sweeping lighthouse beam, Statue of Liberty torch, crystal reef pulse,
-// Turing Tavern warm amber lamps, drifting clouds, moving bullet train, sailboats, sakura/starfall,
-// Day/Dusk/Night HD-2D grading, glowing route trail, and ultra-fast 2D Q-version robots ready for 1,000+ peers!).
-// Seamlessly switches to the existing Three.js 3D `InteriorStage` when entering any of the 7 interiors!
+// World coordinates stay in the original 1344 × 756 logical space.
+// The street is a separate illustration anchored to the forum node.
 const MOODS = {
-  day:   { label: '晴昼', icon: 'sun',  tint: 'rgba(255,248,225,0.04)', lampAlpha: 0.16, nightAlpha: 0.0,  beamAlpha: 0.12 },
-  dusk:  { label: '星暮', icon: 'sun',  tint: 'rgba(56,28,92,0.28)',    lampAlpha: 0.72, nightAlpha: 0.32, beamAlpha: 0.28 },
-  night: { label: '极夜', icon: 'moon', tint: 'rgba(8,18,52,0.56)',     lampAlpha: 1.0,  nightAlpha: 0.65, beamAlpha: 0.42 }
+  day:   { label: '晴昼', icon: 'sun',    tint: 'rgba(255,248,225,0.03)', lampAlpha: 0.14, nightAlpha: 0.0,  beamAlpha: 0.10 },
+  dusk:  { label: '星暮', icon: 'sunset', tint: 'rgba(72,32,96,0.28)',    lampAlpha: 0.80, nightAlpha: 0.34, beamAlpha: 0.34 },
+  night: { label: '极夜', icon: 'moon',   tint: 'rgba(8,18,52,0.54)',     lampAlpha: 1.0,  nightAlpha: 0.64, beamAlpha: 0.56 }
 };
 
 function moodForCurrentHour() {
@@ -20,47 +16,67 @@ function moodForCurrentHour() {
 }
 
 const TERMINAL_LORE = [
-  '西岸「碳基半岛」汇聚玛雅神庙、中国金瓦宫苑、古埃及金字塔与泰国金塔佛苑，雪山瀑布汇聚成河直入海峡。',
-  '海峡北侧孤悬「图灵酒馆」——八角青铜大厅与铜绿穹顶下，青铜长桌旁留有 22 张暗含塔罗牌的座位，左「焓」右「熵」。',
-  '东岸「硅基群岛」浓缩了上海、香港、东京、纽约、伦敦、巴黎、吉隆坡的世界名筑、乐园与完整都市生活样本。',
-  '点击地图上仅有的 7 个标签建筑即可进入 3D 室内微场景，其他建筑将在后续版本逐步开放！',
-  '2D 手绘大地图已为未来 1000 人同时在线做好准备，手机端也能稳稳 60 FPS 流畅漫步。'
+  '西岸的山间有座天文台，沿河还能找到古老的宫苑。',
+  '从跨海大桥东侧沿着木栈道，可以走到岛上的图灵酒馆。',
+  '回到维港中心大道，试试轻点喷泉或长椅。'
 ];
 
-// Visible curved railway loop (in normalized map % coordinates)
+// Open scenic railway loop traced directly from harbour-1920.webp (station exit -> Victoria Peak -> east coast)
 const RAIL_ARC_PTS = [
-  [59.8, 57.5], [62.0, 65.5], [68.0, 72.5], [76.5, 79.0], [86.0, 82.5],
-  [92.0, 76.0], [92.5, 65.0], [90.2, 54.0], [89.8, 43.0]
+  [74.2, 77.8], [77.5, 81.0], [82.0, 83.8], [85.8, 84.5], [89.2, 82.5],
+  [92.5, 78.0], [94.5, 71.0], [95.0, 63.5], [94.2, 55.5], [94.0, 48.0], [92.8, 41.0]
 ];
 
-// Warm glowing city lamp pools visible in Dusk & Night moods ([u%, v%, radiusPx, colorRgba])
+// Gentle animated wake ripples around the 3 painted sailboats on harbour-1920.webp
+const PAINTED_BOATS = [
+  { u: 38.0, v: 43.4, phase: 0.0, bounce: 0 },
+  { u: 58.8, v: 18.8, phase: 2.1, bounce: 0 },
+  { u: 37.6, v: 28.8, phase: 4.0, bounce: 0 }
+];
+
+// Exact measured street lanterns & warm windows on forum-1920.webp ([u, v, radiusFactor, rgb])
+const STREET_LAMPS = [
+  [0.193, 0.875, 0.13, '255,196,92'],   // Lower-left cottage wall lantern
+  [0.398, 0.275, 0.09, '255,204,110'],  // Bakery left hanging lamp
+  [0.448, 0.275, 0.09, '255,204,110'],  // Bakery right hanging lamp
+  [0.446, 0.138, 0.07, '255,212,126'],  // Bakery upper window
+  [0.520, 0.310, 0.09, '255,198,100'],  // Bakery green door warm spill
+  [0.742, 0.295, 0.10, '255,204,108'],  // Clocktower left sconce
+  [0.858, 0.295, 0.10, '255,204,108'],  // Clocktower right sconce
+  [0.920, 0.565, 0.13, '255,200,104'],  // Sakura tree street lamp
+  [0.925, 0.900, 0.08, '255,196,98']    // Lower-right cottage window
+];
+
+// Warm/cool city lamp pools visible in Dusk & Night moods ([u%, v%, radiusPx, colorRgba])
 const NIGHT_LIGHTS = [
-  [46.8, 30.8, 62, '255,198,96'],   // Turing Tavern main warm amber dome & windows
+  [46.8, 30.8, 66, '255,198,96'],   // Turing Tavern main warm amber dome & windows
   [50.0, 38.2, 26, '255,204,110'],  // Tavern footbridge lanterns
   [53.4, 41.8, 26, '255,204,110'],
   [56.4, 45.2, 26, '255,204,110'],
-  [46.8, 63.4, 40, '255,220,120'],  // Statue of Liberty torch
-  [63.9, 80.6, 44, '255,232,140'],  // Lighthouse lantern
-  [92.6, 24.5, 48, '104,242,255'],  // Crystal Reef cyan glow
-  [63.6, 23.0, 34, '255,120,180'],  // Oriental Pearl Tower
-  [75.8, 25.0, 34, '255,140,90'],   // Tokyo Tower
+  [43.9, 49.0, 22, '255,220,130'],  // Harbour bridge pylon W tip
+  [52.8, 49.0, 22, '255,220,130'],  // Harbour bridge pylon E tip
+  [46.8, 63.8, 40, '255,218,112'],  // Statue of Liberty torch
+  [63.9, 81.2, 46, '255,234,142'],  // Lighthouse lantern
+  [92.8, 25.0, 50, '104,242,255'],  // Crystal Reef cyan glow
+  [63.6, 22.8, 36, '255,120,180'],  // Oriental Pearl Tower
+  [75.8, 25.0, 36, '255,140,90'],   // Tokyo Tower
   [67.2, 22.0, 36, '110,220,255'],  // HK BoC / IFC
   [73.8, 20.5, 36, '110,210,255'],  // Shanghai Tower
-  [79.5, 22.0, 32, '255,215,130'],  // Empire State
-  [84.6, 30.0, 38, '150,235,255'],  // London Eye
+  [79.5, 22.0, 34, '255,215,130'],  // Empire State
+  [84.6, 30.0, 40, '150,235,255'],  // London Eye
   [85.2, 42.0, 34, '255,196,110'],  // Eiffel Tower
   [73.5, 38.8, 42, '255,175,225'],  // Disney Castle
   [79.8, 63.5, 38, '255,205,135'],  // Starlight Mall
   [73.6, 64.5, 34, '255,198,120'],  // Burger Diner & Boba Shop
-  [66.0, 59.8, 34, '130,240,245'],  // Museum
+  [66.0, 59.8, 36, '130,240,245'],  // Museum
   [72.2, 51.8, 36, '255,215,150'],  // Sakura School
-  [26.2, 34.5, 46, '255,195,95'],   // Chinese Palace
-  [31.0, 31.8, 28, '255,170,90'],   // Pagoda
-  [27.8, 60.0, 42, '255,210,115'],  // Thai golden temple
-  [14.2, 10.5, 28, '130,225,255'],  // Observatory dome
-  [25.2, 85.0, 30, '255,180,205'],  // SW Sakura gazebo
-  [41.0, 55.4, 24, '255,230,150'],  // Harbour bridge pylon W
-  [52.8, 55.4, 24, '255,230,150']   // Harbour bridge pylon E
+  [26.2, 34.5, 48, '255,195,95'],   // Chinese Palace
+  [31.2, 31.8, 30, '255,170,90'],   // Pagoda
+  [27.8, 60.0, 44, '255,210,115'],  // Thai golden temple
+  [10.8, 69.5, 46, '255,198,110'],  // Egyptian Pyramids warm torchlight
+  [7.8,  43.0, 38, '255,186,105'],  // Mayan temple warm glow
+  [14.2, 10.5, 30, '130,225,255'],  // Observatory dome
+  [25.2, 85.2, 32, '255,180,205']   // SW Sakura gazebo
 ];
 
 class XinghaiScene {
@@ -77,12 +93,7 @@ class XinghaiScene {
     this.fountainPulse = 0;
     this.particles = [];
     this.bursts = [];
-    this.clouds = [];
-    this.boats = [
-      { u: 38.8, v: 39.5, du: 0.45, dv: -0.18, phase: 0, bounce: 0 },
-      { u: 58.2, v: 16.5, du: -0.35, dv: 0.14, phase: 2.1, bounce: 0 },
-      { u: 41.2, v: 74.0, du: 0.3, dv: 0.08, phase: 4.0, bounce: 0 }
-    ];
+    this.boats = PAINTED_BOATS.map(b => ({ ...b }));
 
     // Public facade expected by app.js interactive handlers
     this.city = {
@@ -106,7 +117,7 @@ class XinghaiScene {
     this.robotEmoteUntil = 0;
     this.robotCosmetics = new Set();
     this.robotAura = '';
-    this.robotScale = 1.0;
+
 
     // 2D Avatar facade matching app.js calls
     this.avatar = {
@@ -131,24 +142,18 @@ class XinghaiScene {
     this.ctx = this.canvas.getContext('2d');
     container.prepend(this.canvas);
 
-    // Load the gorgeous 1344x756 illustrated world atlas!
-    this.mapImg = new Image();
-    this.mapReady = false;
-    this.mapImg.onload = () => { this.mapReady = true; };
-    this.mapImg.src = 'assets/world_map.jpg';
+    this.plates = new Map();
+    this.pan = 0;
+    this.streetBounds = '';
+    this.onStreet = false;
+    this.streetZoom = 1;
+    this.preview = document.querySelector('#minimap img');
 
-    // Keep Three.js WebGL renderer lazily hidden for our 7 handcrafted 3D interiors!
-    this.renderer = null;
-    this.scene3d = null;
-    this.camera = null;
-    this.interiors = { activeId: null, meta: null };
-    this.interiorAvatar = null;
-    this.remoteAvatars = new Map();
+    // Pure 2D illustrated InteriorStage (8K/4K plates, zero Three.js runtime load!)
+    this.interiors = new InteriorStage(this);
     this.inIntFlag = false;
-    this.yaw = 0; this.desiredYaw = 0; this.pitch = 0.68; this.desiredPitch = 0.68;
-    this.raycaster = null;
 
-    this.initWeatherAndClouds();
+    this.initWeather();
     this.bindControls();
     this.resize();
     this.applyMood(this.moodName);
@@ -156,55 +161,190 @@ class XinghaiScene {
 
   get inInterior() { return this.inIntFlag; }
 
-  ensureThreeForInteriors() {
-    if (this.renderer) return;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.18;
-    if (THREE.SRGBColorSpace) this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none;';
-    this.container.prepend(this.renderer.domElement);
-
-    this.scene3d = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(34, this.container.clientWidth / Math.max(1, this.container.clientHeight), 0.5, 220);
-
-    const tex = {
-      plaza: Textures.plazaTiles(),
-      glowCyan: Textures.glowSprite('rgba(255,255,255,0.9)', 'rgba(95,240,255,0.45)', 'rgba(40,180,255,0)'),
-      glowGold: Textures.glowSprite('rgba(255,255,255,0.9)', 'rgba(255,220,130,0.48)', 'rgba(255,180,60,0)'),
-      glowRose: Textures.glowSprite('rgba(255,255,255,0.9)', 'rgba(255,152,208,0.46)', 'rgba(255,90,170,0)'),
-      holoCyan: Textures.holoRing('#5ff2ff', '#a8ffff'),
-      holoGold: Textures.holoRing('#ffe188', '#5ff2ff')
-    };
-    const mats = {
-      titanium: new THREE.MeshStandardMaterial({ color: 0xe6edf5, roughness: 0.28, metalness: 0.22 }),
-      titaniumDark: new THREE.MeshStandardMaterial({ color: 0x4b688f, roughness: 0.36, metalness: 0.52 }),
-      gold: new THREE.MeshStandardMaterial({ color: 0xf7d282, roughness: 0.22, metalness: 0.85, emissive: 0x825918, emissiveIntensity: 0.28 }),
-      coral: new THREE.MeshStandardMaterial({ color: 0xff7078, roughness: 0.36, metalness: 0.18 }),
-      glassClear: new THREE.MeshStandardMaterial({ color: 0x88e6ff, roughness: 0.08, transparent: true, opacity: 0.52 }),
-      glassSapphire: new THREE.MeshStandardMaterial({ color: 0x3b9eff, roughness: 0.08, transparent: true, opacity: 0.76 }),
-      glassTeal: new THREE.MeshStandardMaterial({ color: 0x2fd6bc, roughness: 0.1, transparent: true, opacity: 0.82 }),
-      cyanGlow: new THREE.MeshBasicMaterial({ color: 0x62f4ff }),
-      goldGlow: new THREE.MeshBasicMaterial({ color: 0xffe28a }),
-      roseGlow: new THREE.MeshBasicMaterial({ color: 0xff94d4 }),
-      mintGlow: new THREE.MeshBasicMaterial({ color: 0x6fffd4 })
-    };
-    this.mats3d = mats;
-    this.tex3d = tex;
-    this.interiors = new InteriorStage(mats, tex);
-    this.interiorAvatar = new RobotAvatar(mats, tex.glowCyan, this.robotColor, 1.0);
-    this.interiorAvatar.setCosmetics([...this.robotCosmetics]);
-    this.interiorAvatar.setStatusAura(this.robotAura);
-    this.raycaster = new THREE.Raycaster();
+  // Request only the current scene. Keep a decoded plate across camera moves.
+  plate(name) {
+    const width = navigator.connection?.saveData ? 1920 : 3840;
+    const key = name + '-' + width;
+    if (!this.plates.has(key)) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.fetchPriority = 'high';
+      const fallback = () => {
+        img.onerror = null;
+        img.src = 'assets/' + name + '-1920.webp';
+      };
+      img.onerror = () => {
+        img.onerror = fallback;
+        img.src = 'assets/' + key + '.webp';
+      };
+      if (name === 'forum') {
+        img.id = 'street-art';
+        img.alt = '';
+        img.draggable = false;
+        this.canvas.before(img);
+      }
+      if (width === 1920) fallback();
+      else img.src = 'assets/' + key + '.avif';
+      this.plates.set(key, img);
+    }
+    const img = this.plates.get(key);
+    if (img.naturalWidth && img.complete) return img;
+    return name === 'harbour' && this.preview.naturalWidth ? this.preview : null;
   }
 
-  initWeatherAndClouds() {
-    for (let i = 0; i < 6; i++) {
-      this.clouds.push({ x: Math.random() * 1344, y: 40 + Math.random() * 640, r: 45 + Math.random() * 55, speed: 5 + Math.random() * 6, alpha: 0.16 + Math.random() * 0.1 });
+  streetLayout() {
+    const width = Math.max(this.vw, this.vh * 16 / 9) * this.streetZoom;
+    const height = width * 9 / 16;
+    const top = Math.max(this.vh - height, Math.min(0, this.vh * .68 - height * .69));
+    const limit = (width - this.vw) / 2;
+    const offset = Math.min(limit, Math.max(-limit, this.pan));
+    return { width, height, left: (this.vw - width) / 2 + offset, top,
+      x: this.vw / 2 + offset, y: top + height * .69, scale: Math.min(width / 460, this.vw / 156) };
+  }
+
+  streetPoint(x, z) {
+    const layout = this.streetLayout();
+    return [layout.x + (x - roads.forum[0]) * layout.scale,
+            layout.y + (z - roads.forum[1]) * layout.scale];
+  }
+
+  streetTap(x, y) {
+    const r = this.canvas.getBoundingClientRect();
+    const lx = x - r.left, ly = y - r.top;
+    const l = this.streetLayout();
+    const u = (lx - l.left) / l.width, v = (ly - l.top) / l.height;
+    if (u > .20 && u < .41 && v > .24 && v < .58) {
+      this.hooks.onInteract?.({type:'fountain', name:'星盘喷泉'});
+    } else if (u > .77 && u < .90 && v > .64 && v < .79) {
+      this.hooks.onInteract?.({type:'bench', place:'forum'});
+    } else if (u > .08 && u < .21 && v > .16 && v < .30) {
+      this.hooks.onInteract?.({type:'yacht', idx:0});
+      this.avatar.spawnBurst(0x8edfff);
+    } else if (u > .34 && u < .61 && v > .08 && v < .41) {
+      this.hooks.onInteract?.({type:'landmark', place:'food', interior:'food'});
+    } else if (u > .64 && u < .95 && v > .05 && v < .43) {
+      this.hooks.onInteract?.({type:'landmark', place:'gallery', interior:'gallery'});
+    } else if (v > .43 && v < .88 && u > .16 && u < .84) {
+      const dx = Math.max(-30, Math.min(30, (lx-l.x) / l.scale));
+      const dz = Math.max(-18, Math.min(20, (ly-l.y) / l.scale));
+      this.hooks.onStroll?.([roads.forum[0] + dx, roads.forum[1] + dz]);
     }
+  }
+
+  drawBursts(ctx,street) {
+    const dt = this.effectStep;
+    ctx.save();
+    for (let i=this.bursts.length-1; i>=0; i--) {
+      const b = this.bursts[i];
+      b.age += dt;
+      if (b.age >= b.life) { this.bursts.splice(i,1); continue; }
+      b.x += b.vx*dt;
+      b.y += b.vy*dt;
+      b.vy += 45*dt;
+      const [x,y] = street ? this.streetPoint(b.x,b.y) : [b.x,b.y];
+      ctx.globalAlpha = 1-b.age/b.life;
+      ctx.fillStyle = b.color;
+      ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawStarfall(ctx, w, h, count, dt, inMap) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < count; i++) {
+      const p = this.particles[i % this.particles.length];
+      if (inMap) {
+        p.x = (p.x + p.vx * 2.1 * dt) % worldBounds.width;
+        p.y = (p.y + p.vy * 2.3 * dt) % worldBounds.depth;
+      }
+      const x = inMap ? p.x : ((i * 0.631 + this.time * 0.32 + p.ph * 0.1) % 1.15 - 0.08) * w;
+      const y = inMap ? p.y : ((i * 0.373 + this.time * 0.42 + p.ph * 0.07) % 1.15 - 0.08) * h;
+      const len = inMap ? 16 : 22;
+      const g = ctx.createLinearGradient(x, y, x - len, y - len * 1.1);
+      g.addColorStop(0, 'rgba(255,248,200,0.95)');
+      g.addColorStop(0.35, 'rgba(155,232,255,0.72)');
+      g.addColorStop(1, 'rgba(155,232,255,0)');
+      ctx.strokeStyle = g;
+      ctx.lineWidth = inMap ? 1.8 : 2.1;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - len, y - len * 1.1); ctx.stroke();
+      ctx.fillStyle = '#fffbe0';
+      ctx.beginPath(); ctx.arc(x, y, inMap ? 1.4 : 1.7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawStreet(ctx, walker, peers, mood) {
+    const l = this.streetLayout();
+    const img = this.plate('forum');
+    if (!img) return;
+    // Let the browser composite the static artwork once, separate from the animated layer.
+    const bounds = [l.width,l.height,l.left,l.top].join(',');
+    if (bounds !== this.streetBounds) {
+      this.streetBounds = bounds;
+      Object.assign(img.style, {width:l.width+'px',height:l.height+'px',left:l.left+'px',top:l.top+'px'});
+    }
+    const waterX = l.left + l.width*.302, waterY = l.top + l.height*.478;
+    ctx.save();
+    ctx.translate(waterX,waterY);
+    ctx.scale(l.width/1672,l.height/941);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i=0; i<24; i++) {
+      const phase = (this.time*1.2+i*.391)%1;
+      const spread = Math.sin(i*47.2);
+      const rise = 10 + this.fountainPulse*38;
+      ctx.beginPath();
+      ctx.arc(spread*122, 8 - rise * Math.sin(Math.PI*phase) + 14*Math.cos(i), 1.3+phase*1.2,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+    this.drawBursts(ctx,true);
+    for (const [, p] of peers || []) {
+      if (p.interior || p.place !== 'forum' || p.sailing) continue;
+      const [x,y] = this.streetPoint(p.x,p.z);
+      if (Math.abs(p.x-roads.forum[0]) <= 32 && Math.abs(p.z-roads.forum[1]) <= 24)
+        this.drawRobot2D(ctx,x,y,p.color,{...p, scale:l.scale*.88, aura:p.active_status});
+    }
+    const [x,y] = this.streetPoint(...walker.position);
+    this.lastRobotX = walker.position[0];
+    this.lastRobotZ = walker.position[1];
+    this.drawRobot2D(ctx,x,y,this.robotColor,{scale:l.scale, moving:walker.moving, aura:this.robotAura,
+      cosmetics:this.robotCosmetics, emote:this.time < this.robotEmoteUntil ? this.robotEmote : null});
+    if (mood.nightAlpha > 0) {
+      ctx.fillStyle = mood.tint;
+      ctx.fillRect(0, 0, this.vw, this.vh);
+    }
+    if (mood.lampAlpha > 0.2) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [u, v, rad, rgb] of STREET_LAMPS) {
+        const lx = l.left + l.width * u, ly = l.top + l.height * v;
+        const rr = l.height * rad * (0.94 + Math.sin(this.time * 2.5 + u * 12) * 0.06);
+        const glow = ctx.createRadialGradient(lx, ly, 1, lx, ly, rr);
+        glow.addColorStop(0, `rgba(${rgb},${0.55 * mood.lampAlpha})`);
+        glow.addColorStop(0.5, `rgba(${rgb},${0.18 * mood.lampAlpha})`);
+        glow.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(lx, ly, rr, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (this.weather === 'sakura') {
+      for (let i = 0; i < 18; i++) {
+        const a = this.time * .09 + i * .373;
+        const px = ((i*.631 + a*.16) % 1) * this.vw + Math.sin(a*6)*12;
+        const py = (a % 1) * this.vh;
+        ctx.fillStyle = '#ffabc9bd';
+        ctx.beginPath(); ctx.ellipse(px,py,4.2,1.8,a*5,0,Math.PI*2); ctx.fill();
+      }
+    } else if (this.weather === 'starfall') {
+      this.drawStarfall(ctx, this.vw, this.vh, 22, this.effectStep, false);
+    }
+  }
+
+  ensureThreeForInteriors() {}
+
+  initWeather() {
     for (let i = 0; i < 90; i++) {
       this.particles.push({ x: Math.random() * 1344, y: Math.random() * 756, vx: 12 + Math.random() * 18, vy: 18 + Math.random() * 22, r: 2 + Math.random() * 2.5, ph: Math.random() * 6.28 });
     }
@@ -223,32 +363,22 @@ class XinghaiScene {
     document.body.dataset.mood = moodKey;
   }
 
-  enterInterior(id) {
-    this.ensureThreeForInteriors();
-    if (this.inIntFlag) this.interiors.exit(this.scene3d);
-    else this.savedExteriorCam = { x: this.desiredTarget.x, z: this.desiredTarget.z, zoom: this.desiredZoom, follow: this.follow };
-    const ok = this.interiors.enter(id, this.interiorAvatar);
-    if (!ok) return false;
+  enterInterior(id, img) {
+    if (!img) return false;
+    if (!this.inIntFlag) this.savedExteriorCam = { x: this.desiredTarget.x, z: this.desiredTarget.z, zoom: this.desiredZoom, follow: this.follow };
+    this.onStreet = false;
     this.inIntFlag = true;
     this.follow = false;
     this.overview = false;
-    this.canvas.style.display = 'none';
-    this.renderer.domElement.style.display = 'block';
-    this.desiredTarget.set(0, id === 'nexus' ? 1.5 : 2.5, id === 'nexus' ? -0.4 : -0.6);
-    this.target.copy(this.desiredTarget);
-    this.desiredDistance = id === 'nexus' ? 35.5 : 28.5;
-    this.distance = this.desiredDistance;
-    this.desiredYaw = 0; this.yaw = 0;
-    this.desiredPitch = id === 'nexus' ? 0.68 : 0.4; this.pitch = this.desiredPitch;
-    this.updateCamera(true);
+    this.canvas.style.display = 'block';
+    this.interiors.enter(id, img);
     return true;
   }
 
   exitInterior() {
     if (!this.inIntFlag) return null;
-    const prev = this.interiors.exit(this.scene3d);
+    const prev = this.interiors.exit();
     this.inIntFlag = false;
-    this.renderer.domElement.style.display = 'none';
     this.canvas.style.display = 'block';
     if (this.savedExteriorCam) {
       this.desiredTarget.set(this.savedExteriorCam.x, 0, this.savedExteriorCam.z);
@@ -260,20 +390,19 @@ class XinghaiScene {
   }
 
   resize() {
-    const w = this.container.clientWidth, h = Math.max(1, this.container.clientHeight);
+    const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
     this.dpr = dpr;
     this.vw = w; this.vh = h;
-    this.minZoom = Math.max(w / worldBounds.width, h / worldBounds.depth);
-    this.maxZoom = Math.max(this.minZoom * 3.4, 2.8);
+    const fitting = this.overview && !this.follow && !this.inIntFlag;
+    this.minZoom = Math.min(w / worldBounds.width, h / worldBounds.depth);
+    if (fitting) this.showCity();
+    this.maxZoom = Math.max(this.minZoom * 1.55, 3840 / worldBounds.width);
     if (this.desiredZoom < this.minZoom) this.desiredZoom = this.zoom = this.minZoom;
-    if (this.renderer) {
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(w, h);
-    }
+    this.desiredZoom = Math.min(this.desiredZoom, this.maxZoom);
+    if (this.inIntFlag) this.interiors.layout();
   }
 
   clampCamera(pos, zoom) {
@@ -285,7 +414,17 @@ class XinghaiScene {
 
   zoomBy(factor) {
     if (this.inIntFlag) {
-      this.desiredDistance = Math.max(12, Math.min(38, this.desiredDistance * factor));
+      this.interiors.zoomBy(factor);
+      return;
+    }
+    if (this.onStreet && this.follow) {
+      this.pan = 0;
+      if (factor < 1 || this.streetZoom > 1.01) {
+        this.streetZoom = Math.max(1, Math.min(1.35, this.streetZoom / factor));
+        return;
+      }
+      this.follow = false;
+      this.showCity();
       return;
     }
     this.desiredZoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.desiredZoom / factor));
@@ -296,7 +435,8 @@ class XinghaiScene {
     if (this.inIntFlag) return;
     this.follow = false;
     this.desiredTarget.set(x, 0, z);
-    if (dist !== null && dist < 80) this.desiredZoom = Math.min(this.maxZoom, Math.max(this.minZoom * 1.5, this.desiredZoom));
+    const detail = Math.max(this.minZoom * 1.52, (this.vh / worldBounds.depth) * 1.08);
+    this.desiredZoom = Math.min(this.maxZoom, Math.max(detail, dist < 80 ? this.desiredZoom : 0));
     this.overview = false;
     this.clampCamera(this.desiredTarget, this.desiredZoom);
   }
@@ -312,11 +452,12 @@ class XinghaiScene {
 
   locate([x, z]) {
     if (this.inIntFlag) {
-      this.desiredTarget.set(this.interiors.robotPos[0], 2.2, this.interiors.robotPos[1]);
-      this.desiredDistance = 24;
+      this.interiors.locate();
       return;
     }
     this.follow = true;
+    this.streetZoom = 1;
+    this.pan = 0;
     this.overview = false;
     this.desiredTarget.set(x, 0, z);
     this.desiredZoom = Math.max(this.minZoom * 1.45, Math.min(this.maxZoom, this.desiredZoom));
@@ -324,20 +465,10 @@ class XinghaiScene {
   }
 
   updateCamera(snap = false) {
-    if (this.inIntFlag) {
-      const l = snap ? 1 : 0.12;
-      this.target.lerp(this.desiredTarget, l);
-      this.distance += (this.desiredDistance - this.distance) * l;
-      this.yaw += (this.desiredYaw - this.yaw) * l;
-      this.pitch += (this.desiredPitch - this.pitch) * l;
-      const h = Math.cos(this.pitch) * this.distance;
-      this.camera.position.set(this.target.x + Math.sin(this.yaw) * h, this.target.y + Math.sin(this.pitch) * this.distance, this.target.z + Math.cos(this.yaw) * h);
-      this.camera.lookAt(this.target.x, this.target.y, this.target.z);
-      return;
-    }
+    if (this.inIntFlag) return;
     const l = snap ? 1 : 0.14;
     this.zoom += (this.desiredZoom - this.zoom) * l;
-    this.clampCamera(this.desiredTarget, this.zoom);
+    this.clampCamera(this.desiredTarget, this.desiredZoom);
     this.target.x += (this.desiredTarget.x - this.target.x) * l;
     this.target.z += (this.desiredTarget.z - this.target.z) * l;
     this.clampCamera(this.target, this.zoom);
@@ -346,10 +477,10 @@ class XinghaiScene {
   }
 
   project(x, y, z) {
-    if (this.inIntFlag) {
-      const v = new THREE.Vector3(x, y, z).project(this.camera);
-      if (v.z > 1 || v.z < -1) return null;
-      return [(v.x * 0.5 + 0.5) * this.vw, (-v.y * 0.5 + 0.5) * this.vh, v.z];
+    if (this.inIntFlag) return this.interiors.project(x, y, z);
+    if (this.onStreet) {
+      const [sx,sy] = this.streetPoint(x,z);
+      return [sx,sy - y*this.streetLayout().scale*6.1,0];
     }
     const sx = (x - this.target.x) * this.zoom + this.vw / 2;
     const sy = (z - this.target.z) * this.zoom + this.vh / 2 - y * this.zoom * 5.2;
@@ -370,7 +501,13 @@ class XinghaiScene {
   }
 
   handleTap2D(clientX, clientY) {
+    if (this.onStreet) return this.streetTap(clientX,clientY);
     const [mx, mz] = this.screenToMap(clientX, clientY);
+    if (mx < 0 || mx > worldBounds.width || mz < 0 || mz > worldBounds.depth) return;
+    if (Math.hypot(mx-roads.forum[0], mz-roads.forum[1]) < 22) {
+      this.hooks.onInteract?.({type:'landmark', place:'forum'});
+      return;
+    }
     // 1. Check clickable enterable landmarks first
     for (const [id, place] of Object.entries(places)) {
       if (!place.interior) continue;
@@ -403,7 +540,6 @@ class XinghaiScene {
     const pointers = new Map();
     let down = null, moved = false, lastPinch = 0;
     const onDown = e => {
-      if (this.inIntFlag) return;
       this.canvas.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 1) { down = { x: e.clientX, y: e.clientY }; moved = false; this.canvas.style.cursor = 'grabbing'; }
@@ -412,13 +548,19 @@ class XinghaiScene {
       }
     };
     const onMove = e => {
-      if (this.inIntFlag || !pointers.has(e.pointerId)) return;
+      if (!pointers.has(e.pointerId)) return;
       const prev = pointers.get(e.pointerId);
       const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 1) {
         if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) moved = true;
         if (moved) {
+          if (this.inIntFlag) { this.interiors.panBy(dx, dy); return; }
+          if (this.onStreet && this.vw < this.vh) {
+            const limit = (this.streetLayout().width - this.vw) / 2;
+            this.pan = Math.max(-limit,Math.min(limit,this.pan+dx));
+            return;
+          }
           this.follow = false;
           this.desiredTarget.x -= dx / this.zoom;
           this.desiredTarget.z -= dy / this.zoom;
@@ -428,7 +570,7 @@ class XinghaiScene {
         moved = true;
         const pts = [...pointers.values()];
         const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        if (lastPinch > 0) this.desiredZoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.desiredZoom * (d / lastPinch)));
+        if (lastPinch > 0 && d > 0) this.zoomBy(lastPinch / d);
         lastPinch = d;
       }
     };
@@ -436,54 +578,29 @@ class XinghaiScene {
       if (!pointers.has(e.pointerId)) return;
       pointers.delete(e.pointerId);
       this.canvas.style.cursor = 'grab';
-      if (pointers.size === 0 && !moved && down) this.handleTap2D(e.clientX, e.clientY);
+      if (e.type === 'pointerup' && pointers.size === 0 && !moved && down) {
+        if (this.inIntFlag) {
+          const r = this.canvas.getBoundingClientRect();
+          this.interiors.tap(e.clientX - r.left, e.clientY - r.top);
+        } else {
+          this.handleTap2D(e.clientX, e.clientY);
+        }
+      }
     };
     this.canvas.addEventListener('pointerdown', onDown);
     this.canvas.addEventListener('pointermove', onMove);
     this.canvas.addEventListener('pointerup', onUp);
     this.canvas.addEventListener('pointercancel', onUp);
     this.canvas.addEventListener('wheel', e => {
-      if (this.inIntFlag) return;
       e.preventDefault();
       this.zoomBy(e.deltaY > 0 ? 1.14 : 0.88);
     }, { passive: false });
-
-    // Delegate interior clicks & orbit drag directly to container when inside 3D rooms
-    let intDrag = null, intMoved = false;
-    this.container.addEventListener('pointerdown', e => {
-      if (!this.inIntFlag || e.target !== this.renderer?.domElement) return;
-      intDrag = { x: e.clientX, y: e.clientY, yaw: this.desiredYaw, pitch: this.desiredPitch, btn: e.button };
-      intMoved = false;
-    });
-    window.addEventListener('pointermove', e => {
-      if (!this.inIntFlag || !intDrag) return;
-      const dx = e.clientX - intDrag.x, dy = e.clientY - intDrag.y;
-      if (Math.hypot(dx, dy) > 5) intMoved = true;
-      if (intMoved) {
-        this.desiredYaw = intDrag.yaw - dx * 0.006;
-        this.desiredPitch = Math.max(0.24, Math.min(1.18, intDrag.pitch + dy * 0.005));
-      }
-    });
-    window.addEventListener('pointerup', e => {
-      if (!this.inIntFlag || !intDrag) return;
-      const click = !intMoved;
-      intDrag = null;
-      if (!click || !this.interiors?.active) return;
-      const r = this.renderer.domElement.getBoundingClientRect();
-      const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      this.raycaster.setFromCamera(ndc, this.camera);
-      const hits = this.raycaster.intersectObjects(this.interiors.active.scene.children, true);
-      for (const h of hits) {
-        if (h.object.userData.interact) { this.hooks.onInteract?.(h.object.userData.interact); return; }
-        if (h.object.userData.isFloor) { this.interiors.walkTo(h.point.x, h.point.z); return; }
-      }
-    });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(this.container);
     window.addEventListener('resize', () => this.resize());
   }
 
   triggerRemoteEmote(uid, kind) {
-    const e = this.remoteAvatars.get(uid);
-    if (e && this.inIntFlag) e.avatar.triggerEmote(kind);
+    if (this.inIntFlag) this.interiors.triggerRemoteEmote(uid, kind);
   }
 
   getRemoteProjections(peers) {
@@ -493,11 +610,11 @@ class XinghaiScene {
     for (const [uid, peer] of peers) {
       if ((peer.interior || null) !== curInt) continue;
       if (this.inIntFlag) {
-        const entry = this.remoteAvatars.get(uid);
-        if (!entry) continue;
-        const head = this.project(entry.x, 4.1, entry.z);
+        const head = this.interiors.project(peer.x, 2.6, peer.z);
         if (head) list.push({ uid, peer, head });
       } else {
+        if (this.onStreet && (peer.place !== 'forum' || Math.abs(peer.x-roads.forum[0]) > 32 ||
+          Math.abs(peer.z-roads.forum[1]) > 24 || peer.sailing)) continue;
         const head = this.project(peer.x, 6.2, peer.z);
         if (head) list.push({ uid, peer, head });
       }
@@ -505,28 +622,7 @@ class XinghaiScene {
     return list;
   }
 
-  syncRemote3D(peers, dt) {
-    if (!this.inIntFlag || !this.interiors?.active) return;
-    const curInt = this.interiors.activeId;
-    const activeIds = new Set();
-    if (peers) for (const [uid, peer] of peers) {
-      activeIds.add(uid);
-      if ((peer.interior || null) !== curInt) continue;
-      let entry = this.remoteAvatars.get(uid);
-      if (!entry) {
-        const av = new RobotAvatar(this.mats3d, this.tex3d.glowCyan, peer.color, 0.96);
-        this.interiors.active.scene.add(av.group);
-        entry = { avatar: av, x: peer.x, z: peer.z, heading: peer.heading };
-        this.remoteAvatars.set(uid, entry);
-      }
-      entry.x += (peer.x - entry.x) * Math.min(1, dt * 8);
-      entry.z += (peer.z - entry.z) * Math.min(1, dt * 8);
-      entry.avatar.update(dt, { moving: peer.moving, sailing: false, heading: peer.heading, cameraYaw: this.yaw, groundY: 0.04, position: [entry.x, entry.z], overviewBeaconAlpha: 0 });
-    }
-    for (const [uid, entry] of [...this.remoteAvatars.entries()]) {
-      if (!activeIds.has(uid)) { entry.avatar.group.parent?.remove(entry.avatar.group); this.remoteAvatars.delete(uid); }
-    }
-  }
+  syncRemote3D() {}
 
   drawRobot2D(ctx, x, z, colorKey, opts = {}) {
     const fill = colors[colorKey]?.[1] ?? '#31b0ff';
@@ -564,36 +660,42 @@ class XinghaiScene {
       ctx.beginPath(); ctx.ellipse(0, -32, 11, 3.6, 0.2, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // Cute rounded torso
-    ctx.fillStyle = '#f4f7fb'; ctx.strokeStyle = '#2d4563'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.roundRect(-7, -14, 14, 12, 5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(0, -8, 2.6, 0, Math.PI * 2); ctx.fill();
-
-    // Wave / Cheer arms
-    if (emote === 'wave' || emote === 'cheer') {
-      ctx.strokeStyle = fill; ctx.lineWidth = 3; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-7, -11); ctx.lineTo(-12, emote === 'cheer' ? -22 : -18 + Math.sin(this.time * 16) * 4); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(7, -11); ctx.lineTo(12, emote === 'cheer' ? -22 : -6); ctx.stroke();
+    const shell = ctx.createLinearGradient(-5,-28,7,-10);
+    shell.addColorStop(0,'#fff');
+    shell.addColorStop(.56,'#f5faff');
+    shell.addColorStop(1,'#a7bdd7');
+    const capsule = (x,y,w,h,r,paint) => {
+      ctx.fillStyle = paint;
+      ctx.strokeStyle = '#243653';
+      ctx.lineWidth = .52;
+      ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill(); ctx.stroke();
+    };
+    capsule(-5.4,-15,10.8,12,5,shell);
+    ctx.save(); ctx.translate(0,-8); ctx.rotate(Math.PI/4);
+    ctx.fillStyle = fill; ctx.fillRect(-1.7,-1.7,3.4,3.4); ctx.restore();
+    for (const side of [-1,1]) {
+      const raise = emote === 'cheer' || (emote === 'wave' && side === 1);
+      ctx.save();
+      ctx.translate(side * (raise ? 11 : 7),raise ? -14 : -9);
+      ctx.rotate(side*(raise ? .4 + Math.sin(this.time*14)*.5 : -.65));
+      capsule(-1.8,-2.8,3.6,5.6,2,shell);
+      ctx.restore();
     }
-
-    // Big adorable rounded head
-    ctx.fillStyle = '#fbfdff'; ctx.strokeStyle = '#29405c'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.roundRect(-11, -29, 22, 16, 7); ctx.fill(); ctx.stroke();
-    // Ear pods
-    ctx.fillStyle = fill;
-    ctx.beginPath(); ctx.roundRect(-13.5, -24, 3.2, 7, 1.5); ctx.fill();
-    ctx.beginPath(); ctx.roundRect(10.3, -24, 3.2, 7, 1.5); ctx.fill();
-    // Dark visor screen + animated glowing eyes
-    ctx.fillStyle = '#14243b';
-    ctx.beginPath(); ctx.roundRect(-8.2, -26.2, 16.4, 10.4, 4); ctx.fill();
-    ctx.fillStyle = '#70f6ff';
-    if (emote === 'rest') {
-      ctx.fillRect(-5.2, -21.2, 3.6, 1.4); ctx.fillRect(1.6, -21.2, 3.6, 1.4);
-    } else if (Math.sin(this.time * 1.4 + (opts.seed || 0)) > 0.96) {
-      ctx.fillRect(-5.2, -21.2, 3.4, 1.2); ctx.fillRect(1.8, -21.2, 3.4, 1.2);
-    } else {
-      ctx.beginPath(); ctx.ellipse(-3.5, -21.2, 1.8, 2.5, 0, 0, Math.PI * 2); ctx.ellipse(3.5, -21.2, 1.8, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+    capsule(-10.6,-29,21.2,18,9,shell);
+    capsule(-13,-23,4,7.2,1.8,fill);
+    capsule(9,-23,4,7.2,1.8,fill);
+    capsule(-9,-23.1,18,10.8,5,'#091737');
+    ctx.strokeStyle = '#70f6ff'; ctx.lineWidth = 1.05; ctx.lineCap = 'round';
+    ctx.shadowColor = '#12ccff'; ctx.shadowBlur = 4;
+    for (const x of [-3.8,3.8]) {
+      ctx.beginPath(); ctx.moveTo(x-1.65,-16.9);
+      const blink = emote === 'rest' || Math.sin(this.time*1.4 + (opts.seed || 0)) > .987;
+      ctx.quadraticCurveTo(x,blink ? -16.9 : -21.4,x+1.65,-16.9); ctx.stroke();
     }
+    ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.ellipse(0,-33,7.2,2.45,0,0,Math.PI*2);
+    ctx.lineWidth = 1.7; ctx.strokeStyle = '#94531d'; ctx.stroke();
+    ctx.lineWidth = .95; ctx.strokeStyle = '#ffde61'; ctx.stroke();
     // Companion mini drone cosmetic
     if (opts.cosmetics?.has?.('drone') || (Array.isArray(opts.cosmetics) && opts.cosmetics.includes('drone'))) {
       const dx = Math.cos(this.time * 2.5) * 18, dy = -26 + Math.sin(this.time * 4) * 3;
@@ -604,31 +706,61 @@ class XinghaiScene {
 
   render(walker, dt, peers = null) {
     this.time += this.reducedMotion ? dt * 0.15 : dt;
+    this.effectStep = dt;
     this.trainBoost = Math.max(0, this.trainBoost - dt * 1.1);
     this.fountainPulse = Math.max(0, this.fountainPulse - dt * 1.2);
     if (this.follow && !this.inIntFlag) this.desiredTarget.set(walker.position[0], 0, walker.position[1]);
+    const street = !this.inIntFlag && this.follow &&
+      walker.at === 'forum' && !walker.route.length;
+    if (street !== this.onStreet) {
+      this.onStreet = street;
+      if (street) this.pan = 0;
+      document.body.classList.toggle('street', street);
+      this.bursts.length = 0;
+    }
     this.updateCamera(false);
+    if (street) this.overview = false;
 
     if (this.inIntFlag) {
-      this.syncRemote3D(peers, dt);
-      this.interiors.update(dt, this.time, this.yaw);
-      this.renderer.render(this.interiors.active.scene, this.camera);
+      this.interiors.render(dt, peers);
       return;
     }
 
     const ctx = this.ctx, mood = MOODS[this.moodName];
     ctx.save();
     ctx.scale(this.dpr, this.dpr);
-    ctx.fillStyle = '#256c8f';
-    ctx.fillRect(0, 0, this.vw, this.vh);
+    if (street) ctx.clearRect(0,0,this.vw,this.vh);
+    else {
+      // Rich turquoise-to-deep-ocean gradient backdrop (seamless on portrait mobile!)
+      const og = ctx.createLinearGradient(0, 0, 0, this.vh);
+      og.addColorStop(0, mood.nightAlpha > 0.4 ? '#0c2344' : '#2d82a3');
+      og.addColorStop(0.5, mood.nightAlpha > 0.4 ? '#102e54' : '#267294');
+      og.addColorStop(1, mood.nightAlpha > 0.4 ? '#081933' : '#1b5575');
+      ctx.fillStyle = og;
+      ctx.fillRect(0, 0, this.vw, this.vh);
+      if (this.vh > this.vw) {
+        ctx.fillStyle = 'rgba(255,255,255,0.10)';
+        for (let i = 0; i < 16; i++) {
+          const wy = ((i * 97 + this.time * 4) % this.vh);
+          const wx = ((i * 151) % Math.max(40, this.vw - 36));
+          ctx.fillRect(wx, wy, 28 + (i % 3) * 12, 2);
+        }
+      }
+    }
 
+    if (street) {
+      this.drawStreet(ctx, walker, peers, mood);
+      ctx.restore();
+      return;
+    }
     // Apply camera transform
     ctx.translate(this.vw / 2, this.vh / 2);
     ctx.scale(this.zoom, this.zoom);
     ctx.translate(-this.target.x, -this.target.z);
 
-    // 1. Crisp illustrated 1344x756 harbour atlas!
-    if (this.mapReady) ctx.drawImage(this.mapImg, 0, 0, worldBounds.width, worldBounds.depth);
+    const atlas = this.plate('harbour');
+    ctx.imageSmoothingQuality = 'high';
+    if (atlas) ctx.drawImage(atlas, 0, 0, worldBounds.width, worldBounds.depth);
 
     // 2. Subtle animated ocean shimmer glints
     ctx.fillStyle = 'rgba(255,255,255,0.42)';
@@ -641,39 +773,19 @@ class XinghaiScene {
     }
     ctx.globalAlpha = 1;
 
-    // 3. Moving sailboats across Victoria Strait
+    // 3. Subtle animated wake ripples around the 3 painted sailboats (zero clashing triangles!)
     for (const b of this.boats) {
       b.bounce = Math.max(0, b.bounce - dt * 1.8);
-      const bx = b.u * 13.44 + Math.sin(this.time * 0.16 + b.phase) * 18;
-      const by = b.v * 7.56 + Math.cos(this.time * 0.2 + b.phase) * 8 + Math.sin(this.time * 12) * b.bounce * 3;
+      const bx = b.u * 13.44, by = b.v * 7.56 + Math.sin(this.time * 12) * b.bounce * 2;
+      const p = (this.time * 0.55 + b.phase) % 1;
       ctx.save(); ctx.translate(bx, by);
-      ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.ellipse(0, 5, 11, 3, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff9ee'; ctx.strokeStyle = '#5c4632'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(-2, -10); ctx.lineTo(6, 2); ctx.lineTo(-4, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#9c6842'; ctx.beginPath(); ctx.roundRect(-7, 2, 14, 4, 2); ctx.fill();
+      ctx.strokeStyle = `rgba(255,255,255,${(1 - p) * 0.45})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(0, 0, 10 + p * 16, 3 + p * 6, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
-    // 4. Sweeping Lighthouse Beam at SW port tip!
-    const lx = 63.9 * 13.44, ly = 80.6 * 7.56;
-    const beamAngle = this.time * 0.65;
-    ctx.save(); ctx.translate(lx, ly); ctx.rotate(beamAngle);
-    const bg = ctx.createLinearGradient(0, 0, 140, 0);
-    bg.addColorStop(0, `rgba(255,244,175,${mood.beamAlpha})`);
-    bg.addColorStop(1, 'rgba(255,244,175,0)');
-    ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(140, -24); ctx.lineTo(140, 24); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill();
-    ctx.restore();
-
-    // 5. Animated glowing high-speed bullet train pulse gliding along curved track!
-    const tPos = ((this.time * 0.08 * (1 + this.trainBoost)) % 1 + 1) % 1;
-    const segF = tPos * (RAIL_ARC_PTS.length - 1);
-    const si = Math.floor(segF), frac = segF - si;
-    const pA = RAIL_ARC_PTS[si], pB = RAIL_ARC_PTS[Math.min(RAIL_ARC_PTS.length - 1, si + 1)];
-    const tx = (pA[0] + (pB[0] - pA[0]) * frac) * 13.44, ty = (pA[1] + (pB[1] - pA[1]) * frac) * 7.56;
-    ctx.save(); ctx.fillStyle = 'rgba(130,245,255,0.85)'; ctx.shadowColor = '#5ef2ff'; ctx.shadowBlur = 10;
-    ctx.beginPath(); ctx.arc(tx, ty, 3.8, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-
-    // 6. Active navigation route line & pulsing destination ring
+    // 4. Active navigation route line & pulsing destination ring
     if (walker.route.length) {
       ctx.save(); ctx.strokeStyle = 'rgba(98,244,255,0.82)'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -this.time * 36;
       ctx.beginPath(); ctx.moveTo(walker.position[0], walker.position[1]);
@@ -687,7 +799,7 @@ class XinghaiScene {
       }
     }
 
-    // 7. Depth-sorted robots (self + remote online visitors — ready for 1,000 live peers!)
+    // 5. Depth-sorted robots (self + remote online visitors — ready for 1,000 live peers!)
     const drawList = [];
     if (peers) for (const [uid, p] of peers) {
       if (p.interior) continue;
@@ -703,21 +815,36 @@ class XinghaiScene {
     drawList.sort((a, b) => a.z - b.z);
     for (const r of drawList) this.drawRobot2D(ctx, r.x, r.z, r.color, r);
 
-    // 8. Click particle bursts
-    for (let i = this.bursts.length - 1; i >= 0; i--) {
-      const b = this.bursts[i]; b.age += dt;
-      if (b.age >= b.life) { this.bursts.splice(i, 1); continue; }
-      b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 45 * dt;
-      ctx.globalAlpha = 1 - b.age / b.life; ctx.fillStyle = b.color;
-      ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+    this.drawBursts(ctx,false);
 
-    // 9. HD-2D Dusk / Night atmospheric grading + glowing warm city lanterns!
+    // 6. HD-2D Dusk / Night atmospheric grading
     if (mood.nightAlpha > 0) {
       ctx.fillStyle = mood.tint;
       ctx.fillRect(0, 0, worldBounds.width, worldBounds.depth);
     }
+
+    // 7. Animated high-speed bullet train pulse strictly along the open scenic track loop
+    const tPos = ((this.time * 0.09 * (1 + this.trainBoost)) % 1 + 1) % 1;
+    const tAlpha = Math.min(1, tPos * 6, (1 - tPos) * 6);
+    const segF = tPos * (RAIL_ARC_PTS.length - 1);
+    const si = Math.floor(segF), frac = segF - si;
+    const pA = RAIL_ARC_PTS[si], pB = RAIL_ARC_PTS[Math.min(RAIL_ARC_PTS.length - 1, si + 1)];
+    const tx = (pA[0] + (pB[0] - pA[0]) * frac) * 13.44, ty = (pA[1] + (pB[1] - pA[1]) * frac) * 7.56;
+    ctx.save(); ctx.globalAlpha = tAlpha * (mood.nightAlpha > 0 ? 0.95 : 0.72);
+    ctx.fillStyle = '#92f8ff'; ctx.shadowColor = '#5ef2ff'; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.arc(tx, ty, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+    // 8. Glowing Lighthouse Sweeping Beam drawn ON TOP of night grading so it truly illuminates!
+    const lx = 63.9 * 13.44, ly = 81.2 * 7.56;
+    const beamAngle = this.time * 0.65;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(lx, ly); ctx.rotate(beamAngle);
+    const bg = ctx.createLinearGradient(0, 0, 155, 0);
+    bg.addColorStop(0, `rgba(255,244,175,${mood.beamAlpha})`);
+    bg.addColorStop(1, 'rgba(255,244,175,0)');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(155, -26); ctx.lineTo(155, 26); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // 9. Warm / cool city lanterns & architectural glow pools
     if (mood.lampAlpha > 0.1) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (const [lu, lv, lr, rgb] of NIGHT_LIGHTS) {
@@ -731,34 +858,16 @@ class XinghaiScene {
       ctx.restore();
     }
 
-    // 10. Gentle ultra-soft drifting clouds (subtle daylight puffs only!)
-    if (mood.nightAlpha < 0.45) {
-      for (const c of this.clouds) {
-        c.x = (c.x + c.speed * dt) % (worldBounds.width + 240);
-        const cx = c.x - 120, cy = c.y;
-        const a = c.alpha * (1 - mood.nightAlpha * 2.0) * 0.65;
-        const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, c.r);
-        cg.addColorStop(0, `rgba(255,255,255,${a})`);
-        cg.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = cg;
-        ctx.beginPath(); ctx.ellipse(cx, cy, c.r, c.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-
-    // 11. Sakura petals / Starfall weather layer
-    if (this.weather !== 'clear') {
+    // 10. Unified Sakura petals / Starfall meteor weather layer
+    if (this.weather === 'sakura') {
       for (const p of this.particles) {
-        const mul = this.weather === 'starfall' ? 2.4 : 1;
-        p.x = (p.x + p.vx * mul * dt) % worldBounds.width;
-        p.y = (p.y + p.vy * mul * dt) % worldBounds.depth;
-        if (this.weather === 'sakura') {
-          ctx.fillStyle = 'rgba(255,192,220,0.85)';
-          ctx.beginPath(); ctx.ellipse(p.x + Math.sin(this.time * 2 + p.ph) * 8, p.y, p.r * 1.4, p.r * 0.75, this.time + p.ph, 0, Math.PI * 2); ctx.fill();
-        } else {
-          ctx.strokeStyle = 'rgba(180,235,255,0.85)'; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 10, p.y - 12); ctx.stroke();
-        }
+        p.x = (p.x + p.vx * dt) % worldBounds.width;
+        p.y = (p.y + p.vy * dt) % worldBounds.depth;
+        ctx.fillStyle = 'rgba(255,192,220,0.85)';
+        ctx.beginPath(); ctx.ellipse(p.x + Math.sin(this.time * 2 + p.ph) * 8, p.y, p.r * 1.4, p.r * 0.75, this.time + p.ph, 0, Math.PI * 2); ctx.fill();
       }
+    } else if (this.weather === 'starfall') {
+      this.drawStarfall(ctx, worldBounds.width, worldBounds.depth, 30, dt, true);
     }
 
     ctx.restore();

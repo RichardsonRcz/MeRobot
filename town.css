@@ -34,13 +34,12 @@ h1 span {color:#fff1ab}
 .dock-wrap {flex-direction:row;gap:6px;padding:7px;width:max-content;max-width:98vw}
 .dock-wrap .dock,.dock-wrap .glass,.actions {box-shadow:none;background:none;border:none;padding:0;gap:5px;backdrop-filter:none}
 .quick-bar {gap:5px}
-.dock-wrap .emotes button,.dock-wrap #tavern-btn,.dock-wrap .action-btn,.dock-wrap .enter-btn {
+.dock-wrap .emotes button,.dock-wrap .action-btn,.dock-wrap .enter-btn {
  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;border:1px solid #8da6be;border-radius:6px;
  width:64px;height:58px;padding:0;background:linear-gradient(#fff,#dfedf8);color:#244569;font:bold 12px/1.1 "Microsoft YaHei",sans-serif;box-shadow:inset 0 0 0 2px #ffffffa8,0 2px #8b939c
 }
 .dock-wrap button .icon-svg {width:25px;height:25px;display:block}
-.emotes svg,#tavern-btn svg {filter:drop-shadow(0 1px 1px #343c70) saturate(160%)}
-.dock-wrap #tavern-btn {width:78px;background:linear-gradient(#ab97e3,#61539b);color:white}
+.emotes svg {filter:drop-shadow(0 1px 1px #343c70) saturate(160%)}
 .dock-wrap #go,.dock-wrap #say {width:80px;background:var(--blue);color:white;font-size:14px;text-shadow:0 1px 2px #204c70}
 .dock-wrap #say {background:linear-gradient(#68c9b6,#228377)}
 .dock-wrap .enter-btn {position:absolute;width:auto;white-space:nowrap;height:37px;top:-48px;left:50%;transform:translateX(-50%);padding:0 16px;flex-direction:row;background:linear-gradient(#fffbc5,#f4be53);color:#653c19;border-color:#a87032}
@@ -75,8 +74,7 @@ dialog h2 {color:#ffedbf}
  #other-side,#exit-interior {top:205px;font-size:12px;padding:6px 8px}
  .camera {bottom:100px;gap:5px}
  .dock-wrap {max-width:98vw;gap:3px;padding:4px}
- .dock-wrap .emotes button,.dock-wrap #tavern-btn,.dock-wrap #go,.dock-wrap #say {width:14.5vw;max-width:60px;height:51px;font-size:11px}
- .dock-wrap #tavern-btn {width:16vw}
+ .dock-wrap .emotes button,.dock-wrap #go,.dock-wrap #say {width:14.5vw;max-width:60px;height:51px;font-size:11px}
  .quick-bar,.dock-wrap .glass,.dock-wrap .actions {gap:3px}
  .profile {gap:6px}
  .portrait {width:41px;height:41px}
@@ -109,3 +107,67 @@ dialog h2 {color:#ffedbf}
 @media (min-width:851px) and (max-width:925px){.tools .square{width:30px}.tools .glass{padding:0 3px}}
 .overview .district {font-size:14px;padding:7px 12px;border:1px solid #ffe6a2;background:#284761de}
 @media(max-width:550px){.overview .district {font-size:11px;padding:4px}.overview .district svg{display:none}}
+
+/* Illustrated harbour HUD */
+:root {--blue:linear-gradient(#226699,#103e73);--paper:linear-gradient(#fffef2,#fff1d3);--edge:inset 0 0 0 2px #fff9db, inset 0 0 0 3px #dfb472,0 0 0 1px #673817,0 3px 7px #331d1d55}
+#scene-title,#player-tag {display:flex;align-items:center;justify-content:center;gap:9px;color:#193d64;border:2px solid #d69a44;background:var(--paper);box-shadow:var(--edge);border-radius:30px;font-weight:bold}
+#scene-title {padding:8px 23px;letter-spacing:.08em;font-size:17px}
+#scene-title .caret {color:#926127;font-size:13px}
+#scene-title[aria-expanded=true] .caret {rotate:180deg}
+#player-tag {pointer-events:none;position:fixed;transform:translateX(-50%);font-size:14px;line-height:1.2;padding:5px 12px;white-space:nowrap}
+#player-tag::before,#player-tag::after {content:'✦';color:#b87934;font-size:10px}
+#scene-tools {top:calc(max(var(--gap),env(safe-area-inset-top)) + 53px);position:absolute;left:auto;right:auto;flex-wrap:wrap;max-width:98vw}
+.player-pane {border-radius:18px;padding:7px;width:196px}
+.player-pane .window-bar {justify-content:center;border:1px solid #dfac57;border-radius:12px;height:29px}
+.player-pane h1 {font-size:21px;letter-spacing:.02em}
+.player-pane .town {display:none}
+#street-art,.room-art {display:none;position:absolute;pointer-events:none;user-select:none}
+.street #street-art {display:block}
+.indoor .room-art {display:block}
+.indoor #street-art,.indoor #player-tag,.indoor #other-side,.indoor #cam-dot {display:none}
+.indoor #viewport {background:#101a2a}
+.indoor #robot-hit {width:clamp(65px,6vw,170px);height:clamp(76px,8vw,218px)}
+.street #other-side,.street #cam-dot {display:none}
+.street #robot-hit {width:clamp(65px,6vw,170px);height:clamp(76px,8vw,218px)}
+body.street #viewport {background:#ecd6b5}
+.dock-wrap {border-radius:23px;gap:0;padding:7px 16px}
+.dock-wrap::before,.dock-wrap::after,#scene-title::before,#scene-title::after {content:'';position:absolute;width:13px;height:13px;background:#2b6598;rotate:45deg;box-shadow:inset 2px 2px #83c7ee,0 0 0 1px #774622;border:2px solid #fac96e}
+#scene-title {position:relative}
+.dock-wrap::before,#scene-title::before {left:-8px}
+.dock-wrap::after,#scene-title::after {right:-8px}
+.dock-wrap .emotes,.dock-wrap .actions {gap:0}
+.dock-wrap .emotes button,.dock-wrap #go,.dock-wrap #say {border:0;background:none;color:#193d64;text-shadow:none;border-radius:0;box-shadow:none;width:clamp(53px,6vw,86px);height:58px;font-size:14px}
+.dock-wrap .emotes button+button,.dock-wrap #go,.dock-wrap #say {border-left:1px solid #cca470}
+.dock-wrap button .icon-svg {width:28px;height:28px}
+.dock-wrap .emotes button:hover,.dock-wrap #go:hover,.dock-wrap #say:hover {background:#f4cf7c55;box-shadow:none}
+#go svg {color:#986127;fill:#f7ca71}
+#say svg {color:#185682;fill:#8ddffa}
+#minimap {aspect-ratio:16/9}
+.atlas:not(.expanded) {width:181px;border-radius:15px;padding:7px}
+.atlas:not(.expanded) #minimap {border-radius:7px}
+@media(max-width:850px){
+ .player-pane {width:165px}
+ .atlas:not(.expanded) {width:143px}
+ #scene-title {padding:6px 15px;font-size:14px}
+ .dock-wrap {padding:5px 10px}
+ .dock-wrap .emotes button,.dock-wrap #go,.dock-wrap #say {width:16vw;max-width:68px;height:51px;font-size:12px}
+ #scene-tools {justify-content:center;top:47px;width:max-content;z-index:20}
+}
+@media(max-width:650px) {
+ #scene-title {top:138px;font-size:13px;padding:6px 14px}
+ #scene-tools {top:178px}
+ .atlas:not(.expanded) {width:min(40vw,146px)}
+ .player-pane .status {font-size:10px}
+ .player-pane .portrait {width:37px;height:37px}
+ .player-links .glass {font-size:11px}
+ .player-pane h1 {font-size:17px}
+ #other-side {top:196px}
+ #exit-interior {top:186px}
+ #notice {top:34%}
+}
+@media(max-height:510px) {
+ #scene-title {top:0}
+ #scene-tools {top:44px;max-width:52vw}
+ .dock-wrap button .icon-svg {width:20px;height:20px}
+ .dock-wrap .emotes button,.dock-wrap #go,.dock-wrap #say {height:39px}
+}

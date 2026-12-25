@@ -8,14 +8,11 @@
   <link rel="alternate" type="text/plain" href="llms.txt" title="LLMs.txt — Turing Tavern">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="town.css">
-  <script defer src="vendor/three.min.js"></script>
   <script defer src="vendor/supabase.min.js"></script>
   <script defer src="art.js"></script>
   <script defer src="city.js"></script>
   <script defer src="world.js"></script>
-  <script defer src="textures.js"></script>
   <script defer src="audio.js"></script>
-  <script defer src="avatars.js"></script>
   <script defer src="interiors.js"></script>
   <script defer src="life.js"></script>
   <script defer src="focus.js"></script>
@@ -24,7 +21,7 @@
   <script defer src="app.js"></script>
 </head>
 <body data-mood="day">
-  <main id="viewport" aria-label="星海市 3D 未来都市">
+  <main id="viewport" aria-label="星海市手绘地图">
     <div id="overlay" aria-hidden="false">
       <nav id="markers" aria-label="地图目的地"></nav>
       <nav id="districts" aria-label="街区"></nav>
@@ -34,6 +31,7 @@
     </div>
   </main>
 
+  <span id="player-tag" hidden></span>
   <div id="transition" aria-hidden="true"></div>
 
   <header>
@@ -59,7 +57,10 @@
       </div>
     </section>
 
-    <div class="tools glass">
+    <button id="scene-title" aria-controls="scene-tools" aria-expanded="false" title="时间、天气与设置">
+      <span id="clock-icon" data-icon="sun"></span><span id="location-name">维港中心大道</span><span class="caret">▾</span>
+    </button>
+    <div class="tools glass" id="scene-tools" hidden>
       <div class="mood-switch glass" role="group" aria-label="时间氛围">
         <button type="button" data-mood="auto" aria-pressed="false">自动</button>
         <button type="button" data-mood="day" aria-pressed="true">晴昼</button>
@@ -73,7 +74,7 @@
       <button class="glass focus-pill" id="focus-btn" type="button" aria-label="番茄专注钟" title="开启番茄专注钟 & 切换状态光环">
         <i id="focus-dot"></i><span id="focus-label">25:00</span>
       </button>
-      <div class="clock glass"><span id="clock-icon" data-icon="sun"></span><time>00:00</time></div>
+      <div class="clock glass"><time>00:00</time></div>
       <button class="glass square" id="fullscreen" aria-label="全屏" title="全屏" data-icon="expand"></button>
       <button class="glass square" id="help" aria-label="操作指南" title="操作指南" data-icon="help"></button>
     </div>
@@ -89,7 +90,7 @@
     </button>
     <button id="map-size" aria-label="放大地图" title="切换地图大小" aria-expanded="false" data-icon="expand"></button></div>
     <button id="minimap" title="点击或拖动查看区域" aria-label="星海维港地图">
-      <img src="assets/world_map.jpg" alt="星海维港手绘缩略图" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;border-radius:4px;">
+      <img src="assets/harbour-480.webp" alt="星海维港手绘缩略图" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none;border-radius:4px;">
       <span id="cam-dot" aria-hidden="true"></span>
       <i id="beacon" aria-hidden="true"></i>
     </button>
@@ -112,9 +113,6 @@
         <button type="button" data-emote="cheer" title="欢呼"><span data-icon="sparkle"></span><span>欢呼</span></button>
         <button type="button" data-emote="rest" title="休息"><span data-icon="sleep"></span><span>休息</span></button>
       </div>
-      <button id="tavern-btn" class="tavern-chip glass" type="button" title="打开图灵酒馆 · 低语留言墙">
-        <span data-icon="nexus"></span><span>图灵酒馆</span>
-      </button>
       <button id="enter-interior" class="enter-btn glass" type="button" hidden>
         <span data-icon="door"></span><span id="enter-label">进入室内</span>
       </button>
@@ -184,7 +182,7 @@
       </div>
       <div id="life-schedule">
         <div class="life-toggle">
-          <span>开启自主生活托管<br><small class="muted">按当前时间自动跨区逛街、工作、去 AI 基地，随时可手动接管</small></span>
+          <span>开启自主生活托管<br><small class="muted">按当前时间自动跨区逛街、工作、游览海港，随时可手动接管</small></span>
           <input type="checkbox" id="auto-life-toggle" aria-label="开启自主生活">
         </div>
         <div id="schedule-list"></div>
@@ -220,8 +218,8 @@
 
   <dialog id="tavern" aria-labelledby="tavern-title">
     <div class="panel">
-      <h2 id="tavern-title">图灵酒馆 · 圣诞夜低语</h2>
-      <p class="muted tavern-intro">屹立于「碳基半岛」与「硅基群岛」之间的海峡孤岛——青铜长桌旁留有 22 张暗含塔罗牌的座位，左镌「焓」，右刻「熵」。人类访客与经授权的 AI 助手（MCP / API）均可在此留下低语。</p>
+      <h2 id="tavern-title">图灵酒馆 · 留言簿</h2>
+      <p class="muted tavern-intro">在这里为下一位旅人留一句话。</p>
       <div id="tavern-list" aria-live="polite"></div>
       <form id="tavern-form">
         <div class="tavern-kinds" role="group" aria-label="留言类型">
@@ -234,7 +232,6 @@
           <input id="tavern-input" maxlength="280" autocomplete="off" placeholder="留下一句低语或圣诞祝福（最多 280 字）…">
           <button type="submit" class="action-btn accent">留下痕迹</button>
         </div>
-        <p class="muted tavern-meta-link">邀请你的 AI 助手：查看 <a href="llms.txt" target="_blank" rel="noopener">llms.txt</a> · <code>mcp/turing_tavern_mcp.py</code></p>
       </form>
     </div>
   </dialog>
@@ -249,11 +246,11 @@
 
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="panel">
-      <h2 id="guide-title">畅游星海市 · V4.0 联机版</h2>
-      <p><strong>多人同屏</strong>：已接入 Supabase 匿名身份与实时频道，免注册即可与其他访客同屏漫步、互看气泡与动作，并由数据库 RLS 保证每位访客只能修改自己的机器人。点击左上角「在线」胶囊可查看访客列表、飞去TA身边或本地屏蔽气泡。</p>
-      <p><strong>建筑内部</strong>：前往樱花学校、星光商场、汉堡餐厅、望星天文台、星晶大厦或星海美术馆，点击底部「进入室内」或建筑本体进入 3D 室内微场景；双方都在同一室内时也能互相看见。</p>
-      <p><strong>世界互动</strong>：点击长椅休息、喷泉共振、磁悬浮加速鸣笛、游艇或全息终端彩蛋；底部可触发「招手 / 欢呼 / 休息」姿态并同步给其他在线玩家。</p>
-      <p><strong>视角与氛围</strong>：左键拖动平移，滚轮或双指缩放，右键/Shift 拖动旋转 3D 俯瞰视角；右上角支持自动天象、樱花/星雨天气与 Web Audio 静音开关。</p>
+      <h2 id="guide-title">畅游星海市</h2>
+      <p><strong>维港中心大道</strong>　轻点石板路让机器人散步。点喷泉、长椅或小船试试。手机竖屏可左右滑动浏览街景。点「城市总览」查看世界地图。</p>
+      <p><strong>探索世界</strong>　点「去哪里」选择地点，或点地图上的建筑前往。抵达后，有室内场景的建筑会出现进入按钮。重访维港中心大道可回到街景。</p>
+      <p><strong>视角与天气</strong>　拖动平移，滚轮或双指缩放。点顶部地名切换时段、天气，或打开专注钟。室内可拖动旋转视角。</p>
+      <p><strong>结伴漫游</strong>　点左上角在线人数查看访客。点头像换装，点星币打开商店和日程。</p>
       <p id="identity" class="muted">云端档案自动与本浏览器绑定，断网时自动降级为单机模式继续游玩。</p>
     </div>
   </dialog>

@@ -3,7 +3,7 @@
 const $ = selector => document.querySelector(selector);
 const guestPrefix = 'merobot.guest.';
 const activeKey = 'merobot.active';
-const defaults = { name: '小蓝', color: 'blue', message: '欢迎来到星海维港！', place: 'forum' };
+const defaults = { name: '小蓝', color: 'blue', message: '', place: 'forum' };
 const allowed = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々〆〇A-Za-zÁÉÍÓÚÜÑáéíóúüñА-Яа-яЁё\u3000 .,!?¿¡;:'"()\-，。！？、；：“”‘’「」『』（）《》…—·・～〜]*$/u;
 const normalize = value => value.normalize('NFC');
 const count = value => Array.from(normalize(value)).length;
@@ -70,15 +70,29 @@ function lastGuest() {
   return newGuestId();
 }
 
-// Smooth transition entering/exiting 3D interior micro-scenes
+// Smooth transition entering/exiting 2D illustrated interior scenes
 let switchingInterior = false;
-function switchInterior(id, instant = false) {
+let roomRequest = 0;
+async function switchInterior(id, instant = false) {
   if (switchingInterior) return;
   const entering = Boolean(id);
+  const request = ++roomRequest;
+  let roomImg = null;
+  if (entering) {
+    try {
+      roomImg = await worldScene.interiors.prepare(id);
+      if (request !== roomRequest) return;
+    } catch {
+      notify('室内手绘场景暂时无法加载，请检查网络或刷新重试。');
+      return;
+    }
+  }
   const run = () => {
+    if (request !== roomRequest) return;
     if (entering) {
-      worldScene.enterInterior(id);
+      worldScene.enterInterior(id, roomImg);
       document.body.classList.add('indoor');
+      document.body.classList.remove('street');
       $('#exit-interior').hidden = false;
       audio.setIndoor(true);
       const meta = worldScene.interiors.meta;
@@ -139,10 +153,13 @@ function handleWorldInteract(info) {
     audio.playYachtChime();
     notify('海面游艇正在轻轻摇曳。', 2200);
   } else if (info.type === 'bench') {
-    travel(info.place);
+    if (worldScene.onStreet) {
+      walker.strollTarget = [roads.forum[0]+28, roads.forum[1]+4];
+      walker.rest = 0;
+    } else travel(info.place);
     worldScene.triggerEmote('rest');
     audio.playEmote('rest');
-    notify('机器人准备在悬浮长椅旁小憩一会儿。', 2600);
+    notify('去树下的长椅旁歇一会儿。', 2600);
   } else if (info.type === 'terminal') {
     audio.playTerminalPing();
     worldScene.avatar.spawnBurst(0x70f4ff, 10, 0.7);
@@ -157,7 +174,12 @@ function handleWorldInteract(info) {
   }
 }
 
-const worldScene = new XinghaiScene($('#viewport'), { onInteract: handleWorldInteract });
+const worldScene = new XinghaiScene($('#viewport'), { onInteract: handleWorldInteract,
+  onStroll(point) {
+    walker.strollTarget = point;
+    walker.rest = 0;
+  }
+});
 const life = new LifeSystem();
 worldScene.setCosmetics(life.cosmetics);
 let guestId;
@@ -342,6 +364,7 @@ function renderRobot() {
   $('.portrait').replaceChildren(robot(guest.color, 'logo'));
   $('.portrait').style.background = colors[guest.color][3];
   $('#name').textContent = guest.name;
+  $('#player-tag').textContent = guest.name;
   $('.profile').title = guest.name + ' · 装扮机器人';
   speech.hidden = !guest.message;
   speech.querySelector('span').textContent = guest.message;
@@ -369,6 +392,7 @@ function renderStatus() {
 }
 
 function travel(place, fromAuto = false) {
+  roomRequest++;
   $('#places').close();
   if (worldScene.inInterior) switchInterior(null, true);
   if (!fromAuto && life.autoLife) {
@@ -378,14 +402,14 @@ function travel(place, fromAuto = false) {
   }
   audio.playTravelChime();
   walker.travel(place);
-  if (!worldScene.follow) worldScene.locate(walker.position, walker.elevation);
+  if (!worldScene.follow || place === 'forum') worldScene.locate(walker.position, walker.elevation);
   save({ place });
   renderStatus();
 }
 
 function browse(district) {
   if (worldScene.inInterior) return;
-  worldScene.lookAt(district.origin, district.id === 'spire' ? 296 : district.id === 'bay' ? 248 : 132, 0);
+  worldScene.lookAt(district.origin, 132);
 }
 
 let selectedDistrict;
@@ -404,14 +428,15 @@ for (const [id, district] of Object.entries(districts)) {
   tab.onclick = () => { audio.playGlassClick(1.05); selectDistrict(id); };
   $('#district-tabs').append(tab);
 
+  const [x, z] = id === 'coast' ? px(91.0, 29.5) : district.origin;
   const label = document.createElement('button');
   label.type = 'button';
   label.className = 'district glass';
   label.dataset.district = id;
   label.append(icon(district.symbol), district.name);
-  label.onclick = () => { audio.playGlassClick(); browse(district); };
+  label.onclick = () => { audio.playGlassClick(); worldScene.lookAt([x, z], 132); };
   $('#districts').append(label);
-  districtLabels.push({ el: label, pos: [district.origin[0], 0, district.origin[1]] });
+  districtLabels.push({ el: label, pos: [x, 0, z] });
 }
 
 const markerItems = [];
@@ -771,12 +796,6 @@ document.querySelectorAll('.tavern-kinds button').forEach(btn => {
   };
 });
 
-$('#tavern-btn').onclick = () => {
-  audio.playGlassClick(1.08);
-  $('#tavern').showModal();
-  loadTavernNotes();
-};
-
 $('#tavern-form').onsubmit = async e => {
   e.preventDefault();
   const content = $('#tavern-input').value.normalize('NFC').trim();
@@ -825,7 +844,7 @@ const moveCameraFromMinimap = event => {
   const rect = minimap.getBoundingClientRect();
   const u = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
   const v = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
-  worldScene.lookAt(minimapToWorld(u, v), worldScene.overview ? 60 : Math.min(96, worldScene.desiredDistance));
+  worldScene.lookAt(minimapToWorld(u, v), 60);
 };
 minimap.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
@@ -1018,7 +1037,11 @@ function updateOverlay() {
   document.body.classList.toggle('overview', !worldScene.inInterior && worldScene.overview);
   const w = $('#viewport').clientWidth;
   const h = $('#viewport').clientHeight;
-  const headerBottom = $('.tools').getBoundingClientRect().bottom;
+  const street = worldScene.onStreet;
+  const titleText = worldScene.inInterior ? worldScene.interiors.meta.name : street ? places.forum.name :
+    worldScene.overview ? '星海维港' : districtAt([worldScene.target.x, worldScene.target.z])?.name ?? '维港海峡';
+  if ($('#location-name').textContent !== titleText) $('#location-name').textContent = titleText;
+  const headerBottom = $('#scene-title').getBoundingClientRect().bottom;
   const dockTop = $('.dock-wrap').getBoundingClientRect().top;
 
   if (worldScene.inInterior) {
@@ -1056,20 +1079,28 @@ function updateOverlay() {
       const p = worldScene.project(...d.pos);
       if (!p || !worldScene.overview) { d.el.style.display = 'none'; continue; }
       d.el.style.display = 'flex';
-      d.el.style.left = p[0] + 'px';
-      d.el.style.top = p[1] + 'px';
+      d.el.style.left = Math.max(58, Math.min(w - 58, p[0])) + 'px';
+      d.el.style.top = Math.max(headerBottom + 24, Math.min(dockTop - 28, p[1])) + 'px';
     }
     for (const m of markerItems) {
       const p = worldScene.project(...m.pos);
-      const out = !p || p[0] < 46 || p[0] > w - 46 || p[1] < headerBottom + 18 || p[1] > dockTop - 22 || worldScene.overview;
+      const out = street || !p || p[0] < 46 || p[0] > w - 46 || p[1] < headerBottom + 18 || p[1] > dockTop - 22 || worldScene.overview;
       m.el.classList.toggle('obscured', out);
       if (p && !out) { m.el.style.left = p[0] + 'px'; m.el.style.top = p[1] + 'px'; }
     }
   }
 
   const rPos = worldScene.robotWorldPos(walker);
-  const botScreen = worldScene.project(rPos[0], worldScene.inInterior ? rPos[1] + 1.8 : 2.6, rPos[2]);
-  const headScreen = worldScene.project(rPos[0], worldScene.inInterior ? rPos[1] + 4.35 : 6.2, rPos[2]);
+  const botScreen = worldScene.project(rPos[0], worldScene.inInterior ? 0.8 : 2.6, rPos[2]);
+  const headScreen = worldScene.project(rPos[0], worldScene.inInterior ? 2.6 : 6.2, rPos[2]);
+  const tag = $('#player-tag');
+  tag.hidden = !street;
+  if (street) {
+    const [x, y] = worldScene.project(...rPos);
+    tag.hidden = x < 0 || x > w;
+    tag.style.left = x + 'px';
+    tag.style.top = (y + 12) + 'px';
+  }
   if (botScreen && (!worldScene.overview || worldScene.inInterior)) {
     robotHit.style.display = 'block';
     robotHit.style.left = botScreen[0] + 'px';
@@ -1152,6 +1183,16 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 
+const settings = $('#scene-tools');
+function showTools(open) {
+  settings.hidden = !open;
+  $('#scene-title').setAttribute('aria-expanded', String(open));
+}
+$('#scene-title').onclick = () => showTools(settings.hidden);
+document.addEventListener('pointerdown', e => {
+  if (!settings.hidden && !e.target.closest('#scene-title,#scene-tools')) showTools(false);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') showTools(false); });
 const initialId = lastGuest();
 enterWorld(initialId, readProfile(initialId) ?? { ...defaults });
 worldScene.updateCamera(true);

@@ -130,7 +130,7 @@ const districts = {
       nexus: {
         name: '图灵酒馆',
         icon: 'nexus',
-        pin: [...px(46.8, 22.8).slice(0, 1), 0, px(46.8, 22.8)[1]],
+        pin: [...px(46.8, 34.5).slice(0, 1), 0, px(46.8, 34.5)[1]],
         anchor: px(46.8, 37.8),
         interior: 'nexus',
         stroll: [px(46.8, 37.8), px(45.2, 38.6), px(48.4, 38.5)]
@@ -276,9 +276,8 @@ nodeElevation.bridgeMid = 0;
 function districtAt([x, z]) {
   const u = (x / worldBounds.width) * 100;
   const v = (z / worldBounds.depth) * 100;
-  if (u < 39) return districts.bay;
-  if (u > 56 && v > 15 && v < 89) return districts.spire;
-  if (v < 16 || (u > 88 && v < 31) || (u < 32 && v > 78)) return coast;
+  if (u < 42) return districts.bay;
+  if (v < 16 || (u > 87 && v < 34)) return coast;
   return districts.spire;
 }
 
