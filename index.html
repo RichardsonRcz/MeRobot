@@ -71,6 +71,7 @@
         <span id="weather-icon" data-icon="sakura"></span><span id="weather-label">樱花</span>
       </button>
       <button class="glass square" id="audio-toggle" type="button" aria-label="静音切换" title="环境音效开关" data-icon="volume"></button>
+      <button class="glass" id="mixer-btn" type="button" aria-label="白噪音混音" title="分场景环境白噪音混音器">混音</button>
       <button class="glass focus-pill" id="focus-btn" type="button" aria-label="番茄专注钟" title="开启番茄专注钟 & 切换状态光环">
         <i id="focus-dot"></i><span id="focus-label">25:00</span>
       </button>
@@ -81,7 +82,7 @@
   </header>
 
   <button id="exit-interior" class="glass" type="button" hidden>
-    <span data-icon="exit"></span><span>返回街道</span>
+    <span data-icon="exit"></span><span id="exit-label">返回地图</span>
   </button>
 
   <div id="tavern-bar" hidden>
@@ -90,6 +91,9 @@
     </button>
     <button id="draw-tarot" class="glass" type="button" title="今日二十二席塔罗抽牌">
       <span data-icon="sparkle"></span><span>今日塔罗</span>
+    </button>
+    <button id="open-card-tavern" class="glass" type="button" title="导出今日专注与塔罗纪念卡">
+      <span data-icon="star"></span><span>纪念卡</span>
     </button>
   </div>
 
@@ -217,6 +221,7 @@
       <div class="focus-controls">
         <button type="button" class="action-btn primary" id="focus-toggle">开始专注</button>
         <button type="button" class="glass focus-reset" id="focus-reset">重置</button>
+        <button type="button" class="glass focus-reset" id="open-card-focus">纪念卡</button>
       </div>
       <div class="aura-section">
         <div class="muted" style="margin-bottom:8px">状态光环（脚下 3D 发光光环，实时同步给在线好友）</div>
@@ -275,6 +280,27 @@
         <input id="dm-input" maxlength="280" autocomplete="off" placeholder="输入私聊内容（最多 280 字）…">
         <button type="submit" class="action-btn primary">发送</button>
       </form>
+    </div>
+  </dialog>
+
+  <dialog id="mixer" aria-labelledby="mixer-title">
+    <div class="panel">
+      <h2 id="mixer-title">环境白噪音混音</h2>
+      <div class="life-toggle">
+        <span>跟随场景自动混音<br><small class="muted">切换酒馆、教室、餐厅、天文台时平滑过渡氛围</small></span>
+        <input type="checkbox" id="auto-mix-toggle" aria-label="跟随场景自动混音">
+      </div>
+      <div id="mixer-list"></div>
+    </div>
+  </dialog>
+
+  <dialog id="card-dialog" aria-labelledby="card-title">
+    <div class="panel">
+      <h2 id="card-title">今日专注 · 塔罗纪念卡</h2>
+      <canvas id="card-canvas" width="960" height="600" aria-label="今日纪念卡预览"></canvas>
+      <div class="card-actions">
+        <button type="button" class="action-btn primary" id="download-card">保存纪念卡 PNG</button>
+      </div>
     </div>
   </dialog>
 

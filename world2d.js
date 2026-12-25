@@ -221,9 +221,9 @@ class XinghaiScene {
       this.hooks.onInteract?.({type:'yacht', idx:0});
       this.avatar.spawnBurst(0x8edfff);
     } else if (u > .34 && u < .61 && v > .08 && v < .41) {
-      this.hooks.onInteract?.({type:'landmark', place:'food', interior:'food'});
+      this.hooks.onInteract?.({type:'exhibit', title:'街头面包屋', text:'刚出炉的海盐法棍香飘满街，所有室内场景请从世界地图点击进入按钮访问。'});
     } else if (u > .64 && u < .95 && v > .05 && v < .43) {
-      this.hooks.onInteract?.({type:'landmark', place:'gallery', interior:'gallery'});
+      this.hooks.onInteract?.({type:'exhibit', title:'海港钟楼', text:'青铜指针迎着海风走动，整点钟声会传遍维港两岸。'});
     } else if (v > .43 && v < .88 && u > .16 && u < .84) {
       const dx = Math.max(-30, Math.min(30, (lx-l.x) / l.scale));
       const dz = Math.max(-18, Math.min(20, (ly-l.y) / l.scale));
@@ -720,21 +720,39 @@ class XinghaiScene {
     }
   }
 
+  enterStreet() {
+    if (this.inIntFlag) this.exitInterior();
+    this.onStreet = true;
+    this.streetZoom = 1;
+    this.pan = 0;
+    this.follow = true;
+    this.overview = false;
+    document.body.classList.add('street');
+    this.bursts.length = 0;
+  }
+
+  exitStreet() {
+    if (!this.onStreet) return false;
+    this.onStreet = false;
+    this.streetZoom = 1;
+    this.pan = 0;
+    document.body.classList.remove('street');
+    this.bursts.length = 0;
+    return true;
+  }
+
   render(walker, dt, peers = null) {
     this.time += this.reducedMotion ? dt * 0.15 : dt;
     this.effectStep = dt;
     this.advancePeers(peers, dt);
     this.trainBoost = Math.max(0, this.trainBoost - dt * 1.1);
     this.fountainPulse = Math.max(0, this.fountainPulse - dt * 1.2);
-    if (this.follow && !this.inIntFlag) this.desiredTarget.set(walker.position[0], 0, walker.position[1]);
-    const street = !this.inIntFlag && this.follow &&
-      walker.at === 'forum' && !walker.route.length;
-    if (street !== this.onStreet) {
-      this.onStreet = street;
-      if (street) this.pan = 0;
-      document.body.classList.toggle('street', street);
-      this.bursts.length = 0;
+    if (this.follow && !this.inIntFlag && !this.onStreet) this.desiredTarget.set(walker.position[0], 0, walker.position[1]);
+    // Forum street view is now strictly opt-in via the Enter button (auto-exits if player leaves forum!)
+    if (this.onStreet && (this.inIntFlag || walker.at !== 'forum' || walker.route.length > 0)) {
+      this.exitStreet();
     }
+    const street = !this.inIntFlag && this.onStreet;
     this.updateCamera(false);
     if (street) this.overview = false;
 

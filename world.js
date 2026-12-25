@@ -18,6 +18,7 @@ for (const [id, district] of Object.entries(districts)) {
       icon: landmark.icon ?? name,
       anchor: landmark.anchor,
       interior: landmark.interior ?? null,
+      streetScene: Boolean(landmark.streetScene),
       pin: landmark.pin,
       elevation: nodeElevation[name] ?? district.elevation ?? 0,
       stroll: landmark.stroll

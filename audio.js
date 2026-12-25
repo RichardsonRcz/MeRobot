@@ -1,6 +1,26 @@
 'use strict';
 
 // Procedural Web Audio API soundscape & UI/interaction SFX (zero external audio files, 100% offline).
+const AMBIENT_LAYERS = {
+  ocean:  { label: '海浪',   desc: '维港潮汐轻拍海岸' },
+  fire:   { label: '壁炉',   desc: '暖意木柴噼啪微响' },
+  breeze: { label: '樱风',   desc: '春风拂过树梢与花瓣' },
+  rain:   { label: '细雨',   desc: '轻柔窗外雨滴白噪' },
+  cafe:   { label: '咖啡馆', desc: '温和低沉的室内暖氛围' }
+};
+
+const SCENE_AMBIENT_PRESETS = {
+  default:     { ocean: 0.65, fire: 0.0,  breeze: 0.42, rain: 0.0,  cafe: 0.0  },
+  forum:       { ocean: 0.50, fire: 0.0,  breeze: 0.55, rain: 0.0,  cafe: 0.22 },
+  nexus:       { ocean: 0.18, fire: 0.72, breeze: 0.0,  rain: 0.0,  cafe: 0.16 },
+  observatory: { ocean: 0.12, fire: 0.15, breeze: 0.65, rain: 0.0,  cafe: 0.0  },
+  crystal:     { ocean: 0.10, fire: 0.0,  breeze: 0.55, rain: 0.0,  cafe: 0.0  },
+  school:      { ocean: 0.0,  fire: 0.0,  breeze: 0.72, rain: 0.0,  cafe: 0.0  },
+  food:        { ocean: 0.18, fire: 0.10, breeze: 0.0,  rain: 0.25, cafe: 0.72 },
+  mall:        { ocean: 0.0,  fire: 0.0,  breeze: 0.18, rain: 0.0,  cafe: 0.48 },
+  gallery:     { ocean: 0.12, fire: 0.0,  breeze: 0.30, rain: 0.0,  cafe: 0.10 }
+};
+
 class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -8,11 +28,78 @@ class AudioEngine {
     this.oceanGain = null;
     this.oceanFilter = null;
     this.indoorGain = null;
+    this.layerGains = {};
     this.noiseBuffer = null;
+    this.whiteBuffer = null;
+    this.crackleTimer = null;
     this.unlocked = false;
     this.inside = false;
+    this.sceneKey = 'default';
+    this.autoMix = this.readBool('merobot.mix.auto', true);
+    this.mix = this.readMix();
     this.muted = this.readMuted();
     this.lastTrainWhoosh = 0;
+  }
+
+  readBool(key, fallback) {
+    try { const v = localStorage.getItem(key); return v === null ? fallback : v === '1'; }
+    catch { return fallback; }
+  }
+
+  readMix() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('merobot.mix') || 'null');
+      if (saved && typeof saved === 'object') {
+        const out = {};
+        for (const k of Object.keys(AMBIENT_LAYERS)) {
+          const n = Number(saved[k]);
+          out[k] = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : (SCENE_AMBIENT_PRESETS.default[k] || 0);
+        }
+        return out;
+      }
+    } catch {}
+    return { ...SCENE_AMBIENT_PRESETS.default };
+  }
+
+  saveMix() {
+    try {
+      localStorage.setItem('merobot.mix', JSON.stringify(this.mix));
+      localStorage.setItem('merobot.mix.auto', this.autoMix ? '1' : '0');
+    } catch {}
+  }
+
+  setAutoMix(on) {
+    this.autoMix = Boolean(on);
+    this.saveMix();
+    if (this.autoMix) this.setScene(this.sceneKey);
+  }
+
+  setLayerVolume(key, val) {
+    if (!Object.hasOwn(AMBIENT_LAYERS, key)) return;
+    this.mix[key] = Math.max(0, Math.min(1, Number(val) || 0));
+    this.autoMix = false;
+    this.saveMix();
+    this.applyMix();
+  }
+
+  setScene(key) {
+    this.sceneKey = Object.hasOwn(SCENE_AMBIENT_PRESETS, key) ? key : 'default';
+    if (this.autoMix) {
+      this.mix = { ...SCENE_AMBIENT_PRESETS[this.sceneKey] };
+      this.saveMix();
+    }
+    this.applyMix();
+  }
+
+  applyMix() {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const scales = { ocean: 0.22, fire: 0.16, breeze: 0.15, rain: 0.11, cafe: 0.14 };
+    for (const [k, g] of Object.entries(this.layerGains)) {
+      g.gain.setTargetAtTime((this.mix[k] || 0) * scales[k], now, 0.5);
+    }
+    if (this.oceanFilter) this.oceanFilter.frequency.setTargetAtTime(this.inside ? 200 : 340, now, 0.55);
+    if (this.indoorGain) this.indoorGain.gain.setTargetAtTime(this.inside ? 0.038 : 0.0, now, 0.55);
   }
 
   readMuted() {
@@ -63,73 +150,113 @@ class AudioEngine {
     const buf = this.ctx.createBuffer(1, len, rate);
     const data = buf.getChannelData(0);
     let last = 0;
-    // Soft pink/brownish noise for natural sea waves & air shimmer
     for (let i = 0; i < len; i++) {
       const white = Math.random() * 2 - 1;
       last = (last + 0.025 * white) / 1.025;
       data[i] = last * 3.1;
     }
     this.noiseBuffer = buf;
+
+    const wBuf = this.ctx.createBuffer(1, len, rate);
+    const wd = wBuf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.950 * b2 + white * 0.048;
+      wd[i] = (b0 + b1 + b2 + white * 0.06) * 1.4;
+    }
+    this.whiteBuffer = wBuf;
   }
 
   startAmbient() {
     const now = this.ctx.currentTime;
-    // Exterior gentle ocean waves
+    // 1. Ocean waves (lowpass pink/brown + slow swell LFO)
     const oceanSrc = this.ctx.createBufferSource();
-    oceanSrc.buffer = this.noiseBuffer;
-    oceanSrc.loop = true;
-
+    oceanSrc.buffer = this.noiseBuffer; oceanSrc.loop = true;
     this.oceanFilter = this.ctx.createBiquadFilter();
-    this.oceanFilter.type = 'lowpass';
-    this.oceanFilter.frequency.value = 340;
-    this.oceanFilter.Q.value = 0.7;
+    this.oceanFilter.type = 'lowpass'; this.oceanFilter.frequency.value = 340; this.oceanFilter.Q.value = 0.7;
+    this.oceanGain = this.ctx.createGain(); this.oceanGain.gain.value = 0;
+    const lfo = this.ctx.createOscillator(); lfo.frequency.value = 0.11;
+    const lfoAmt = this.ctx.createGain(); lfoAmt.gain.value = 180;
+    lfo.connect(lfoAmt).connect(this.oceanFilter.frequency); lfo.start(now);
+    oceanSrc.connect(this.oceanFilter).connect(this.oceanGain).connect(this.master); oceanSrc.start(now);
+    this.layerGains.ocean = this.oceanGain;
 
-    this.oceanGain = this.ctx.createGain();
-    this.oceanGain.gain.value = this.inside ? 0.03 : 0.14;
+    // 2. Hearth / fireplace rumble + gentle random ember crackles
+    const fireSrc = this.ctx.createBufferSource();
+    fireSrc.buffer = this.noiseBuffer; fireSrc.loop = true;
+    const fireFilt = this.ctx.createBiquadFilter();
+    fireFilt.type = 'lowpass'; fireFilt.frequency.value = 190;
+    const fireGain = this.ctx.createGain(); fireGain.gain.value = 0;
+    fireSrc.connect(fireFilt).connect(fireGain).connect(this.master); fireSrc.start(now);
+    this.layerGains.fire = fireGain;
+    clearInterval(this.crackleTimer);
+    this.crackleTimer = setInterval(() => {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running' || (this.mix.fire || 0) < 0.08) return;
+      if (Math.random() > 0.48) return;
+      const t = this.ctx.currentTime;
+      const pop = this.ctx.createBufferSource(); pop.buffer = this.whiteBuffer;
+      const pf = this.ctx.createBiquadFilter(); pf.type = 'bandpass'; pf.frequency.value = 2200 + Math.random() * 2400; pf.Q.value = 2.2;
+      const pg = this.ctx.createGain();
+      const v = (this.mix.fire || 0) * (0.04 + Math.random() * 0.06);
+      pg.gain.setValueAtTime(0.0001, t);
+      pg.gain.linearRampToValueAtTime(v, t + 0.004);
+      pg.gain.exponentialRampToValueAtTime(0.0001, t + 0.04 + Math.random() * 0.03);
+      pop.connect(pf).connect(pg).connect(this.master);
+      pop.start(t, Math.random() * 2, 0.09);
+    }, 320);
 
-    // Slow dual wave swell LFOs
-    const lfo = this.ctx.createOscillator();
-    lfo.frequency.value = 0.11;
-    const lfoAmt = this.ctx.createGain();
-    lfoAmt.gain.value = 180;
-    lfo.connect(lfoAmt).connect(this.oceanFilter.frequency);
-    lfo.start(now);
+    // 3. Spring / sakura breeze (softly sweeping bandpass)
+    const breezeSrc = this.ctx.createBufferSource();
+    breezeSrc.buffer = this.whiteBuffer; breezeSrc.loop = true;
+    const breezeFilt = this.ctx.createBiquadFilter();
+    breezeFilt.type = 'bandpass'; breezeFilt.frequency.value = 620; breezeFilt.Q.value = 1.1;
+    const bLfo = this.ctx.createOscillator(); bLfo.frequency.value = 0.07;
+    const bAmt = this.ctx.createGain(); bAmt.gain.value = 280;
+    bLfo.connect(bAmt).connect(breezeFilt.frequency); bLfo.start(now);
+    const breezeGain = this.ctx.createGain(); breezeGain.gain.value = 0;
+    breezeSrc.connect(breezeFilt).connect(breezeGain).connect(this.master); breezeSrc.start(now);
+    this.layerGains.breeze = breezeGain;
 
-    const ampLfo = this.ctx.createOscillator();
-    ampLfo.frequency.value = 0.085;
-    const ampAmt = this.ctx.createGain();
-    ampAmt.gain.value = 0.045;
-    ampLfo.connect(ampAmt).connect(this.oceanGain.gain);
-    ampLfo.start(now);
+    // 4. Soft window rain (filtered pinkish-white noise)
+    const rainSrc = this.ctx.createBufferSource();
+    rainSrc.buffer = this.whiteBuffer; rainSrc.loop = true;
+    const rainFilt = this.ctx.createBiquadFilter();
+    rainFilt.type = 'bandpass'; rainFilt.frequency.value = 1700; rainFilt.Q.value = 0.55;
+    const rainGain = this.ctx.createGain(); rainGain.gain.value = 0;
+    rainSrc.connect(rainFilt).connect(rainGain).connect(this.master); rainSrc.start(now);
+    this.layerGains.rain = rainGain;
 
-    oceanSrc.connect(this.oceanFilter).connect(this.oceanGain).connect(this.master);
-    oceanSrc.start(now);
+    // 5. Warm cafe room murmur (low warm filtered bed)
+    const cafeSrc = this.ctx.createBufferSource();
+    cafeSrc.buffer = this.noiseBuffer; cafeSrc.loop = true;
+    const cafeFilt = this.ctx.createBiquadFilter();
+    cafeFilt.type = 'bandpass'; cafeFilt.frequency.value = 460; cafeFilt.Q.value = 0.85;
+    const cafeGain = this.ctx.createGain(); cafeGain.gain.value = 0;
+    cafeSrc.connect(cafeFilt).connect(cafeGain).connect(this.master); cafeSrc.start(now);
+    this.layerGains.cafe = cafeGain;
 
     // Interior serene crystal air resonance drone
     this.indoorGain = this.ctx.createGain();
-    this.indoorGain.gain.value = this.inside ? 0.055 : 0.0;
+    this.indoorGain.gain.value = this.inside ? 0.038 : 0.0;
     [196, 293.66, 392].forEach((freq, i) => {
       const osc = this.ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      const g = this.ctx.createGain();
-      g.gain.value = i === 0 ? 0.35 : 0.22;
-      osc.connect(g).connect(this.indoorGain);
-      osc.start(now);
+      osc.type = 'sine'; osc.frequency.value = freq;
+      const g = this.ctx.createGain(); g.gain.value = i === 0 ? 0.35 : 0.22;
+      osc.connect(g).connect(this.indoorGain); osc.start(now);
     });
     const indFilter = this.ctx.createBiquadFilter();
-    indFilter.type = 'lowpass';
-    indFilter.frequency.value = 620;
+    indFilter.type = 'lowpass'; indFilter.frequency.value = 620;
     this.indoorGain.connect(indFilter).connect(this.master);
+    this.applyMix();
   }
 
-  setIndoor(inside) {
+  setIndoor(inside, sceneKey = null) {
     this.inside = Boolean(inside);
-    if (!this.ctx || !this.oceanGain) return;
-    const now = this.ctx.currentTime;
-    this.oceanGain.gain.setTargetAtTime(this.inside ? 0.025 : 0.14, now, 0.55);
-    this.oceanFilter.frequency.setTargetAtTime(this.inside ? 180 : 340, now, 0.55);
-    this.indoorGain.gain.setTargetAtTime(this.inside ? 0.05 : 0.0, now, 0.55);
+    if (sceneKey) this.setScene(sceneKey);
+    else this.applyMix();
   }
 
   canPlay() {

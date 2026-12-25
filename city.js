@@ -1,6 +1,6 @@
 'use strict';
 
-// V12.0 2D Illustrated Harbour Metropolis — exact coordinates measured from assets/world_map.jpg (1344 x 756).
+// V16.0 2D Illustrated Harbour Metropolis — exact coordinates measured from assets/harbour-3840 / harbour-1920 (1344 x 756 logical space).
 // Preserves ALL 22 Supabase place IDs & strictly 7 floating pin labels on the 7 enterable interior buildings!
 const worldBounds = { width: 1344, depth: 756, minX: 0, maxX: 1344, minZ: 0, maxZ: 756 };
 const px = (u, v) => [Math.round(u * 13.44), Math.round(v * 7.56)];
@@ -178,6 +178,7 @@ const districts = {
       forum: {
         name: '维港中心大道',
         icon: 'star',
+        streetScene: true,
         anchor: px(66.5, 51.2),
         stroll: [px(66.5, 51.2), px(67.8, 52.2), px(65.4, 51.6)]
       },

@@ -94,8 +94,9 @@ async function switchInterior(id, instant = false) {
       document.body.classList.add('indoor');
       document.body.classList.remove('street');
       $('#exit-interior').hidden = false;
+      $('#exit-label').textContent = '返回地图';
       $('#tavern-bar').hidden = id !== 'nexus';
-      audio.setIndoor(true);
+      audio.setIndoor(true, id);
       const meta = worldScene.interiors.meta;
       notify(`已进入「${meta.name}」 · ${meta.note}`, 4200);
       if (id === 'nexus') {
@@ -113,7 +114,7 @@ async function switchInterior(id, instant = false) {
       document.body.classList.remove('indoor');
       $('#exit-interior').hidden = true;
       $('#tavern-bar').hidden = true;
-      audio.setIndoor(false);
+      audio.setIndoor(false, 'default');
       if (prev && places[prev]) notify(`已返回「${places[prev].name}」入口街道`, 2600);
       online.saveCloudProfile(guest, null, life.snapshot(), true);
       const snap = buildLocalSnapshot();
@@ -133,6 +134,37 @@ async function switchInterior(id, instant = false) {
       switchingInterior = false;
     }, 80);
   }, 300);
+}
+
+function switchStreet(enter, instant = false) {
+  if (switchingInterior) return;
+  const run = () => {
+    if (enter) {
+      if (worldScene.inInterior) switchInterior(null, true);
+      worldScene.enterStreet();
+      $('#exit-interior').hidden = false;
+      $('#exit-label').textContent = '返回地图';
+      audio.setIndoor(false, 'forum');
+      notify('已进入「维港中心大道」 · 可点喷泉、长椅或石板路漫步', 3000);
+    } else {
+      worldScene.exitStreet();
+      $('#exit-interior').hidden = true;
+      audio.setIndoor(false, 'default');
+      notify('已返回星海维港世界地图', 2200);
+    }
+    renderStatus();
+  };
+  if (instant) return run();
+  switchingInterior = true;
+  audio.playTransition(enter);
+  transitionEl.classList.add('active');
+  setTimeout(() => {
+    run();
+    setTimeout(() => {
+      transitionEl.classList.remove('active');
+      switchingInterior = false;
+    }, 80);
+  }, 260);
 }
 
 // World raycast interactions (landmarks, benches, fountains, train, yachts, terminals, exhibits)
@@ -433,7 +465,7 @@ function renderStatus() {
     if (button.dataset.place === walker.destination) button.setAttribute('aria-current', 'location');
     else button.removeAttribute('aria-current');
   });
-  const canEnter = !moving && Boolean(cur.interior);
+  const canEnter = !moving && !worldScene.onStreet && Boolean(cur.interior || cur.streetScene);
   $('#enter-interior').hidden = !canEnter;
   if (canEnter) $('#enter-label').textContent = '进入' + cur.name;
 }
@@ -686,11 +718,12 @@ const focusTimer = new FocusTimer({
     audio.playBellChime();
     worldScene.triggerEmote('cheer');
     life.earn(mode.reward, `完成「${mode.label}」`);
+    if (mode.id !== 'break5') recordFocusSession(mode.minutes);
     if (mode.breakNext) {
       setStatusAura('coffee', false);
       travel('food', true);
       focusTimer.selectMode('break5');
-      notify(`「${mode.label}」完成！+${mode.reward} 星币 · 已切换摸鱼光环，去海边餐厅歇歇吧`, 5200);
+      notify(`「${mode.label}」完成！+${mode.reward} 星币 · 已切换摸鱼光环，可打开「纪念卡」保存今日记录`, 5600);
     } else {
       setStatusAura('focus', false);
       focusTimer.selectMode('focus25');
@@ -961,20 +994,42 @@ $('#pubchat-form').onsubmit = e => {
   }
 };
 
-// Enter / Exit 3D interior buttons + Esc shortcut
+// Enter / Exit interior & opt-in forum street scene buttons + Esc shortcut
 $('#enter-interior').onclick = () => {
   const cur = places[walker.destination];
   if (cur?.interior) switchInterior(cur.interior);
+  else if (cur?.streetScene) switchStreet(true);
 };
-$('#exit-interior').onclick = () => switchInterior(null);
+$('#exit-interior').onclick = () => {
+  if (worldScene.inInterior) switchInterior(null);
+  else if (worldScene.onStreet) switchStreet(false);
+};
 $('#open-tavern').onclick = () => {
   audio.playGlassClick(1.06);
   $('#tavern').showModal();
   loadTavernNotes();
 };
-$('#draw-tarot').onclick = () => {
-  if (worldScene.interiors.activeId !== 'nexus') return;
-  const dayKey = new Date().toISOString().slice(0, 10);
+
+// Daily Tarot + Focus Stats + Commemorative Postcard PNG generator (100% client-side!)
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+function readFocusStats(day = todayKey()) {
+  try {
+    const raw = JSON.parse(localStorage.getItem('merobot.focusStats.' + day) || 'null');
+    if (raw && typeof raw === 'object') return { sessions: Number(raw.sessions) || 0, minutes: Number(raw.minutes) || 0 };
+  } catch {}
+  return { sessions: 0, minutes: 0 };
+}
+function recordFocusSession(mins) {
+  const day = todayKey();
+  const s = readFocusStats(day);
+  s.sessions += 1;
+  s.minutes += Number(mins) || 0;
+  try { localStorage.setItem('merobot.focusStats.' + day, JSON.stringify(s)); } catch {}
+}
+function ensureDailyTarot(grantReward = false) {
+  const dayKey = todayKey();
   const storageKey = 'merobot.tarot.' + guestId + '.' + dayKey;
   let idx;
   try {
@@ -986,16 +1041,184 @@ $('#draw-tarot').onclick = () => {
     for (const ch of dayKey + '|' + guestId) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     idx = Math.abs(h) % 22;
     try { localStorage.setItem(storageKey, String(idx)); } catch {}
-    const got = life.earn(5, '在「图灵酒馆」抽取今日塔罗', 'tarot:' + dayKey, 86400000);
-    if (got) { syncLifeHUD(); save({}); }
+    if (grantReward) {
+      const got = life.earn(5, '在「图灵酒馆」抽取今日塔罗', 'tarot:' + dayKey, 86400000);
+      if (got) { syncLifeHUD(); save({}); }
+    }
   }
-  const card = worldScene.interiors.focusSeat(idx);
+  return { idx, card: arcana[idx] };
+}
+function renderCommemorativeCard() {
+  const canvas = $('#card-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const { card } = ensureDailyTarot(false);
+  const stats = readFocusStats();
+  const day = todayKey();
+
+  // Deep twilight-to-navy parchment backdrop
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#13284b'); bg.addColorStop(0.55, '#1b355c'); bg.addColorStop(1, '#2a2244');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Inner parchment frame
+  ctx.fillStyle = '#fff9ec';
+  ctx.beginPath(); ctx.roundRect(30, 30, W - 60, H - 60, 22); ctx.fill();
+  ctx.strokeStyle = '#d4a14f'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.roundRect(42, 42, W - 84, H - 84, 16); ctx.stroke();
+  ctx.strokeStyle = '#2d537d'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.roundRect(52, 52, W - 104, H - 104, 12); ctx.stroke();
+
+  // Subtle corner stars
+  ctx.fillStyle = '#c8923a';
+  ctx.font = 'bold 20px Georgia,serif';
+  ctx.textAlign = 'center';
+  for (const [sx, sy] of [[78, 84], [W - 78, 84], [78, H - 72], [W - 78, H - 72]]) ctx.fillText('✦', sx, sy);
+
+  // Title header
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#1b3f6b';
+  ctx.font = 'bold italic 34px Georgia,serif';
+  ctx.fillText('MeRobot · 星海市纪念卡', 84, 118);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#7e623d';
+  ctx.font = '600 20px "Microsoft YaHei",sans-serif';
+  ctx.fillText(day, W - 84, 115);
+
+  ctx.strokeStyle = 'rgba(202,154,74,0.55)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(84, 140); ctx.lineTo(W - 84, 140); ctx.stroke();
+
+  // Left card panel: Robot portrait & daily focus stats
+  const cardBg = ctx.createLinearGradient(84, 170, 84, 495);
+  cardBg.addColorStop(0, '#eef6fd'); cardBg.addColorStop(1, '#f8efe0');
+  ctx.fillStyle = cardBg;
+  ctx.strokeStyle = '#c9a063'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(84, 170, 290, 330, 16); ctx.fill(); ctx.stroke();
+
+  // Cute Q-version robot drawn natively on card canvas
+  worldScene.drawRobot2D(ctx, 229, 326, guest.color, { scale: 2.8, aura: life.activeStatus, cosmetics: life.cosmetics });
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#1c3e66';
+  ctx.font = 'bold 24px "Microsoft YaHei",sans-serif';
+  ctx.fillText(guest.name, 229, 384);
+  ctx.fillStyle = '#6a5943';
+  ctx.font = '600 17px "Microsoft YaHei",sans-serif';
+  ctx.fillText(`今日专注 ${stats.sessions} 轮 · 共 ${stats.minutes} 分钟`, 229, 424);
+  ctx.fillStyle = '#8b6a38';
+  ctx.font = '15px "Microsoft YaHei",sans-serif';
+  ctx.fillText(`当前星币 ✦ ${life.coins}`, 229, 460);
+
+  // Right panel: Daily Major Arcana Tarot Card
+  const tBg = ctx.createLinearGradient(410, 170, W - 84, 500);
+  tBg.addColorStop(0, '#182b4f'); tBg.addColorStop(1, '#2a2042');
+  ctx.fillStyle = tBg;
+  ctx.beginPath(); ctx.roundRect(410, 170, 466, 330, 16); ctx.fill();
+  ctx.strokeStyle = '#e5b964'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.roundRect(420, 180, 446, 310, 12); ctx.stroke();
+
+  ctx.textAlign = 'center';
+  const sideColor = card[2] === '熵' ? '#70f5e6' : '#ffd884';
+  ctx.fillStyle = sideColor;
+  ctx.font = '600 16px system-ui,sans-serif';
+  ctx.fillText(`图灵酒馆 · 二十二席塔罗 · ${card[2]}`, 643, 226);
+
+  ctx.fillStyle = '#fff5dc';
+  ctx.font = 'bold 46px "Noto Serif SC","Songti SC","Microsoft YaHei",serif';
+  ctx.fillText(`${card[0]} · ${card[1]}`, 643, 300);
+
+  ctx.strokeStyle = 'rgba(235,195,112,0.5)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(476, 332); ctx.lineTo(810, 332); ctx.stroke();
+
+  // Balanced Chinese quote wrapping (avoids awkward 1-char orphan lines!)
+  ctx.fillStyle = '#e8eef7';
+  ctx.font = '21px "Microsoft YaHei",sans-serif';
+  const quote = card[3];
+  const chars = Array.from(quote);
+  const lineLen = chars.length > 16 ? Math.ceil(chars.length / Math.ceil(chars.length / 16)) : chars.length;
+  const lines = [];
+  for (let i = 0; i < chars.length; i += lineLen) lines.push(chars.slice(i, i + lineLen).join(''));
+  let qy = lines.length === 1 ? 404 : 384;
+  for (const ln of lines) {
+    ctx.fillText(ln, 643, qy);
+    qy += 34;
+  }
+
+  // Footer motto
+  ctx.fillStyle = '#735b3d';
+  ctx.font = '15px "Microsoft YaHei",sans-serif';
+  ctx.fillText('左「焓」右「熵」 · 碳基半岛与硅基群岛之间，灯一直亮着。', W / 2, H - 58);
+}
+
+function openCardDialog() {
+  audio.playGlassClick(1.08);
+  renderCommemorativeCard();
+  $('#card-dialog').showModal();
+}
+$('#open-card-tavern').onclick = openCardDialog;
+$('#open-card-focus').onclick = openCardDialog;
+$('#download-card').onclick = () => {
+  const canvas = $('#card-canvas');
+  const link = document.createElement('a');
+  link.download = `MeRobot-${todayKey()}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+  audio.playArrivalChime();
+  notify('纪念卡已保存为 PNG！', 2400);
+};
+
+// Scene-aware Ambient White-Noise Mixer dialog
+function renderMixerModal() {
+  $('#auto-mix-toggle').checked = audio.autoMix;
+  const list = $('#mixer-list');
+  list.replaceChildren();
+  for (const [key, meta] of Object.entries(AMBIENT_LAYERS)) {
+    const row = document.createElement('div');
+    row.className = 'mixer-row';
+    const label = document.createElement('span');
+    label.textContent = meta.label;
+    label.title = meta.desc;
+    const range = document.createElement('input');
+    range.type = 'range'; range.min = '0'; range.max = '100';
+    const curVal = Math.round((audio.mix[key] || 0) * 100);
+    range.value = String(curVal);
+    const out = document.createElement('output');
+    out.textContent = curVal + '%';
+    range.oninput = () => {
+      audio.unlock();
+      if (audio.muted) { audio.setMuted(false); syncAudioBtn(); }
+      audio.setLayerVolume(key, Number(range.value) / 100);
+      out.textContent = range.value + '%';
+      $('#auto-mix-toggle').checked = false;
+    };
+    row.append(label, range, out);
+    list.append(row);
+  }
+}
+$('#mixer-btn').onclick = () => {
+  audio.unlock();
+  audio.playGlassClick(1.06);
+  renderMixerModal();
+  $('#mixer').showModal();
+};
+$('#auto-mix-toggle').onchange = e => {
+  audio.setAutoMix(e.target.checked);
+  renderMixerModal();
+  notify(e.target.checked ? '已开启跟随场景自动混音' : '已切换为手动自定义混音', 2000);
+};
+
+$('#draw-tarot').onclick = () => {
+  if (worldScene.interiors.activeId !== 'nexus') return;
+  const { idx, card } = ensureDailyTarot(true);
+  worldScene.interiors.focusSeat(idx);
   audio.playArrivalChime();
   if (card) notify(`今日塔罗 · ${card[0]}「${card[1]}」（${card[2]}）— ${card[3]}`, 6000);
 };
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && worldScene.inInterior && !document.querySelector('dialog[open]')) {
-    switchInterior(null);
+  if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
+    if (worldScene.inInterior) switchInterior(null);
+    else if (worldScene.onStreet) switchStreet(false);
   }
 });
 
@@ -1385,8 +1608,11 @@ const emoteParam = params.get('emote');
 if (emoteParam) worldScene.triggerEmote(emoteParam, 10);
 const auraParam = params.get('aura');
 if (auraParam && Object.hasOwn(STATUS_AURAS, auraParam)) setStatusAura(auraParam, false);
+if (params.has('street')) switchStreet(true, true);
 if (params.has('openfocus')) $('#focus').showModal();
 if (params.has('opentavern')) { $('#tavern').showModal(); loadTavernNotes(); }
+if (params.has('opencard')) openCardDialog();
+if (params.has('openmixer')) { renderMixerModal(); $('#mixer').showModal(); }
 
 if (!params.has('offline')) online.connect(guest, buildLocalSnapshot);
 else updateOnlinePill('offline', '', 1);
