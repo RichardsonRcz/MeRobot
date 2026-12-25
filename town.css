@@ -203,3 +203,11 @@ body.street #viewport {background:#ecd6b5}
  .dock-wrap button .icon-svg {width:20px;height:20px}
  .dock-wrap .emotes button,.dock-wrap #go,.dock-wrap #say {height:39px}
 }
+
+.indoor #notice {width:max-content;pointer-events:none}
+@media(max-width:650px) and (min-height:511px) {
+  .indoor #scene-title {position:fixed;top:max(12px,env(safe-area-inset-top));right:18px}
+  .indoor #location-name {display:none}
+  .indoor #scene-tools {top:132px}
+  .indoor #exit-interior {top:140px}
+}

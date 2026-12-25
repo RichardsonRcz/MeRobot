@@ -52,6 +52,7 @@ const districts = {
         stroll: [px(14.2, 13.5), px(15.2, 14.2), px(13.2, 14.0)]
       },
       plaza: {
+        interior: 'plaza',
         name: '古韵御苑广场',
         icon: 'logo',
         anchor: px(27.0, 42.5),
@@ -64,6 +65,7 @@ const districts = {
         stroll: [px(24.8, 56.5), px(23.5, 57.5), px(26.2, 57.0)]
       },
       sanctum: {
+        interior: 'sanctum',
         name: '金塔佛苑',
         icon: 'crystal',
         anchor: px(28.5, 62.5),
@@ -183,12 +185,14 @@ const districts = {
         stroll: [px(66.5, 51.2), px(67.8, 52.2), px(65.4, 51.6)]
       },
       cbd: {
+        interior: 'cbd',
         name: '中央商务区',
         icon: 'cbd',
         anchor: px(72.2, 39.2),
         stroll: [px(72.2, 39.2), px(73.2, 40.2), px(71.2, 40.0)]
       },
       station: {
+        interior: 'station',
         name: '明珠高铁站',
         icon: 'station',
         anchor: px(69.5, 74.2),
@@ -257,6 +261,7 @@ const coast = districts.coast = {
 for (const [id, name, u, v, icon] of islands) {
   coast.nodes[id] = px(u, v);
   coast.landmarks[id] = {
+    interior: id === 'sunfield' ? id : null,
     name,
     icon,
     anchor: px(u, v),

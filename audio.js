@@ -18,6 +18,11 @@ const SCENE_AMBIENT_PRESETS = {
   school:      { ocean: 0.0,  fire: 0.0,  breeze: 0.72, rain: 0.0,  cafe: 0.0  },
   food:        { ocean: 0.18, fire: 0.10, breeze: 0.0,  rain: 0.25, cafe: 0.72 },
   mall:        { ocean: 0.0,  fire: 0.0,  breeze: 0.18, rain: 0.0,  cafe: 0.48 },
+  plaza:       { ocean: 0.0,  fire: 0.08, breeze: 0.34, rain: 0.0, cafe: 0.0  },
+  sanctum:     { ocean: 0.06, fire: 0.0,  breeze: 0.19, rain: 0.0, cafe: 0.0  },
+  station:     { ocean: 0.0,  fire: 0.0,  breeze: 0.25, rain: 0.0, cafe: 0.36 },
+  cbd:         { ocean: 0.0,  fire: 0.0,  breeze: 0.12, rain: 0.0, cafe: 0.22 },
+  sunfield:    { ocean: 0.32, fire: 0.0,  breeze: 0.70, rain: 0.0, cafe: 0.0  },
   gallery:     { ocean: 0.12, fire: 0.0,  breeze: 0.30, rain: 0.0,  cafe: 0.10 }
 };
 

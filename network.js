@@ -548,7 +548,11 @@ class OnlineWorld {
       this.pendingSave = null;
       if (!payload || !this.client || !this.uid) return;
       try {
-        await this.client.from('robots').upsert(payload, { onConflict: 'user_id' });
+        const { error } = await this.client.from('robots').upsert(payload, { onConflict: 'user_id' });
+        // Older deployments can still persist progress until interiors.sql runs.
+        if (payload.interior && error?.code === '23514' && error.message?.includes('robots_interior_valid')) {
+          await this.client.from('robots').upsert({ ...payload, interior: null }, { onConflict: 'user_id' });
+        }
         const key = `${payload.name}|${payload.color}|${payload.message}|${payload.place}|${payload.interior ?? ''}|${payload.active_status ?? ''}`;
         const now = Date.now();
         if (this.channel && this.status === 'online' && (key !== this.lastTrackKey && (immediate || now - this.lastTrackAt >= SUPABASE_CONFIG.presenceThrottleMs))) {
