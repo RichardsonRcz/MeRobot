@@ -27,7 +27,8 @@ create table if not exists public.robots (
   ),
   constraint robots_interior_valid check (
     interior is null or interior in ('school', 'mall', 'food', 'observatory', 'crystal', 'gallery', 'nexus',
-      'plaza', 'sanctum', 'station', 'cbd', 'sunfield')
+      'plaza', 'sanctum', 'station', 'cbd', 'sunfield',
+      'park', 'tower', 'everwood', 'forum', 'aetherGate', 'aerie', 'bellport', 'moonbay', 'starhill', 'roseport')
   )
 );
 

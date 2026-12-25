@@ -73,8 +73,9 @@ function lastGuest() {
 // Smooth transition entering/exiting 2D illustrated interior scenes
 let switchingInterior = false;
 let roomRequest = 0;
+let returnToStreet = false;
 async function switchInterior(id, instant = false) {
-  if (switchingInterior) return;
+  if (switchingInterior && !instant) return;
   const entering = Boolean(id);
   const request = ++roomRequest;
   let roomImg = null;
@@ -90,13 +91,14 @@ async function switchInterior(id, instant = false) {
   const run = () => {
     if (request !== roomRequest) return;
     if (entering) {
+      returnToStreet = id === 'forum' && worldScene.onStreet;
       worldScene.enterInterior(id, roomImg);
       document.body.classList.add('indoor');
       document.body.classList.remove('street');
       $('#exit-interior').hidden = false;
-      $('#exit-label').textContent = '返回地图';
+      $('#exit-label').textContent = returnToStreet ? '返回大道' : '返回地图';
       $('#tavern-bar').hidden = id !== 'nexus';
-      audio.setIndoor(true, id);
+      audio.setIndoor(true, id === 'forum' ? 'bakery' : id);
       const meta = worldScene.interiors.meta;
       notify(`已进入「${meta.name}」 · ${meta.note}`, 4200);
       if (id === 'nexus') {
@@ -115,6 +117,13 @@ async function switchInterior(id, instant = false) {
       $('#exit-interior').hidden = true;
       $('#tavern-bar').hidden = true;
       audio.setIndoor(false, 'default');
+      if (returnToStreet && !instant) {
+        worldScene.enterStreet();
+        $('#exit-interior').hidden = false;
+        $('#exit-label').textContent = '返回地图';
+        audio.setIndoor(false, 'forum');
+      }
+      returnToStreet = false;
       if (prev && places[prev]) notify(`已返回「${places[prev].name}」入口街道`, 2600);
       online.saveCloudProfile(guest, null, life.snapshot(), true);
       const snap = buildLocalSnapshot();
@@ -138,6 +147,7 @@ async function switchInterior(id, instant = false) {
 
 function switchStreet(enter, instant = false) {
   if (switchingInterior) return;
+  roomRequest++;
   const run = () => {
     if (enter) {
       if (worldScene.inInterior) switchInterior(null, true);
@@ -145,7 +155,7 @@ function switchStreet(enter, instant = false) {
       $('#exit-interior').hidden = false;
       $('#exit-label').textContent = '返回地图';
       audio.setIndoor(false, 'forum');
-      notify('已进入「维港中心大道」 · 可点喷泉、长椅或石板路漫步', 3000);
+      notify('已进入「维港中心大道」 · 点面包屋进店，或沿石板路漫步', 3000);
     } else {
       worldScene.exitStreet();
       $('#exit-interior').hidden = true;
@@ -465,15 +475,16 @@ function renderStatus() {
     if (button.dataset.place === walker.destination) button.setAttribute('aria-current', 'location');
     else button.removeAttribute('aria-current');
   });
-  const canEnter = !moving && !worldScene.onStreet && Boolean(cur.interior || cur.streetScene);
+  const canEnter = !moving && Boolean(cur.interior || cur.streetScene);
   $('#enter-interior').hidden = !canEnter;
-  if (canEnter) $('#enter-label').textContent = '进入' + cur.name;
+  if (canEnter) $('#enter-label').textContent = worldScene.onStreet ? '进入街头面包屋' : '进入' + cur.name;
 }
 
 function travel(place, fromAuto = false) {
   roomRequest++;
   $('#places').close();
   if (worldScene.inInterior) switchInterior(null, true);
+  if (worldScene.onStreet && place !== 'forum') switchStreet(false, true);
   if (!fromAuto && life.autoLife) {
     life.autoLife = false;
     syncLifeHUD();
@@ -997,8 +1008,8 @@ $('#pubchat-form').onsubmit = e => {
 // Enter / Exit interior & opt-in forum street scene buttons + Esc shortcut
 $('#enter-interior').onclick = () => {
   const cur = places[walker.destination];
-  if (cur?.interior) switchInterior(cur.interior);
-  else if (cur?.streetScene) switchStreet(true);
+  if (cur?.streetScene && !worldScene.onStreet) switchStreet(true);
+  else if (cur?.interior) switchInterior(cur.interior);
 };
 $('#exit-interior').onclick = () => {
   if (worldScene.inInterior) switchInterior(null);
@@ -1603,12 +1614,21 @@ const viewParam = params.get('view');
 if (viewParam === 'overview') { worldScene.showCity(); worldScene.updateCamera(true); }
 else if (viewParam && Object.hasOwn(districts, viewParam)) { browse(districts[viewParam]); worldScene.updateCamera(true); }
 const interiorParam = params.get('interior');
-if (interiorParam && INTERIOR_META[interiorParam]) switchInterior(interiorParam, true);
+if (interiorParam && Object.hasOwn(INTERIOR_META,interiorParam)) {
+  walker = new Walker(interiorParam);
+  worldScene.locate(walker.position, walker.elevation);
+  renderStatus();
+  switchInterior(interiorParam, true);
+}
 const emoteParam = params.get('emote');
 if (emoteParam) worldScene.triggerEmote(emoteParam, 10);
 const auraParam = params.get('aura');
 if (auraParam && Object.hasOwn(STATUS_AURAS, auraParam)) setStatusAura(auraParam, false);
-if (params.has('street')) switchStreet(true, true);
+if (params.has('street') && !interiorParam) {
+  walker = new Walker('forum');
+  worldScene.locate(walker.position, walker.elevation);
+  switchStreet(true, true);
+}
 if (params.has('openfocus')) $('#focus').showModal();
 if (params.has('opentavern')) { $('#tavern').showModal(); loadTavernNotes(); }
 if (params.has('opencard')) openCardDialog();

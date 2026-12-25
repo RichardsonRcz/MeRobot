@@ -5,7 +5,8 @@
 | 维港中心大道 | 内置 imagegen 以确认过的概念图为参考，输出 1672 × 941 的无人街景 | 点击「进入维港中心大道」时请求 forum-3840.avif |
 | 世界图 | 1344 × 756 手绘港城底图 | 首页默认加载 harbour-3840.avif |
 | 缩略图 | 同一世界图 | 首屏仅用 harbour-480.webp 绘制小地图 |
-| 新增 5 处室内 | 宫殿、莲池佛殿、高铁站、云端会客厅、风车工坊 | 仅进入时加载对应的 3840 × 2160 WebP，无 8K 请求 |
+| 10 处室内 | 听荷茶室、暮樱琴室、椰风果吧、街头面包屋、林间驿站、云端灯室、玻璃风铃坊、月光贝窟、海底研究室、花岛温室 | 进入时仅加载对应的 3840 × 2160 WebP |
+| 5 处室内 | 宫殿、莲池佛殿、高铁站、云端会客厅、风车工坊 | 仅进入时加载对应的 3840 × 2160 WebP，无 8K 请求 |
 | 7 处室内场景（`assets/rooms/`） | 与维港中心大道同风格的手绘 2D 室内插画（`nexus`、`observatory`、`school`、`gallery`、`food`、`mall`、`crystal`） | 进入室内时按需加载 `*-7680.webp`（7680 × 4320），省流或解码失败回退 `*-3840.webp`（3840 × 2160） |
 
 两张原画经过离线 RDN 三倍超分辨率处理（@upscalerjs/esrgan-slim 的 x3 权重），再以 3840 × 2160 输出 AVIF 和 WebP。细节包含算法重建的内容。两个 1920 × 1080 WebP 仅供节流和兼容回退。浏览器无需加载超分辨率模型。切换图片尺寸不会改变 city.js 的逻辑坐标。
@@ -37,4 +38,20 @@ Create ONE independent, new, full-bleed interior background plate for a playable
 - sunfield — Inside the working wooden mill workshop of a sunny wheat island, giant interlocking oak gears and flour millstone left, huge open barn doors onto golden wheat and a white windmill with red cap beside a sparkling blue sea center, tied wheat sheaves, sacks and hand tools on workbench right, honey wood plank floor.
 
  Leave a large clean walkable FLOOR at bottom center spanning from y=60% to bottom of image, place furniture along the perimeter. Framed yet uncluttered. No people, no characters, no animals, no robots, no UI, no words, no text, no lettering, no watermark, no chart labels, no border. Not 3D rendered, no pixel art. Fill the frame.
+</details>
+
+<details>
+<summary>补齐全地图的十处室内地点描述（沿用上述 4K 通用段和结尾）</summary>
+
+- park — Chinese lakeside tea pavilion interior in summer, pale bamboo and celadon, moon gate framing lotus pond and arched bridge in center, low tea table left, hanging landscape scroll right, pale jade floor.
+- tower — Japanese cherry blossom ocean viewing pavilion, vermilion beams, pink lanterns, wide panoramic bay sunset and flowering sakura branches, koto instrument left and folding paper fan screen right, tatami floor.
+- everwood — Tropical coconut grove open-sided thatched juice bar hut, palm trees and turquoise surf, baskets of coconuts left, bamboo counter with fruit juices center, surfboards right, wooden floor.
+- forum — Cozy European harbor bakery interior, blue arched window with clock tower outside center, round brick oven left, pastry display right, honey checker floor, golden bread.
+- aetherGate — Alpine trail ranger log cabin, central large handpainted mountain trail map without text, boots and hiking packs left, stone fireplace right, window to deep forest, rustic planks.
+- aerie — Inside a soaring mountaintop white lighthouse lantern room with huge central golden Fresnel lens, wraparound glass windows overlooking ocean cliffs and clouds, ship wheel left, signal flags right, nautical blue floor.
+- bellport — Coastal wind chime maker workshop full of luminous hanging blown glass Japanese wind bells with colorful paper tails across upper third, harbor and sailboats through center window, glass crafts bench left, shelves right, mint floor.
+- moonbay — Magical midnight seashell grotto sanctuary, glowing giant open pearl shell left, natural rock arch framing full moon and moonlit ocean center, luminous jellyfish aquarium right, smooth midnight blue stone floor.
+- starhill — Underground crystal reef cavern observatory, radiant violet amethyst clusters left, huge circular underwater glass porthole looking into blue coral reef at center, brass mineral laboratory with cut gemstones right, dark indigo tiled floor.
+- roseport — Romantic rose and cherry blossom island Victorian glass conservatory, delicate white wrought iron arches, red climbing roses left, pink cherry tree center under glass dome, flower arranging bench right, ivory tiled floor.
+
 </details>

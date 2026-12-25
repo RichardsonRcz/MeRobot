@@ -59,6 +59,7 @@ const districts = {
         stroll: [px(26.5, 41.5), px(28.0, 42.8), px(25.0, 42.0)]
       },
       park: {
+        interior: 'park',
         name: '清溪莲池',
         icon: 'park',
         anchor: px(24.8, 56.5),
@@ -72,12 +73,14 @@ const districts = {
         stroll: [px(28.5, 62.5), px(30.0, 62.0), px(27.5, 64.0)]
       },
       tower: {
+        interior: 'tower',
         name: '樱花观海亭',
         icon: 'tower',
         anchor: px(28.8, 81.5),
         stroll: [px(28.8, 81.5), px(27.5, 83.0), px(30.2, 82.8)]
       },
       everwood: {
+        interior: 'everwood',
         name: '常青椰林',
         icon: 'park',
         anchor: px(7.2, 78.5),
@@ -178,6 +181,7 @@ const districts = {
         stroll: [px(80.6, 65.8), px(79.4, 66.8), px(81.8, 66.8)]
       },
       forum: {
+        interior: 'forum',
         name: '维港中心大道',
         icon: 'star',
         streetScene: true,
@@ -199,18 +203,21 @@ const districts = {
         stroll: [px(69.5, 74.2), px(68.2, 73.6), px(70.8, 75.0)]
       },
       aetherGate: {
+        interior: 'aetherGate',
         name: '山腰步道',
         icon: 'sparkle',
         anchor: px(80.8, 73.5),
         stroll: [px(80.8, 73.5), px(81.6, 72.5)]
       },
       aerie: {
+        interior: 'aerie',
         name: '凌霄观海台',
         icon: 'cloud',
         anchor: px(81.6, 68.4),
         stroll: [px(81.6, 68.4), px(82.4, 69.2)]
       },
       bellport: {
+        interior: 'bellport',
         name: '风铃东岸',
         icon: 'tower',
         anchor: px(88.5, 48.0),
@@ -261,7 +268,7 @@ const coast = districts.coast = {
 for (const [id, name, u, v, icon] of islands) {
   coast.nodes[id] = px(u, v);
   coast.landmarks[id] = {
-    interior: id === 'sunfield' ? id : null,
+    interior: id,
     name,
     icon,
     anchor: px(u, v),

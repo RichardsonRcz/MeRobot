@@ -221,7 +221,7 @@ class XinghaiScene {
       this.hooks.onInteract?.({type:'yacht', idx:0});
       this.avatar.spawnBurst(0x8edfff);
     } else if (u > .34 && u < .61 && v > .08 && v < .41) {
-      this.hooks.onInteract?.({type:'exhibit', title:'街头面包屋', text:'刚出炉的海盐法棍香飘满街，所有室内场景请从世界地图点击进入按钮访问。'});
+      this.hooks.onInteract?.({type:'landmark', place:'forum', interior:'forum'});
     } else if (u > .64 && u < .95 && v > .05 && v < .43) {
       this.hooks.onInteract?.({type:'exhibit', title:'海港钟楼', text:'青铜指针迎着海风走动，整点钟声会传遍维港两岸。'});
     } else if (v > .43 && v < .88 && u > .16 && u < .84) {
