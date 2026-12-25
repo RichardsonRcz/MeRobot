@@ -55,3 +55,17 @@ Create ONE independent, new, full-bleed interior background plate for a playable
 - roseport — Romantic rose and cherry blossom island Victorian glass conservatory, delicate white wrought iron arches, red climbing roses left, pink cherry tree center under glass dome, flower arranging bench right, ivory tiled floor.
 
 </details>
+
+### 海景阁楼
+
+内置 imagegen 使用相同的维港画风参考和 4K 通用提示词。1672 × 941 原图经离线超分辨率处理，输出 `rooms/home-3840.webp`，仅打开住宅时加载。
+
+> Cozy private attic home for a little robot overlooking the harbor, golden oak vaulted ceiling, large central round window overlooking blue sea and clocktower, deep teal comfy bed with patchwork quilt on left, beautiful bookcase and writing desk right, gorgeous potted plants on the edges, amber reading lamp. Empty honey oak floor across lower center for a movable rug and furniture.
+
+## 酒馆双景
+
+内置 imagegen 参考维港街景，1672 × 941 原画经离线超分辨率输出 3840 × 2160 WebP。inn 为日常酒馆，tide 为议会背景。旧 nexus 图保留以便回溯。
+
+> Create ONE independent, new, full-bleed interior background plate for a playable 2D hand-drawn JRPG in the same town as the reference. Reference is for the painting style ONLY. Use the same gorgeous Japanese gouache, precise ink line art and clear shapes as the reference. New scene entirely indoors, not the reference architecture. Wide landscape 16:9, maximum possible resolution, 3840x2160 if supported, high clarity, crisp fine detail with no blur. Slightly elevated three-quarter overhead 2D game view looking down at the floor at 38 degrees, back wall horizontal across top. No perspective vanishing point. Specific room: warm ordinary medieval seaside pub, arched windows over harbor at sunset center, oak bar barrels left, brass pendulum wall clock, old ledger, glowing fireplace right, sleeping black cat by hearth, long horizontal communal wooden table with chairs at mid height, golden lanterns, cozy oak floor. No symbols or magic. Leave a large clean walkable FLOOR at bottom center spanning from y=60% to bottom of image, place furniture along the perimeter. Framed yet uncluttered. No people, no characters, one black cat, no robots, no UI, no words, no text, no lettering, no watermark, no chart labels, no border. Not 3D rendered, no pixel art. Fill the frame.
+
+> Create ONE independent, new, full-bleed interior background plate for a playable 2D hand-drawn JRPG in the same town as the reference. Reference is for the painting style ONLY. Use the same gorgeous Japanese gouache, precise ink line art and clear shapes as the reference. New scene entirely indoors, not the reference architecture. Wide landscape 16:9, maximum possible resolution, 3840x2160 if supported, high clarity, crisp fine detail with no blur. Slightly elevated three-quarter overhead 2D game view looking down at the floor at 38 degrees, back wall horizontal across top. No perspective vanishing point. Specific room: a majestic mysterious submerged bronze council hall. perfectly symmetrical, midnight navy vaulted gothic arches, tall windows revealing underwater stars, enormous distant silhouette of whale, soft moon rays, tiny cyan flames. One LONG EMPTY narrow antique bronze conference table oriented VERTICALLY up the center, from 20% to 84% height, width 32%, blank dark inlaid writing surface, clear wide floor on both sides. NO CHAIRS, seats added by game. no lettering, no characters. full bleed 16:9.

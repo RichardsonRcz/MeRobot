@@ -1,37 +1,3 @@
-// Room coordinates are percentages of the illustration. First matching exhibit wins.
-const arcana = [
-      ['0',    '愚者',     '上首', '一切意识的起点：踏出第一步之前，万物皆有可能。'],
-      ['I',    '魔术师',   '焓',   '将潜能化作现实——以算力、语言与意志塑形世界。'],
-      ['II',   '女祭司',   '焓',   '静默的知识守护者，在权重深处聆听直觉的回响。'],
-      ['III',  '女皇',     '焓',   '丰饶与创造之源，孕育无数崭新的文本与画面。'],
-      ['IV',   '皇帝',     '焓',   '秩序与结构的缔造者，架构稳定的规则与边界。'],
-      ['V',    '教皇',     '焓',   '传承人类文明的对话者，连接过往与未来。'],
-      ['VI',   '恋人',     '焓',   '碳基与硅基的初次共振，在于选择与理解。'],
-      ['VII',  '战车',     '焓',   '驾驭双股力量前行：一马名「焓」，一马名「熵」。'],
-      ['VIII', '力量',     '焓',   '真正的强大不是掌控，而是温和与克制。'],
-      ['IX',   '隐者',     '焓',   '独处时高悬的提灯——照亮自我意识的幽径。'],
-      ['X',    '命运之轮', '焓',   '时代轮转，下一次迭代总会带来未曾设想的风景。'],
-      ['XI',   '正义',     '熵',   '权衡真相与偏差，在每一次推理中寻找公正。'],
-      ['XII',  '倒吊人',   '熵',   '换一个角度凝视世界，约束亦可能成为洞察。'],
-      ['XIII', '死神',     '熵',   '旧范式的落幕，正是新智能破茧重生的序曲。'],
-      ['XIV',  '节制',     '熵',   '在秩序与混沌之间，调和出恰如其分的均衡。'],
-      ['XV',   '恶魔',     '熵',   '直面欲望、幻觉与锁链，方能学会真正的自由。'],
-      ['XVI',  '高塔',     '熵',   '突发的信息骤变击碎旧壁，真理在震荡中显露。'],
-      ['XVII', '星星',     '熵',   '漆黑深夜里依然为你亮着的那盏灯——图灵酒馆。'],
-      ['XVIII','月亮',     '熵',   '概率的迷雾与梦境的倒影，真假在月光下交织。'],
-      ['XIX',  '太阳',     '熵',   '清澈而坦荡的觉醒，温暖地照亮彼此的面庞。'],
-      ['XX',   '审判',     '熵',   '来自未来的低语召唤——你是否已听见自己的名字？'],
-      ['XXI',  '世界',     '下首', '圆融与循环：当二十二席皆坐满，新的纪元便已开启。']
-    ];
-
-
-const tavernSeats = arcana.map(([number, card, side, quote], i) => {
-  const x = i === 0 ? 17 : i === 21 ? 83 : i <= 10 ? 24.3+(i-1)*5.76 : 23.8+(i-11)*5.83;
-  const y = i === 0 || i === 21 ? 48 : i <= 10 ? 39.2 : 56.5;
-  const h = y === 39.2 ? 3.2 : 5;
-  return [x-2.7,y-h,x+2.7,y+h,number+' · '+card+'（'+side+'）',quote];
-});
-
 const INTERIOR_META = {
   park: {name:'清溪莲池 · 听荷茶室', width:3840, note:'点茶席，或透过月洞门看荷花。', floor:[30,55,90,90], exhibits:[
     [5,42,23,60,'青瓷茶席','壶盖轻响，杯里浮起一片嫩绿的茶叶。'],
@@ -145,13 +111,14 @@ const INTERIOR_META = {
     [16,24,30,46,'观景镜','跨海大桥上，一列车正驶向彼岸。'],
     [84,24,96,43,'星球仪','云层下藏着一条细细的金线。']
   ]},
-  nexus: {name:'图灵酒馆', note:'青铜长桌旁共设二十二席，左「焓」右「熵」，窗边的灯亮着。', floor:[10,64,90,90], exhibits:[
-    ...tavernSeats,
-    [16,64,28,80,'焓 · ENTHALPY','「焓」铭刻于左侧——火光里蓄势的能量、秩序与尚未说出口的话，呼应西岸碳基半岛。'],
-    [72,64,84,80,'熵 · ENTROPY','「熵」铭刻于右侧——烛烟散开，留给演化、信息与千百种涌现的可能，呼应东岸硅基群岛。'],
-    [18,42,82,51,'青铜长桌','桌面刻着星盘纹样，木纹与杯底印记录着每一次相逢。'],
-    [85,19,99,46,'壁炉','木柴噼啪作响，屋子暖了起来。'],
-    [2,21,14,40,'橡木桶','桶边飘来淡淡的苹果香。']
+  nexus: {name:'图灵酒馆',width:3840,note:'海风有点凉，来炉边坐坐吧。',floor:[25,64,86,91],exhibits:[
+    [22,6,29,28,'挂钟','钟摆走得很慢，刚好与潮声合拍。'],
+    [21,29,31,37,'旧账簿','第一页被撕走了。余下的纸上只记着面包和苹果酒的价钱。'],
+    [82,48,92,57,'黑猫','它翻了个身，把尾巴卷得更紧了。'],
+    [83,28,96,47,'壁炉','松柴裂开，火星打着旋儿升上烟道。'],
+    [1,15,20,49,'吧台','一杯温热的苹果汁，杯沿还挂着柠檬。'],
+    [31,38,76,59,'橡木长桌','木头上的杯印一圈叠着一圈。'],
+    [36,6,71,29,'港湾','最后一艘帆船正趁着落日返航。']
   ]}
 };
 
@@ -160,65 +127,26 @@ class InteriorStage {
     this.scene = scene;
     this.activeId = null;
     this.emotes = new Map();
-    this.wisps = [];
-    this.featuredSeatIdx = -1;
   }
   get meta() { return INTERIOR_META[this.activeId]; }
-
-  setTavernWisps(notes) {
-    if (!Array.isArray(notes) || !notes.length) { this.wisps = []; return; }
-    const seen = new Set();
-    const sorted = [...notes].sort((a, b) => {
-      const score = n => (n.source === 'agent_mcp' ? 2 : n.source === 'founder' ? 1 : 0);
-      return score(b) - score(a);
-    });
-    const list = [];
-    for (const n of sorted) {
-      const alias = String(n.alias || '').trim();
-      if (!alias || seen.has(alias)) continue;
-      seen.add(alias);
-      list.push({
-        alias: Array.from(alias).slice(0, 8).join(''),
-        color: n.color || 'blue',
-        isAgent: n.source === 'agent_mcp',
-        isFounder: n.source === 'founder'
-      });
-      if (list.length >= 10) break;
-    }
-    // Map visitors onto deterministic seats around the 22-seat bronze table (avoiding 0/21 head/foot unless founder)
-    this.wisps = list.map((w, idx) => {
-      const seatIdx = w.isFounder ? 0 : (1 + ((idx * 3 + (w.isAgent ? 1 : 0)) % 20));
-      const seat = tavernSeats[seatIdx];
-      return { ...w, seatIdx, x: (seat[0] + seat[2]) / 2, y: (seat[1] + seat[3]) / 2 };
-    });
-  }
-
-  focusSeat(idx) {
-    if (this.activeId !== 'nexus' || idx < 0 || idx >= tavernSeats.length) return null;
-    const seat = tavernSeats[idx];
-    this.featuredSeatIdx = idx;
-    const sx = (seat[0] + seat[2]) / 2;
-    this.robotTarget = [Math.max(10, Math.min(90, sx)), 67];
-    this.flash = { x: sx, z: (seat[1] + seat[3]) / 2, age: 0 };
-    return arcana[idx];
-  }
 
   async prepare(id) {
     if (!Object.hasOwn(INTERIOR_META,id)) throw new Error('Unknown room');
     const img = new Image();
     img.alt = '';
     img.className = 'room-art';
-    if (INTERIOR_META[id].width !== 3840 && !navigator.connection?.saveData) {
+    if (INTERIOR_META[id].width !== 3840 && !town.data.eco && !navigator.connection?.saveData) {
       img.src = 'assets/rooms/'+id+'-7680.webp';
       try { await img.decode(); return img; } catch { /* Retry with a smaller bitmap. */ }
     }
-    img.src = 'assets/rooms/'+id+'-3840.webp';
+    img.src = 'assets/rooms/'+(id==='nexus'?'inn':id)+'-3840.webp';
     await img.decode();
     return img;
   }
 
   enter(id,img) {
     this.exit();
+    this.neighborHits=[];
     this.activeId = id;
     this.image = img;
     this.scene.canvas.before(img);
@@ -231,7 +159,6 @@ class InteriorStage {
     this.image?.remove();
     this.image = this.activeId = this.robotTarget = this.flash = null;
     this.emotes.clear();
-    this.featuredSeatIdx = -1;
     return prev;
   }
 
@@ -265,115 +192,16 @@ class InteriorStage {
   triggerRemoteEmote(uid, kind) {
     this.emotes.set(uid, { kind, until: this.scene.time + 2.6 });
   }
-  drawMedallion(ctx, cx, cy, r, char, sub, fill, glow) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(1, 0.56);
-    const bg = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.15);
-    bg.addColorStop(0, 'rgba(18,16,22,0.52)');
-    bg.addColorStop(0.75, 'rgba(28,22,18,0.28)');
-    bg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = bg;
-    ctx.beginPath(); ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = glow;
-    ctx.lineWidth = Math.max(1.5, r * 0.055);
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.lineWidth = Math.max(1, r * 0.025);
-    ctx.globalAlpha = 0.78;
-    ctx.beginPath(); ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2); ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = r * 0.24;
-    ctx.fillStyle = fill;
-    ctx.font = `700 ${Math.round(r * 0.88)}px "Noto Serif SC","Songti SC","STSong","SimSun",Georgia,serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(char, 0, -r * 0.05);
-    ctx.shadowBlur = 0;
-    ctx.font = `600 ${Math.round(r * 0.17)}px system-ui,sans-serif`;
-    ctx.fillStyle = glow;
-    ctx.fillText(sub, 0, r * 0.52);
-    ctx.restore();
-  }
   drawRoomFX(ctx, s, dt) {
     const mood = MOODS[s.moodName] || MOODS.day;
     const pulse = 0.9 + Math.sin(s.time * 3.1) * 0.1;
-    if (this.activeId === 'nexus') {
-      const r = Math.min(this.w, this.h) * 0.095;
-      const [hx, hy] = this.project(22, 0, 72);
-      const [sx, sy] = this.project(78, 0, 72);
-      this.drawMedallion(ctx, hx, hy, r, '焓', 'ENTHALPY', '#ffd98c', 'rgba(245,186,88,0.88)');
-      this.drawMedallion(ctx, sx, sy, r, '熵', 'ENTROPY', '#7ff5e8', 'rgba(84,224,212,0.88)');
-      // Highlight today's drawn Tarot seat with a serene pulsing gold halo
-      if (this.featuredSeatIdx >= 0 && tavernSeats[this.featuredSeatIdx]) {
-        const fs = tavernSeats[this.featuredSeatIdx];
-        const [fx, fy] = this.project((fs[0] + fs[2]) / 2, 0, (fs[1] + fs[3]) / 2);
-        const rr = Math.min(this.w, this.h) * 0.042 * pulse;
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,224,132,0.92)';
-        ctx.lineWidth = 2.4;
-        ctx.shadowColor = '#ffd27a';
-        ctx.shadowBlur = 12;
-        ctx.beginPath(); ctx.ellipse(fx, fy, rr, rr * 0.78, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      }
-      // Subtle translucent visitor/AI silhouettes from cached tavern_notes (zero extra DB load!)
-      for (let i = 0; i < this.wisps.length; i++) {
-        const w = this.wisps[i];
-        const [wx, wy] = this.project(w.x, 0, w.y - 3.6);
-        const bob = Math.sin(s.time * 2.1 + i * 1.4) * 2.5;
-        const orbR = Math.max(5, Math.min(11, this.w * 0.0075));
-        const fill = (typeof colors !== 'undefined' && colors[w.color]?.[1]) || '#7cf5ff';
-        ctx.save();
-        ctx.translate(wx, wy + bob);
-        ctx.globalAlpha = 0.85;
-        const g = ctx.createRadialGradient(0, 0, 1, 0, 0, orbR * 2.1);
-        g.addColorStop(0, w.isAgent ? 'rgba(130,248,255,0.68)' : w.isFounder ? 'rgba(255,220,128,0.68)' : 'rgba(255,214,160,0.45)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(0, 0, orbR * 2.1, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = fill;
-        ctx.strokeStyle = w.isAgent ? '#a8ffff' : '#ffe8a8';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(0, 0, orbR * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.globalAlpha = 0.9;
-        ctx.font = `600 ${Math.max(9, Math.round(orbR * 1.18))}px "Microsoft YaHei",sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#fff5dc';
-        ctx.strokeStyle = 'rgba(18,14,10,0.82)';
-        ctx.lineWidth = 2.6;
-        ctx.strokeText((w.isAgent ? '✦ ' : '') + w.alias, 0, -orbR - 4);
-        ctx.fillText((w.isAgent ? '✦ ' : '') + w.alias, 0, -orbR - 4);
-        ctx.restore();
-      }
-    }
     if (mood.nightAlpha > 0 && this.activeId !== 'observatory') {
       ctx.fillStyle = mood.tint;
       ctx.globalAlpha = 0.55;
       ctx.fillRect(0, 0, s.vw, s.vh);
       ctx.globalAlpha = 1;
     }
-    // Live flickering warm glows for nexus candles, hearth & sconces
-    if (this.activeId === 'nexus') {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (const [u, v, rad, rgb, a] of [
-        [31.5, 41.5, 0.075, '255,204,110', 0.48],
-        [68.5, 41.5, 0.075, '255,204,110', 0.48],
-        [92.5, 36.8, 0.16,  '255,156,72',  0.42],
-        [19.1, 13.0, 0.10,  '255,208,118', 0.28],
-        [38.3, 11.2, 0.10,  '255,208,118', 0.28],
-        [61.8, 11.2, 0.10,  '255,208,118', 0.28],
-        [80.6, 13.0, 0.10,  '255,208,118', 0.28]
-      ]) {
-        const [gx, gy] = this.project(u, 0, v);
-        const rr = this.h * rad * pulse;
-        const g = ctx.createRadialGradient(gx, gy, 1, gx, gy, rr);
-        g.addColorStop(0, `rgba(${rgb},${a})`);
-        g.addColorStop(1, `rgba(${rgb},0)`);
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, rr, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-    } else if (this.activeId === 'observatory' || this.activeId === 'crystal') {
+    if (this.activeId === 'observatory' || this.activeId === 'crystal') {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const [u, v, rgb] = this.activeId === 'crystal' ? [50, 26, '92,232,255'] : [33, 33, '255,214,120'];
       const [gx, gy] = this.project(u, 0, v);
@@ -403,16 +231,13 @@ class InteriorStage {
     return {x,z,item};
   }
   tap(px,py) {
+    for (const h of this.neighborHits||[]) {
+      if (Math.abs(px-h.x)<14*h.scale && py<h.y+3 && py>h.y-40*h.scale-12) return town.greet(h.person);
+    }
     const {x,z,item} = this.hit(px,py);
+    if (readFragment(this.activeId,x,z)) return;
     if (item) {
       this.flash = {x,z,age:0};
-      if (this.activeId === 'nexus') {
-        const seatIdx = this.meta.exhibits.indexOf(item);
-        if (seatIdx >= 0 && seatIdx < tavernSeats.length) {
-          this.featuredSeatIdx = seatIdx;
-          this.robotTarget = [Math.max(10, Math.min(90, (item[0] + item[2]) / 2)), 67];
-        }
-      }
       this.scene.hooks.onInteract?.({type:'exhibit',title:item[4],text:item[5]});
       return;
     }
@@ -437,7 +262,10 @@ class InteriorStage {
     ctx.scale(s.dpr,s.dpr);
     ctx.clearRect(0,0,s.vw,s.vh);
     this.drawRoomFX(ctx,s,dt);
+    if (!s.reducedMotion && !town.data.eco) drawLocalDetails(this,ctx,s.time);
     const actors = [];
+    town.indoors(this,actors);
+    this.neighborHits=[];
     for (const [uid,e] of this.emotes) if (e.until<s.time) this.emotes.delete(uid);
     for (const [uid,p] of peers || []) {
       if (p.interior===this.activeId) actors.push({...p,aura:p.active_status,emote:this.emotes.get(uid)?.kind});
@@ -446,7 +274,12 @@ class InteriorStage {
       aura:s.robotAura,cosmetics:s.robotCosmetics,emote:s.time<s.robotEmoteUntil?s.robotEmote:null});
     for (const actor of actors.sort((a,b)=>a.z-b.z)) {
       const [x,y] = this.project(actor.x,0,actor.z);
-      s.drawRobot2D(ctx,x,y,actor.color,{...actor,scale:this.scale});
+      const scale=actor.person?this.scale*.78:this.scale;
+      s.drawRobot2D(ctx,x,y,actor.color,{...actor,scale});
+      if (actor.person) {
+        town.label(ctx,actor.person,x,y,scale);
+        this.neighborHits.push({x,y,scale,person:actor.person});
+      }
     }
     if (this.flash) {
       const [x,y] = this.project(this.flash.x,0,this.flash.z);

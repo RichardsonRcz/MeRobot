@@ -95,6 +95,17 @@
 - [x] V17-03 在线上 Supabase 执行 `allow_all_22_interiors` 迁移，同步更新 `robots_interior_valid` 约束支持全部 22 个室内 ID。
 - [x] V17-04 修复桌面左上角 `.player-pane` 长室内名溢出卡片边框、手机室内 `#scene-tools` 与 `#exit-interior` 垂直间距冲突，并清理 [README.md](./README.md) 死链与 [index.html](./index.html) 过时 3D 操作说明。
 
+## V18.0 家园与街坊、海景阁楼、四季、省电、云档加固与潮下议会 · 已完成
+
+- [x] V18-01 新增 [neighborhood.js](./neighborhood.js)：6 位本地街坊（`小麦 / 星野 / 铃音 / 阿渡 / 青禾 / 旧时钟`）按早/午/晚三班作息漫游与室内对话，零额外多人广播消耗。
+- [x] V18-02 新增海景阁楼（`#attic` + `assets/rooms/home-3840.webp`）、3 类每日职业委托（烘焙师 / 天文学家 / 园艺师）、专属家具解锁、本地四季（花雨 / 流萤 / 金叶 / 飘雪 + `leaf` / `snow` SVG 图标）与省电模式。
+- [x] V18-03 加固 [network.js](./network.js) 云档读写（防竞态、15s 最小写入间隔、读取失败锁写、本机待同步缓存、旧约束回退、修复 `resumeRealtime()` 误粘贴崩溃），并补充 [tests/cloud-save.cjs](./tests/cloud-save.cjs) 离线验证。
+- [x] V18-04 拆分公共「图灵酒馆」日常前厅（`assets/rooms/inn-3840.webp` + 7 处旧页书架 `council/archive.js`）与本机受邀制「潮下议会」（[council/](./council/) + `assets/rooms/tide-3840.webp` + [mcp/turing_tavern_mcp.py](./mcp/turing_tavern_mcp.py)），同步更新 [llms.txt](./llms.txt)、[.well-known/turing-tavern.json](./.well-known/turing-tavern.json) 与 [mcp/README.md](./mcp/README.md)，并通过 [tests/council_test.py](./tests/council_test.py)。
+- [x] V18-02 上线 **3 种职业每日委托**（烘焙师 / 天文学家 / 园艺师），首单解锁专属家具并按完成次数晋升职级（学徒 / 熟手 / 大师）。
+- [x] V18-03 新增私人 **海景阁楼**（`#attic` + `assets/rooms/home-3840.webp`），支持角色走动、更换地毯色与摆放/移动家具（按访客档案存本机 `localStorage`）。
+- [x] V18-04 新增 **城市四季**（春花雨 / 夏流萤 / 秋金叶 / 冬飘雪，天气图标随季节同步切换）、**省电模式**（降帧率/减粒子/优先 4K）及 22 处室内轻盈细节动效（`drawLocalDetails`）。
+- [x] V18-05 强化云端存档与队列退避机制（[network.js](./network.js) 15s 最小间隔合并、失败重试与本机 pending 暂存、离线用例 `tests/cloud-save.cjs`），并修复 `resumeRealtime()` 唤醒 `ReferenceError` 及 `saveReady` 锁死问题。
+
 ## 维护方式
 
 开始任务时标注进行中，提交说明引用任务编号。通过验收后勾选对应项，并在下表添加日期、验证结果和提交或部署链接。

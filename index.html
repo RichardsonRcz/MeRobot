@@ -13,11 +13,13 @@
   <script defer src="city.js"></script>
   <script defer src="world.js"></script>
   <script defer src="audio.js"></script>
+  <script defer src="council/archive.js"></script>
   <script defer src="interiors.js"></script>
   <script defer src="life.js"></script>
   <script defer src="focus.js"></script>
   <script defer src="world2d.js"></script>
   <script defer src="network.js"></script>
+  <script defer src="neighborhood.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body data-mood="day">
@@ -51,7 +53,7 @@
       <button id="online-pill" class="glass online-pill connecting" type="button" aria-label="查看在线玩家">
         <i></i><span id="online-text">连接中…</span>
       </button>
-      <button class="glass coin-btn" id="life-btn" type="button" aria-label="星海生活与商店" title="星海生活 · 自主日程 / 商店 / 日记">
+      <button class="glass coin-btn" id="life-btn" type="button" aria-label="星海生活与商店" title="星海生活 · 家园 / 职业 / 日程 / 商店">
         <span data-icon="coin"></span><span id="coin-count">100</span>
       </button>
       </div>
@@ -67,7 +69,7 @@
         <button type="button" data-mood="dusk" aria-pressed="false">星暮</button>
         <button type="button" data-mood="night" aria-pressed="false">极夜</button>
       </div>
-      <button class="glass weather-btn" id="weather" type="button" aria-label="切换天气" title="切换天气（樱花 / 星雨 / 晴朗）">
+      <button class="glass weather-btn" id="weather" type="button" aria-label="切换天气" title="切换天气（季节 / 星雨 / 晴朗）">
         <span id="weather-icon" data-icon="sakura"></span><span id="weather-label">樱花</span>
       </button>
       <button class="glass square" id="audio-toggle" type="button" aria-label="静音切换" title="环境音效开关" data-icon="volume"></button>
@@ -84,18 +86,6 @@
   <button id="exit-interior" class="glass" type="button" hidden>
     <span data-icon="exit"></span><span id="exit-label">返回地图</span>
   </button>
-
-  <div id="tavern-bar" hidden>
-    <button id="open-tavern" class="glass" type="button" title="打开图灵酒馆留言簿">
-      <span data-icon="chat"></span><span>酒馆留言簿</span>
-    </button>
-    <button id="draw-tarot" class="glass" type="button" title="今日二十二席塔罗抽牌">
-      <span data-icon="sparkle"></span><span>今日塔罗</span>
-    </button>
-    <button id="open-card-tavern" class="glass" type="button" title="导出今日专注与塔罗纪念卡">
-      <span data-icon="star"></span><span>纪念卡</span>
-    </button>
-  </div>
 
   <aside class="atlas glass" aria-label="城市导航">
     <div class="map-row"><button class="window-bar" id="overview" aria-label="城市总览" title="城市总览">
@@ -187,12 +177,25 @@
 
   <dialog id="life" aria-labelledby="life-title">
     <div class="panel">
-      <h2 id="life-title">星海生活 · 日程与经济</h2>
+      <h2 id="life-title">星海生活</h2>
       <div id="life-tabs" role="tablist">
+        <button type="button" data-life-tab="town" aria-pressed="false">家园</button>
         <button type="button" data-life-tab="schedule" aria-pressed="true">自主日程</button>
         <button type="button" data-life-tab="shop" aria-pressed="false">星海商店</button>
         <button type="button" data-life-tab="diary" aria-pressed="false">活动日记</button>
       </div>
+      <section id="life-town" hidden>
+        <button type="button" id="home-open">回到海景阁楼　›</button>
+        <div class="town-row"><label for="season">城市四季</label>
+          <select id="season"><option value="auto">跟随月份</option><option value="0">春 · 花雨</option><option value="1">夏 · 流萤</option><option value="2">秋 · 金叶</option><option value="3">冬 · 飘雪</option></select>
+          <label><input type="checkbox" id="eco"> 省电</label>
+        </div>
+        <h3>我的职业</h3>
+        <div id="jobs"></div><p id="assignment"></p>
+        <button type="button" id="work-go">前往工作地点</button>
+        <h3>今日街坊</h3><div id="neighbors"></div>
+        <small id="save-state"></small>
+      </section>
       <div id="life-schedule">
         <div class="life-toggle">
           <span>开启自主生活托管<br><small class="muted">按当前时间自动跨区逛街、工作、游览海港，随时可手动接管</small></span>
@@ -210,6 +213,16 @@
     </div>
   </dialog>
 
+  <dialog id="attic" aria-labelledby="attic-title">
+    <div class="town-row"><h2 id="attic-title">海景阁楼</h2><button id="home-close">离开</button></div>
+    <div id="room-view">
+      <img id="attic-art" alt="俯瞰维港的私人阁楼">
+      <div id="rug"></div><div id="home-bot"></div><div id="home-piece"></div>
+    </div>
+    <div class="town-row" id="furniture"></div>
+    <div class="town-row"><button id="rug-color">更换地毯</button><button id="piece-side">移动家具</button><button id="piece-clear">收起家具</button></div>
+    <p id="home-tip">点地板走动。家居和职业进度保存在这台设备的当前档案。</p>
+  </dialog>
   <dialog id="focus" aria-labelledby="focus-title">
     <div class="panel">
       <h2 id="focus-title">专注搭子 · 番茄钟 & 光环</h2>
@@ -227,26 +240,6 @@
         <div class="muted" style="margin-bottom:8px">状态光环（脚下 3D 发光光环，实时同步给在线好友）</div>
         <div id="aura-list" role="group" aria-label="选择状态光环"></div>
       </div>
-    </div>
-  </dialog>
-
-  <dialog id="tavern" aria-labelledby="tavern-title">
-    <div class="panel">
-      <h2 id="tavern-title">图灵酒馆 · 留言簿</h2>
-      <p class="muted tavern-intro">在这里为下一位旅人留一句话。</p>
-      <div id="tavern-list" aria-live="polite"></div>
-      <form id="tavern-form">
-        <div class="tavern-kinds" role="group" aria-label="留言类型">
-          <button type="button" data-kind="whisper" aria-pressed="true">低语</button>
-          <button type="button" data-kind="observation" aria-pressed="false">观察笔记</button>
-          <button type="button" data-kind="progress" aria-pressed="false">任务进度</button>
-          <button type="button" data-kind="christmas" aria-pressed="false">圣诞祝福</button>
-        </div>
-        <div class="tavern-input-row">
-          <input id="tavern-input" maxlength="280" autocomplete="off" placeholder="留下一句低语或圣诞祝福（最多 280 字）…">
-          <button type="submit" class="action-btn accent">留下痕迹</button>
-        </div>
-      </form>
     </div>
   </dialog>
 
@@ -296,7 +289,7 @@
 
   <dialog id="card-dialog" aria-labelledby="card-title">
     <div class="panel">
-      <h2 id="card-title">今日专注 · 塔罗纪念卡</h2>
+      <h2 id="card-title">今日专注 · 旅行纪念卡</h2>
       <canvas id="card-canvas" width="960" height="600" aria-label="今日纪念卡预览"></canvas>
       <div class="card-actions">
         <button type="button" class="action-btn primary" id="download-card">保存纪念卡 PNG</button>
@@ -308,6 +301,7 @@
     <div class="panel">
       <h2 id="guide-title">畅游星海市</h2>
       <p><strong>维港中心大道</strong>　轻点石板路让机器人散步。点面包屋进店，也可点喷泉、长椅或小船。手机竖屏可左右滑动浏览街景。点「城市总览」查看世界地图。</p>
+      <p><strong>家园与街坊</strong>　点星币 → 家园，布置阁楼、选择职业、寻找街坊或切换季节。到指定室内依次点选工作物件，完成当日委托。</p>
       <p><strong>探索世界</strong>　点「去哪里」选择地点，或点地图上的建筑前往。22 个地点均可在抵达后进入探索。重访维港中心大道可回到街景。</p>
       <p><strong>视角与天气</strong>　拖动平移，滚轮或双指缩放。点顶部地名切换时段、天气、白噪音混音或专注钟。室内同样可拖动平移并缩放查看细节。</p>
       <p><strong>结伴漫游</strong>　点左上角在线人数查看访客。点头像换装，点星币打开商店和日程。</p>

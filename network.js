@@ -9,7 +9,8 @@ const SUPABASE_CONFIG = {
   maxPeers: 30,
   moveThrottleMs: 10000,
   presenceThrottleMs: 5000,
-  saveDebounceMs: 1500,
+  saveDebounceMs: 2500,
+  saveIntervalMs: 15000,
   idleSleepMs: 45000,
   tavernCacheMs: 60000
 };
@@ -37,6 +38,11 @@ class OnlineWorld {
     this.lastSentKey = '';
     this.lastTrackAt = 0;
     this.lastTrackKey = '';
+    this.saveReady = false;
+    this.saveState = '单机模式';
+    this.lastWrite = 0;
+    this.failures = 0;
+    this.legacyRooms = new Set();
     this.pendingSave = null;
     this.saveTimer = null;
     this.sleepTimer = null;
@@ -116,7 +122,11 @@ class OnlineWorld {
       this.setStatus('offline', '联机模块未加载，已进入单机模式');
       return;
     }
+    this.saveReady=false;
+    const initialProfile=this.hooks.profileId?.();
+    const initialName=JSON.stringify(localProfile);
     this.setStatus('connecting');
+    this.reportSave('读取云档中');
     try {
       this.client = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.key, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
@@ -139,10 +149,21 @@ class OnlineWorld {
         .select('name, color, message, place, interior, coins, auto_life, cosmetics, active_status')
         .eq('user_id', this.uid)
         .maybeSingle();
-      if (!readErr && row) {
+      if (readErr) throw readErr; // An unreadable row must never be treated as a new profile.
+      this.saveReady = true;
+      const pending = this.readPending();
+      if (initialProfile!==this.hooks.profileId?.() || initialName!==JSON.stringify(localProfile)) {
+        // Don't restore a delayed read into a different local guest or overwrite edits made during login.
+        this.reportSave('已保留本机改动');
+      } else if (pending) {
+        this.hooks.onCloudProfile?.(pending);
+        this.saveCloudProfile(pending,pending.interior,pending);
+      } else if (row) {
+        this.lastSaved = JSON.stringify(this.profilePayload(row,row.interior,row));
         this.hooks.onCloudProfile?.(row);
+        this.reportSave('云档已读取');
       } else {
-        await this.saveCloudProfile(localProfile, null);
+        this.saveCloudProfile(localProfile, getState()?.interior, this.hooks.lifeSnapshot?.());
       }
 
       this.getStateFn = getState;
@@ -171,6 +192,8 @@ class OnlineWorld {
       };
       window.addEventListener('pagehide', cleanup);
     } catch (err) {
+      this.saveReady=false;
+      this.reportSave('云端不可用，保留本机进度');
       console.warn('[MeRobot Online] fallback to offline:', err?.message || err);
       this.setStatus('offline', '云端连接暂不可用，已进入单机模式');
     }
@@ -243,6 +266,7 @@ class OnlineWorld {
     document.addEventListener('visibilitychange', () => {
       clearTimeout(this.sleepTimer);
       if (document.hidden) {
+        if (this.failures<2) this.flushSave();
         this.sleepTimer = setTimeout(() => {
           if (document.hidden && this.status === 'online') this.pauseRealtime();
         }, SUPABASE_CONFIG.idleSleepMs);
@@ -319,39 +343,6 @@ class OnlineWorld {
     if (!kind) return;
     const fromName = typeof payload.fromName === 'string' ? Array.from(payload.fromName).slice(0, 10).join('') : '访客';
     this.hooks.onReaction?.(fromName, kind, payload.from);
-  }
-
-  async saveTavernNote(note) {
-    if (!this.client || !this.uid) throw new Error('Offline');
-    const { data, error } = await this.client
-      .from('tavern_notes')
-      .insert({
-        author_id: this.uid,
-        alias: Array.from(String(note.alias || '访客').trim()).slice(0, 16).join(''),
-        color: note.color || 'blue',
-        kind: ['whisper', 'observation', 'progress', 'christmas'].includes(note.kind) ? note.kind : 'whisper',
-        content: Array.from(String(note.content || '').trim()).slice(0, 280).join(''),
-        place: note.place || 'nexus',
-        source: 'visitor'
-      })
-      .select('id, alias, color, kind, content, place, source, created_at')
-      .single();
-    if (error) throw error;
-    this.tavernCache.at = 0; // Invalidate local cache so caller sees newly saved note
-    return data;
-  }
-
-  async fetchTavernNotes(limit = 25, force = false) {
-    const now = Date.now();
-    if (!force && this.tavernCache.data && now - this.tavernCache.at < SUPABASE_CONFIG.tavernCacheMs) {
-      return this.tavernCache.data;
-    }
-    const endpoint = `${SUPABASE_CONFIG.url}/functions/v1/turing-tavern?limit=${Math.max(1, Math.min(50, limit))}`;
-    const res = await fetch(endpoint);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    this.tavernCache = { data, at: now };
-    return data;
   }
 
   cleanChatText(raw, maxLen) {
@@ -527,51 +518,101 @@ class OnlineWorld {
     });
   }
 
-  async saveCloudProfile(profile, interior = null, lifeSnap = null, immediate = false) {
-    if (!this.client || !this.uid) return;
-    this.pendingSave = {
-      user_id: this.uid,
-      name: profile.name,
-      color: profile.color,
-      message: profile.message || '',
-      place: profile.place || 'forum',
-      interior: interior || null,
-      ...(lifeSnap ? {
-        coins: lifeSnap.coins,
-        auto_life: lifeSnap.auto_life,
-        cosmetics: lifeSnap.cosmetics,
-        active_status: lifeSnap.active_status ?? ''
-      } : {})
+  reportSave(label) {
+    this.saveState=label;
+    this.hooks.onSaveState?.(label);
+  }
+
+  profilePayload(profile,interior,life) {
+    return {
+      user_id:this.uid, name:profile.name, color:profile.color,
+      message:profile.message || '', place:profile.place || 'forum', interior:interior || null,
+      ...(life ? {coins:life.coins, auto_life:life.auto_life,
+        cosmetics:life.cosmetics, active_status:life.active_status ?? ''} : {})
     };
-    const flush = async () => {
-      const payload = this.pendingSave;
-      this.pendingSave = null;
-      if (!payload || !this.client || !this.uid) return;
-      try {
-        const { error } = await this.client.from('robots').upsert(payload, { onConflict: 'user_id' });
-        // Older deployments can still persist progress until interiors.sql runs.
-        if (payload.interior && error?.code === '23514' && error.message?.includes('robots_interior_valid')) {
-          await this.client.from('robots').upsert({ ...payload, interior: null }, { onConflict: 'user_id' });
-        }
-        const key = `${payload.name}|${payload.color}|${payload.message}|${payload.place}|${payload.interior ?? ''}|${payload.active_status ?? ''}`;
-        const now = Date.now();
-        if (this.channel && this.status === 'online' && (key !== this.lastTrackKey && (immediate || now - this.lastTrackAt >= SUPABASE_CONFIG.presenceThrottleMs))) {
-          this.lastTrackKey = key;
-          this.lastTrackAt = now;
-          this.channel.track({ ...payload, ts: now });
-        }
-      } catch {}
-    };
+  }
+
+  get pendingKey() { return 'merobot.pending.'+this.uid+'.'+this.hooks.profileId?.(); }
+
+  readPending() {
+    try {
+      const p=JSON.parse(localStorage.getItem(this.pendingKey));
+      if (p?.user_id===this.uid && this.hooks.validLocal?.(p)) return this.profilePayload(p,p.interior,p);
+    } catch {}
+    return null;
+  }
+
+  saveCloudProfile(profile,interior=null,life=null) {
+    if (!this.client || !this.uid || !this.saveReady) return;
+    const payload=this.profilePayload(profile,interior,life);
+    const key=JSON.stringify(payload);
+    if (this.pendingSave?.key===key || (!this.pendingSave && key===this.lastSaved)) return;
+    const storage=this.pendingKey;
+    this.pendingSave={payload,key,storage};
+    try { localStorage.setItem(storage,key); } catch {}
+    this.reportSave('等待同步');
+    this.queueSave();
+  }
+
+  queueSave() {
     clearTimeout(this.saveTimer);
-    if (immediate) return flush();
-    this.saveTimer = setTimeout(flush, SUPABASE_CONFIG.saveDebounceMs);
+    const wait=Math.max(SUPABASE_CONFIG.saveDebounceMs,
+      this.lastWrite+SUPABASE_CONFIG.saveIntervalMs*2**this.failures-Date.now());
+    this.saveTimer=setTimeout(()=>this.flushSave(),wait);
+  }
+
+  async flushSave() {
+    if (!this.pendingSave || this.writing || !this.saveReady) return;
+    if (Date.now()-this.lastWrite<SUPABASE_CONFIG.saveIntervalMs*2**this.failures) {
+      this.queueSave();
+      return;
+    }
+    clearTimeout(this.saveTimer);
+    const entry=this.pendingSave;
+    const {payload,key,storage}=entry;
+    this.writing=true;
+    try {
+      if (key!==this.lastSaved) {
+        this.lastWrite=Date.now();
+        const send=()=>this.client.from('robots').upsert(
+          this.legacyRooms.has(payload.interior)?{...payload,interior:null}:payload,{onConflict:'user_id'});
+        let {error}=await send();
+        if (payload.interior && !this.legacyRooms.has(payload.interior) &&
+            error?.code==='23514' && error.message?.includes('robots_interior_valid')) {
+          this.legacyRooms.add(payload.interior);
+          ({error}=await send());
+        }
+        if (error) throw error;
+        this.lastSaved=key;
+      }
+      this.failures=0;
+      if (this.pendingSave===entry) {
+        this.pendingSave=null;
+        try { if (localStorage.getItem(storage)===key) localStorage.removeItem(storage); } catch {}
+        this.reportSave(this.legacyRooms.has(payload.interior)?'进度已同步，云端暂不支持此房间':'进度已同步');
+        const state=this.getStateFn?.();
+        if (state && this.channel && this.status==='online' && this.intentKey(state)!==this.lastTrackKey &&
+            Date.now()-this.lastTrackAt>=SUPABASE_CONFIG.presenceThrottleMs) {
+          this.lastTrackKey=this.intentKey(state);
+          this.lastTrackAt=Date.now();
+          this.channel.track({...state,uid:this.uid,ts:this.lastTrackAt});
+        }
+      }
+    } catch (error) {
+      this.failures=Math.min(2,this.failures+1);
+      if (error?.code?.startsWith?.('23') || error?.code==='42501') this.failures=2;
+      this.reportSave(this.failures===1?'保存失败，稍后重试':'云档未同步，保留本机进度');
+    } finally {
+      this.writing=false;
+      if (this.pendingSave && (this.pendingSave!==entry || this.failures<2)) this.queueSave();
+    }
   }
 
   broadcastState(snapshot, force = false) {
     if (!this.channel || !this.uid || this.status !== 'online') return;
     const now = performance.now();
     const key = this.intentKey(snapshot);
-    if (!force && key === this.lastSentKey) return;
+    if (key === this.lastSentKey || (this.lastSentMove && now-this.lastSentMove<1200)) return;
     if (!force && now - this.lastSentMove < SUPABASE_CONFIG.moveThrottleMs) return;
     this.lastSentMove = now;
     this.lastSentKey = key;

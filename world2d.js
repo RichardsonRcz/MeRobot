@@ -519,8 +519,8 @@ class XinghaiScene {
         const a = this.time * .09 + i * .373;
         const px = ((i*.631 + a*.16) % 1) * this.vw + Math.sin(a*6)*12;
         const py = (a % 1) * this.vh;
-        ctx.fillStyle = '#ffabc9bd';
-        ctx.beginPath(); ctx.ellipse(px,py,4.2,1.8,a*5,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle = seasonColors[town.season];
+        ctx.beginPath(); ctx.ellipse(px,py,town.season%2?2:4.2,1.8,a*5,0,Math.PI*2); ctx.fill();
       }
     } else if (this.weather === 'starfall') {
       this.drawStarfall(ctx, this.vw, this.vh, 22, this.effectStep, false);
@@ -689,6 +689,10 @@ class XinghaiScene {
     if (this.onStreet) return this.streetTap(clientX,clientY);
     const [mx, mz] = this.screenToMap(clientX, clientY);
     if (mx < 0 || mx > worldBounds.width || mz < 0 || mz > worldBounds.depth) return;
+    if (!this.overview) for (const p of town.people) {
+      const [x,z]=p.avatar.position;
+      if (Math.abs(mx-x)<11 && mz>z-36 && mz<z+3) return town.greet(p);
+    }
     if (Math.hypot(mx-roads.forum[0], mz-roads.forum[1]) < 22) {
       this.hooks.onInteract?.({type:'landmark', place:'forum'});
       return;
@@ -1026,6 +1030,7 @@ class XinghaiScene {
 
     // 5. Depth-sorted robots (self + remote online visitors — ready for 1,000 live peers!)
     const drawList = [];
+    town.outdoors(drawList,dt,this);
     if (peers) for (const [uid, p] of peers) {
       if (p.interior) continue;
       drawList.push({ x: p.x, z: p.z, color: p.color, moving: p.moving, sailing: p.sailing, aura: p.active_status, cosmetics: p.cosmetics, seed: uid.length });
@@ -1038,7 +1043,10 @@ class XinghaiScene {
       scale: 1.08, seed: 0.7
     });
     drawList.sort((a, b) => a.z - b.z);
-    for (const r of drawList) this.drawRobot2D(ctx, r.x, r.z, r.color, r);
+    for (const r of drawList) {
+      this.drawRobot2D(ctx,r.x,r.z,r.color,r);
+      if (r.person) town.label(ctx,r.person,r.x,r.z,r.scale);
+    }
 
     this.drawBursts(ctx,false);
 
@@ -1074,12 +1082,21 @@ class XinghaiScene {
 
     // 10. Unified Sakura petals / Starfall meteor weather layer
     if (this.weather === 'sakura') {
-      for (const p of this.particles) {
-        p.x = (p.x + p.vx * dt) % worldBounds.width;
-        p.y = (p.y + p.vy * dt) % worldBounds.depth;
-        ctx.fillStyle = 'rgba(255,192,220,0.85)';
-        ctx.beginPath(); ctx.ellipse(p.x + Math.sin(this.time * 2 + p.ph) * 8, p.y, p.r * 1.4, p.r * 0.75, this.time + p.ph, 0, Math.PI * 2); ctx.fill();
+      const season=town.season;
+      ctx.fillStyle=['#f984ac09','#ffe7650a','#ff831719','#80cfff1c'][season];
+      ctx.fillRect(0,0,worldBounds.width,worldBounds.depth);
+      ctx.fillStyle=seasonColors[season];
+      for (let i=0;i<this.particles.length;i+=town.data.eco?3:1) {
+        const p=this.particles[i];
+        if (!this.reducedMotion) {
+          p.x=(p.x+p.vx*dt*.6)%worldBounds.width;
+          p.y=(p.y+p.vy*dt*(season===1?-.24:.72)+worldBounds.depth)%worldBounds.depth;
+        }
+        const phase=this.reducedMotion?p.ph:this.time+p.ph;
+        if (season===1) ctx.globalAlpha=.55+.4*Math.sin(phase*2);
+        ctx.beginPath();ctx.ellipse(p.x+Math.sin(phase)*8,p.y,p.r*(season%2?.8:1.5),p.r*.75,phase,0,Math.PI*2);ctx.fill();
       }
+      ctx.globalAlpha=1;
     } else if (this.weather === 'starfall') {
       this.drawStarfall(ctx, worldBounds.width, worldBounds.depth, 30, dt, true);
     }

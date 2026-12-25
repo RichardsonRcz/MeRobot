@@ -97,25 +97,16 @@ async function switchInterior(id, instant = false) {
       document.body.classList.remove('street');
       $('#exit-interior').hidden = false;
       $('#exit-label').textContent = returnToStreet ? '返回大道' : '返回地图';
-      $('#tavern-bar').hidden = id !== 'nexus';
       audio.setIndoor(true, id === 'forum' ? 'bakery' : id);
       const meta = worldScene.interiors.meta;
       notify(`已进入「${meta.name}」 · ${meta.note}`, 4200);
-      if (id === 'nexus') {
-        online.fetchTavernNotes(22).then(d => {
-          if (worldScene.interiors.activeId === 'nexus' && Array.isArray(d?.notes)) {
-            worldScene.interiors.setTavernWisps(d.notes);
-          }
-        }).catch(() => {});
-      }
-      online.saveCloudProfile(guest, id, life.snapshot(), true);
+      online.saveCloudProfile(guest, id, life.snapshot());
       const snap = buildLocalSnapshot();
       if (snap) online.broadcastState(snap, true);
     } else {
       const prev = worldScene.exitInterior();
       document.body.classList.remove('indoor');
       $('#exit-interior').hidden = true;
-      $('#tavern-bar').hidden = true;
       audio.setIndoor(false, 'default');
       if (returnToStreet && !instant) {
         worldScene.enterStreet();
@@ -125,7 +116,7 @@ async function switchInterior(id, instant = false) {
       }
       returnToStreet = false;
       if (prev && places[prev]) notify(`已返回「${places[prev].name}」入口街道`, 2600);
-      online.saveCloudProfile(guest, null, life.snapshot(), true);
+      online.saveCloudProfile(guest, null, life.snapshot());
       const snap = buildLocalSnapshot();
       if (snap) online.broadcastState(snap, true);
     }
@@ -222,6 +213,7 @@ function handleWorldInteract(info) {
     const got = life.earn(6, `互动展品「${info.title}」`, 'exhibit:' + info.title, 25000);
     if (got) { syncLifeHUD(); save({}); }
     notify(`${info.title} · ${info.text}` + (got ? ' (+6 星币)' : ''), 4200);
+    if (worldScene.inInterior) town.task(info.title);
   }
 }
 
@@ -381,6 +373,10 @@ const online = new OnlineWorld({
   validColors: colors,
   validPlaces: places,
   validInteriors: INTERIOR_META,
+  validLocal: validProfile,
+  profileId: () => guestId,
+  lifeSnapshot: () => life.snapshot(),
+  onSaveState: label => { $('#save-state').textContent='家居和职业保存在本机 · '+label; },
   onStatus: updateOnlinePill,
   onPeers: () => { if ($('#online').open) renderOnlineList(); },
   onRemoteEmote: (uid, kind) => worldScene.triggerRemoteEmote(uid, kind),
@@ -413,14 +409,18 @@ const online = new OnlineWorld({
     if (!validProfile(candidate)) return;
     life.mergeCloud(row);
     syncLifeHUD();
-    Object.assign(guest, candidate);
-    save({});
+    const explicitView=['go','interior','street'].some(key=>params.has(key));
+    if (explicitView || worldScene.inInterior || walker.route.length) candidate.place=walker.destination;
+    Object.assign(guest,candidate);
+    try { localStorage.setItem(guestId,JSON.stringify(guest)); } catch {}
     if (walker.destination !== candidate.place && !worldScene.inInterior) {
       walker = new Walker(candidate.place);
       worldScene.locate(walker.position, walker.elevation);
     }
     renderRobot();
     renderStatus();
+    if (!explicitView && !worldScene.inInterior && !walker.route.length && row.interior &&
+        places[candidate.place]?.interior===row.interior) switchInterior(row.interior,true);
   }
 });
 
@@ -440,6 +440,7 @@ function save(changes, forceBroadcast = true) {
 
 function enterWorld(id, profile) {
   guestId = id;
+  town.load(id);
   guest = profile;
   walker = new Walker(guest.place);
   save({});
@@ -687,6 +688,8 @@ document.querySelectorAll('[data-life-tab]').forEach(tab => {
     audio.playGlassClick(1.06);
     const which = tab.dataset.lifeTab;
     document.querySelectorAll('[data-life-tab]').forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
+    $('#life-town').hidden = which !== 'town';
+    if (which==='town') town.panel();
     $('#life-schedule').hidden = which !== 'schedule';
     $('#life-shop').hidden = which !== 'shop';
     $('#life-diary').hidden = which !== 'diary';
@@ -697,6 +700,7 @@ $('#life-btn').onclick = () => {
   audio.playGlassClick();
   syncLifeHUD();
   renderLifeModal();
+  town.panel();
   $('#life').showModal();
 };
 $('#auto-life-toggle').onchange = e => {
@@ -825,87 +829,6 @@ STATUS_PRESETS.forEach(text => {
   $('#status-presets').append(chip);
 });
 
-// V7.0 Turing Tavern Whispers panel (shared by humans & AI agents via MCP / Edge Function!)
-let tavernKind = 'whisper';
-const KIND_LABELS = { whisper: '低语', observation: '观察', progress: '进度', christmas: '圣诞' };
-
-async function loadTavernNotes() {
-  const list = $('#tavern-list');
-  list.replaceChildren();
-  const loading = document.createElement('p');
-  loading.className = 'muted';
-  loading.textContent = '正在感应酒馆里的低语…';
-  list.append(loading);
-  try {
-    const data = await online.fetchTavernNotes(30);
-    list.replaceChildren();
-    const notes = Array.isArray(data?.notes) ? data.notes : [];
-    if (!notes.length) {
-      const empty = document.createElement('p');
-      empty.className = 'muted';
-      empty.textContent = '酒馆安静得很，来留第一条痕迹吧。';
-      list.append(empty);
-      return;
-    }
-    for (const n of notes) {
-      const card = document.createElement('div');
-      card.className = 'tavern-note kind-' + (KIND_LABELS[n.kind] ? n.kind : 'whisper');
-      const head = document.createElement('div');
-      head.className = 'tavern-note-head';
-      const dot = document.createElement('i');
-      dot.style.background = colors[n.color]?.[1] ?? '#31b0ff';
-      const alias = document.createElement('strong');
-      alias.textContent = n.alias || '路人';
-      const badge = document.createElement('span');
-      badge.className = 'tavern-badge';
-      badge.textContent = KIND_LABELS[n.kind] ?? '低语';
-      const src = document.createElement('span');
-      src.className = 'tavern-source';
-      src.textContent = n.source === 'agent_mcp' ? '· 经由 MCP / API' : n.source === 'founder' ? '· 守夜人' : '';
-      const tm = document.createElement('time');
-      tm.textContent = n.created_at ? new Date(n.created_at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-      head.append(dot, alias, badge, src, tm);
-      const body = document.createElement('p');
-      body.textContent = n.content || '';
-      card.append(head, body);
-      list.append(card);
-    }
-  } catch {
-    list.replaceChildren();
-    const err = document.createElement('p');
-    err.className = 'muted';
-    err.textContent = '暂时无法连入图灵酒馆留言墙，请稍后重试。';
-    list.append(err);
-  }
-}
-
-document.querySelectorAll('.tavern-kinds button').forEach(btn => {
-  btn.onclick = () => {
-    audio.playGlassClick(1.06);
-    tavernKind = btn.dataset.kind;
-    document.querySelectorAll('.tavern-kinds button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-  };
-});
-
-$('#tavern-form').onsubmit = async e => {
-  e.preventDefault();
-  const content = $('#tavern-input').value.normalize('NFC').trim();
-  if (!content) return;
-  try {
-    await online.saveTavernNote({
-      alias: guest.name, color: guest.color, kind: tavernKind, content, place: walker.destination
-    });
-    $('#tavern-input').value = '';
-    audio.playGiftPing();
-    const got = life.earn(6, '在「图灵酒馆」留下一段低语', 'tavern_note', 30000);
-    if (got) { syncLifeHUD(); save({}); }
-    notify('已留在图灵酒馆！' + (got ? ' +6 星币' : ''), 2600);
-    loadTavernNotes();
-  } catch {
-    notify('请先等待左上角连接成功后再留言（单机模式暂不可写入酒馆）。', 3200);
-  }
-};
-
 $('#online-pill').onclick = () => {
   audio.playGlassClick();
   renderOnlineList();
@@ -1015,13 +938,6 @@ $('#exit-interior').onclick = () => {
   if (worldScene.inInterior) switchInterior(null);
   else if (worldScene.onStreet) switchStreet(false);
 };
-$('#open-tavern').onclick = () => {
-  audio.playGlassClick(1.06);
-  $('#tavern').showModal();
-  loadTavernNotes();
-};
-
-// Daily Tarot + Focus Stats + Commemorative Postcard PNG generator (100% client-side!)
 function todayKey() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -1039,32 +955,11 @@ function recordFocusSession(mins) {
   s.minutes += Number(mins) || 0;
   try { localStorage.setItem('merobot.focusStats.' + day, JSON.stringify(s)); } catch {}
 }
-function ensureDailyTarot(grantReward = false) {
-  const dayKey = todayKey();
-  const storageKey = 'merobot.tarot.' + guestId + '.' + dayKey;
-  let idx;
-  try {
-    const saved = localStorage.getItem(storageKey);
-    idx = saved !== null ? Number(saved) : -1;
-  } catch { idx = -1; }
-  if (!Number.isInteger(idx) || idx < 0 || idx >= 22) {
-    let h = 2166136261;
-    for (const ch of dayKey + '|' + guestId) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-    idx = Math.abs(h) % 22;
-    try { localStorage.setItem(storageKey, String(idx)); } catch {}
-    if (grantReward) {
-      const got = life.earn(5, '在「图灵酒馆」抽取今日塔罗', 'tarot:' + dayKey, 86400000);
-      if (got) { syncLifeHUD(); save({}); }
-    }
-  }
-  return { idx, card: arcana[idx] };
-}
 function renderCommemorativeCard() {
   const canvas = $('#card-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
-  const { card } = ensureDailyTarot(false);
   const stats = readFocusStats();
   const day = todayKey();
 
@@ -1130,14 +1025,14 @@ function renderCommemorativeCard() {
   ctx.beginPath(); ctx.roundRect(420, 180, 446, 310, 12); ctx.stroke();
 
   ctx.textAlign = 'center';
-  const sideColor = card[2] === '熵' ? '#70f5e6' : '#ffd884';
+  const sideColor = '#ffd884';
   ctx.fillStyle = sideColor;
   ctx.font = '600 16px system-ui,sans-serif';
-  ctx.fillText(`图灵酒馆 · 二十二席塔罗 · ${card[2]}`, 643, 226);
+  ctx.fillText('星海市 · 今日足迹', 643, 226);
 
   ctx.fillStyle = '#fff5dc';
   ctx.font = 'bold 46px "Noto Serif SC","Songti SC","Microsoft YaHei",serif';
-  ctx.fillText(`${card[0]} · ${card[1]}`, 643, 300);
+  ctx.fillText(places[walker.destination].name, 643, 300);
 
   ctx.strokeStyle = 'rgba(235,195,112,0.5)'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(476, 332); ctx.lineTo(810, 332); ctx.stroke();
@@ -1145,7 +1040,7 @@ function renderCommemorativeCard() {
   // Balanced Chinese quote wrapping (avoids awkward 1-char orphan lines!)
   ctx.fillStyle = '#e8eef7';
   ctx.font = '21px "Microsoft YaHei",sans-serif';
-  const quote = card[3];
+  const quote = '海面留下了今天的光，明天还有新的航线。';
   const chars = Array.from(quote);
   const lineLen = chars.length > 16 ? Math.ceil(chars.length / Math.ceil(chars.length / 16)) : chars.length;
   const lines = [];
@@ -1159,7 +1054,7 @@ function renderCommemorativeCard() {
   // Footer motto
   ctx.fillStyle = '#735b3d';
   ctx.font = '15px "Microsoft YaHei",sans-serif';
-  ctx.fillText('左「焓」右「熵」 · 碳基半岛与硅基群岛之间，灯一直亮着。', W / 2, H - 58);
+  ctx.fillText('碳基半岛与硅基群岛之间，灯一直亮着。', W / 2, H - 58);
 }
 
 function openCardDialog() {
@@ -1167,7 +1062,6 @@ function openCardDialog() {
   renderCommemorativeCard();
   $('#card-dialog').showModal();
 }
-$('#open-card-tavern').onclick = openCardDialog;
 $('#open-card-focus').onclick = openCardDialog;
 $('#download-card').onclick = () => {
   const canvas = $('#card-canvas');
@@ -1219,13 +1113,6 @@ $('#auto-mix-toggle').onchange = e => {
   notify(e.target.checked ? '已开启跟随场景自动混音' : '已切换为手动自定义混音', 2000);
 };
 
-$('#draw-tarot').onclick = () => {
-  if (worldScene.interiors.activeId !== 'nexus') return;
-  const { idx, card } = ensureDailyTarot(true);
-  worldScene.interiors.focusSeat(idx);
-  audio.playArrivalChime();
-  if (card) notify(`今日塔罗 · ${card[0]}「${card[1]}」（${card[2]}）— ${card[3]}`, 6000);
-};
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
     if (worldScene.inInterior) switchInterior(null);
@@ -1268,6 +1155,7 @@ $('#overview').onclick = () => {
 };
 
 for (const dialog of document.querySelectorAll('dialog')) {
+  if (dialog.id==='attic') continue;
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'close';
@@ -1411,7 +1299,7 @@ document.addEventListener('fullscreenchange', () => {
 function updateClock() {
   $('time').textContent = new Date().toTimeString().slice(0, 5);
   if (moodPreference === 'auto') setMoodPreference('auto');
-  if (life.autoLife && walker && walker.route.length === 0 && !worldScene.inInterior) {
+  if (life.autoLife && walker && walker.route.length === 0 && !worldScene.inInterior && !$('#attic').open && !document.hidden) {
     const slot = currentScheduleSlot();
     if (walker.destination !== slot.place) {
       life.earn(6, `自主日程启程前往「${places[slot.place].name}」`, 'auto:' + slot.place, 60000);
@@ -1561,9 +1449,14 @@ function updateOverlay() {
   }
 }
 
-let lastTime = 0;
+let lastTime = 0, nextPresenceCheck = 0;
 function frame(time) {
-  const dt = Math.min(0.06, (time - lastTime) / 1000 || 0.016);
+  if (document.hidden || (town.data.eco && time-lastTime<1000/24-1)) {
+    if (document.hidden) lastTime=time;
+    requestAnimationFrame(frame);
+    return;
+  }
+  const dt = Math.min(0.08, (time - lastTime) / 1000 || 0.016);
   lastTime = time;
   const traveling = walker.route.length > 0;
   const sailing = walker.sailing;
@@ -1578,10 +1471,13 @@ function frame(time) {
     }
     renderStatus();
   }
-  worldScene.render(walker, dt, online.peers);
-  const snap = buildLocalSnapshot();
-  if (snap) online.broadcastState(snap, false);
-  updateOverlay();
+  if (!$('#attic').open) worldScene.render(walker, dt, online.peers);
+  if (online.status==='online' && time>=nextPresenceCheck && time-online.lastSentMove>=SUPABASE_CONFIG.moveThrottleMs) {
+    nextPresenceCheck=time+500;
+    const snap = buildLocalSnapshot();
+    if (snap) online.broadcastState(snap, false);
+  }
+  if (!$('#attic').open) updateOverlay();
   requestAnimationFrame(frame);
 }
 
@@ -1595,6 +1491,7 @@ document.addEventListener('pointerdown', e => {
   if (!settings.hidden && !e.target.closest('#scene-title,#scene-tools')) showTools(false);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') showTools(false); });
+town.bind();
 const initialId = lastGuest();
 enterWorld(initialId, readProfile(initialId) ?? { ...defaults });
 worldScene.updateCamera(true);
@@ -1630,7 +1527,6 @@ if (params.has('street') && !interiorParam) {
   switchStreet(true, true);
 }
 if (params.has('openfocus')) $('#focus').showModal();
-if (params.has('opentavern')) { $('#tavern').showModal(); loadTavernNotes(); }
 if (params.has('opencard')) openCardDialog();
 if (params.has('openmixer')) { renderMixerModal(); $('#mixer').showModal(); }
 

@@ -214,3 +214,37 @@ body.street #viewport {background:#ecd6b5}
   .indoor #scene-tools {top:182px;left:50%;transform:translateX(-50%);z-index:30}
   .indoor #exit-interior {top:138px}
 }
+
+#life-tabs button {padding:8px 2px;white-space:nowrap;color:#e4f3ff}
+#life-tabs button[aria-pressed=true],#jobs button[aria-pressed=true] {background:#ffe2a4;color:#503214}
+#life-town h3 {font-size:15px;color:#ffde97;margin:15px 0 7px}
+.town-row,#jobs,#neighbors,#furniture {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#life-town button,#attic button,#season {border:1px solid #f7d69680;border-radius:9px;background:#193a5a;color:#fff6d6;padding:8px 10px;font-size:13px}
+#life-town button:hover,#attic button:hover {border-color:#fff3cf;background:#28618a}
+#life-town #home-open {width:100%;padding:14px;background:linear-gradient(120deg,#14697b,#21416c);font-size:17px;margin-bottom:12px}
+#life-town .town-row,#assignment,#save-state,#home-tip {font-size:13px;line-height:1.6;color:#e0effb}
+#life-town #eco {appearance:auto;width:15px;height:15px;vertical-align:middle}
+#assignment {margin:9px 0}
+#neighbors {display:grid;grid-template-columns:repeat(2,1fr)}
+#neighbors button {text-align:left;display:flex;align-items:center;gap:6px}
+#neighbors svg {width:26px;flex:none}
+#neighbors small {display:block;color:#cfebff}
+#save-state {display:block;margin-top:12px}
+#attic {width:min(900px,96vw);padding:14px}
+#attic h2 {margin:0;font-size:18px}
+#attic .town-row {justify-content:center;margin:9px 0}
+#attic .town-row:first-child {justify-content:space-between;margin-top:0}
+#room-view {position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#172f45;cursor:pointer}
+#room-view>* {position:absolute;pointer-events:none}
+#attic-art {width:100%;height:100%}
+#rug {left:30%;width:40%;height:24%;top:68%;border-radius:50%;border:5px double #f5d693;box-shadow:0 2px 3px #562d20;opacity:.9}
+#home-bot,#home-piece {width:9%;transform:translate(-50%,-85%);transition:left .55s,top .55s}
+#home-bot svg,#home-piece svg {width:100%;height:auto;filter:drop-shadow(0 3px 2px #421c1860)}
+#home-piece {top:82%;width:13%}
+#home-tip {text-align:center;margin:0}
+@media(max-width:480px){#life .panel{padding:14px}#life-town button,#attic button{padding:7px 6px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){#home-bot,#home-piece{transition:none}}
+
+#attic button:disabled {opacity:.55;cursor:default}
+#attic #furniture {gap:5px}
+#attic #furniture button {font-size:12px;padding:7px}
