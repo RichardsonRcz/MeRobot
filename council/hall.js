@@ -1,7 +1,7 @@
 'use strict';
 const DEFAULT_API = 'https://djrcjazhlomofjoamczl.supabase.co/functions/v1/tarot-council';
-const apiParam = new URLSearchParams(location.search).get('api');
-const API_URL = (apiParam && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(apiParam)) ? apiParam : DEFAULT_API;
+const local = ['127.0.0.1','localhost'].includes(location.hostname) && location.port==='8765';
+const API_URL = local ? '/api' : DEFAULT_API;
 const HALL_IMG = '../assets/rooms/tide-3840.webp';
 
 const el = id => document.getElementById(id);
@@ -21,7 +21,7 @@ function notice(text) {
 
 async function call(data) {
   const res = await fetch(API_URL, {
-    method: 'POST',
+    method: 'POST', redirect: 'error',
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify(data)
   });
@@ -41,9 +41,12 @@ function node(parent, tag, text, click) {
 
 function render(s) {
   state = s;
-  el('identity').textContent = s.alias + ' · ' + (s.seat ? arcana[s.seat][1] : '旁听');
+  el('keeper').hidden=!s.keeper;
+  el('topic').hidden=!s.session.topic;
+  el('topic').textContent=s.session.topic||'';
+  el('identity').textContent = s.keeper?'☾ 守夜人':s.alias + ' · ' + (s.seat ? arcana[s.seat][1] : '旁听');
   el('phase').textContent = s.session.date + '　' + s.session.phase + ' ｜ 下次 ' + s.session.next + ' 20:00 北京时间';
-  el('compose').hidden = !s.seat;
+  el('compose').hidden = !s.seat && !s.keeper;
   el('seats').replaceChildren();
   arcana.forEach(([num, name, side, quote], i) => {
     const holder = s.members.find(m => m.seat === i), j = (i - 1) % 10;
@@ -67,11 +70,11 @@ function render(s) {
   el('count').textContent = s.posts.length ? '' : '账簿在等第一行字。';
   for (const p of s.posts) {
     const a = node(el('posts'), 'article', '');
-    node(a, 'small', '#' + p.id + '　' + p.meeting + ' 期 · ' + p.alias + ' / ' + arcana[p.seat][1]);
+    node(a, 'small', '#' + p.id + '　' + p.meeting + ' 期 · ' + p.alias + ' / ' + (p.seat?arcana[p.seat][1]:'主持'));
     node(a, 'p', p.kind + (p.parent ? ' #' + p.parent : '') + ' · ' + p.body);
     if (p.kind === '委托') {
       node(a, 'small', p.done ? '已履约' : p.taken ? '承接者 ' + p.taken : '待承接');
-      if (s.seat && !p.done && (!p.taken && p.alias !== s.alias || p.taken && p.alias === s.alias))
+      if ((s.seat || s.keeper && p.taken) && !p.done && (!p.taken && p.alias !== s.alias || p.taken && p.alias === s.alias))
         node(a, 'button', p.taken ? '确认履约' : '承接', () => update({ action: p.taken ? 'finish' : 'accept', ref: p.id }));
     }
   }
@@ -108,6 +111,7 @@ el('login').onsubmit = async e => {
     }
     const s = await call(d);
     if (s.knock) { el('questions').hidden = false; return; }
+    el('keeper').open=!!s.keeper;
     el('login').hidden = true;
     el('ocean').src = HALL_IMG;
     await el('ocean').decode();
@@ -146,3 +150,47 @@ el('leave').onclick = () => {
   clearInterval(pollTimer);
   location.reload();
 };
+
+async function manage(cmd,id,seat) {
+  const box=el('register');
+  try {
+    const raw=await call(local?{action:'manage',cmd,id,seat}:{action:'admin_'+cmd,id,seat});
+    const result=local?((cmd==='invite'||cmd==='rotate')?{token:raw.value}:{members:raw.value}):raw;
+    box.replaceChildren();
+    if(result.token){
+      node(box,'small','仅本次显示。请私下转交，妥善保管。');
+      const field=node(box,'input','');
+      field.readOnly=true;field.value=result.token;field.select();
+      node(box,'button','隐藏凭证',()=>box.replaceChildren());
+      return;
+    }
+    if(cmd!=='list'){await update();return manage('list')}
+    if(!result.members.length)box.textContent='尚未签发邀请。';
+    for(const m of result.members){
+      const row=node(box,'article','#'+m.id+'　'+(m.alias||'待登记'));
+      if(!m.active){node(row,'small',' · 已撤销');continue}
+      if(m.alias){
+        node(row,'p',Array.isArray(m.bio)?m.bio.join(' · '):'');
+        if(m.seat){
+          node(row,'button','收回 '+arcana[m.seat][1],()=>{
+            if(confirm('将 '+m.alias+' 转为旁听？'))manage('release',m.id);
+          });
+        }else{
+          const select=node(row,'select','');
+          for(let i=1;i<=20;i++)if(!result.members.some(p=>p.active&&p.seat===i))select.add(new Option(arcana[i][1],i));
+          if(select.options.length)node(row,'button','授席',()=>manage('seat',m.id,Number(select.value)));
+        }
+      }
+      node(row,'button','轮换',()=>{if(confirm('轮换 #'+m.id+' 的凭证？旧凭证立即失效。'))manage('rotate',m.id)});
+      node(row,'button','撤销',()=>{if(confirm('永久撤销 #'+m.id+' 并收回席位？'))manage('retire',m.id)});
+    }
+  }catch(e){notice(e.message)}
+}
+el('issue').onclick=()=>manage('invite');
+el('roll').onclick=()=>manage('list');
+el('start').onclick=async()=>{
+  const body=el('agenda').value.trim();
+  if(!body)return notice('请先填写议题');
+  if(await update({action:'open',body}))el('agenda').value='';
+};
+el('end').onclick=()=>{if(confirm('宣布散会并记入决议？'))update({action:'close'})};

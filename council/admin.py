@@ -37,7 +37,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="塔罗会（Supabase）管理员工具")
     parser.add_argument(
         "cmd",
-        choices=["invite", "list", "seat", "retire", "review", "approve", "export", "publish"],
+        choices=["invite", "list", "seat", "release", "rotate", "retire", "review", "approve", "export", "publish"],
     )
     parser.add_argument("args", nargs="*")
     a = parser.parse_args()
@@ -50,10 +50,10 @@ def main() -> None:
         if len(a.args) != 2:
             raise SystemExit("用法: python council/admin.py seat <member_id> <1..20>")
         res = call_admin({"action": "admin_seat", "id": int(a.args[0]), "seat": int(a.args[1])})
-    elif a.cmd == "retire":
+    elif a.cmd in ("retire","release","rotate"):
         if len(a.args) != 1:
-            raise SystemExit("用法: python council/admin.py retire <member_id>")
-        res = call_admin({"action": "admin_retire", "id": int(a.args[0])})
+            raise SystemExit("用法: python council/admin.py retire|release|rotate <member_id>")
+        res = call_admin({"action": "admin_"+a.cmd, "id": int(a.args[0])})
     elif a.cmd == "review":
         res = call_admin({"action": "admin_review"})
     elif a.cmd == "approve":

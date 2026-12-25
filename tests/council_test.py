@@ -18,6 +18,15 @@ class Council(unittest.TestCase):
             return key
         self.assertRaises(ValueError,call,'invalid')
         a,b=invite('A'),invite('B')
+        key=s.admin('keeper',[])
+        self.assertRaises(ValueError,s.admin,'keeper',[])
+        self.assertRaises(ValueError,s.authorized,a,dict(action='manage',cmd='list'))
+        self.assertRaises(ValueError,s.authorized,'',dict(keeper=True))
+        self.assertFalse(s.authorized(a,dict(keeper=True))['keeper'])
+        view=s.authorized(key,{})
+        self.assertTrue(view['keeper'])
+        self.assertIsNone(view['seat'])
+        self.assertEqual(len(s.authorized(key,dict(action='manage',cmd='list'))['value']),2)
         self.assertRaises(ValueError,call,a,'post',kind='发言',body='x')
         for i in [0,21]:
             self.assertRaises(ValueError,s.admin,'seat',[1,i])

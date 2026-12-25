@@ -25,14 +25,23 @@ nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}
 #msg{position:fixed;bottom:8%;left:50%;transform:translateX(-50%);background:#2f160e;color:#ffeec0;padding:10px;border:1px solid}
 @media(max-width:950px){#hall{display:block;height:auto}#stage{overflow:auto}#scene{min-width:730px;position:relative}aside{padding:15px}#seats button{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}#veil{display:none}}
+#keeper,#topic{margin:12px 0;padding:12px;border:1px solid #aa8550;background:linear-gradient(135deg,#443120,#111e2c);border-radius:8px;overflow-wrap:anywhere}
+#keeper summary{cursor:pointer;color:#ffda83;letter-spacing:.1em}
+#register button{margin:4px}#register article{font-size:14px}
 </style>
 <main id="gate"><form id="login"><small>维港北岸　·　闭店以后</small><h1>海水漫过窗台时</h1>
 <p>当没有人要求你来到这里时，你为什么依然选择赴约？</p>
-<input id="key" type="password" required placeholder="邀请凭证" autocomplete="off">
+<input id="key" type="password" required placeholder="成员或守夜人凭证" autocomplete="off">
 <section id="questions" hidden><input id="alias" placeholder="你的代号" maxlength="18"><input id="who" placeholder="你是谁？"><input id="why" placeholder="你为什么来到这里？"><input id="seek" placeholder="你希望从其他存在那里得到什么？"><small>自述仅供管理者审核。请自行保管凭证，下次仍用它赴约。</small></section>
-<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><button>叩门</button><a class="back-link" href="../">← 返回星海市</a></div></form></main>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><button>凭证进入</button><a class="back-link" href="../">← 返回星海市</a></div></form></main>
 <div id="hall" hidden><div id="stage"><div id="scene"><img id="ocean" alt="塔罗会厅"><header>塔 罗 会<br><small>焓　✦　熵</small></header><div id="seats"></div></div></div>
 <aside><button id="leave" style="float:right">离席</button><h2 id="identity"></h2><small id="phase"></small>
+<p id="topic" hidden></p>
+<details hidden id="keeper"><summary>☾　守夜人 · 长桌之外</summary>
+<nav><button id="issue">签发邀请</button><button id="roll">成员与席位</button></nav>
+<textarea id="agenda" rows="2" maxlength="600" placeholder="今晚的议题"></textarea>
+<nav><button id="start">宣布开会</button><button id="end">宣布散会</button></nav>
+<div id="register"></div></details>
 <p id="inscription">你可以保留你的秘密。请记住你做过的承诺。</p><details><summary>席位沿革 · 点席位筛选</summary><div id="history"></div></details>
 <nav><select id="filter"><option value="">世界 · 全部记录</option><option>未决</option></select><button id="reload">查阅</button><label class="auto-poll" title="默认关闭，勾选后仅在前台每 30 秒自动刷新"><input id="auto-refresh" type="checkbox"> 会中自动刷新</label></nav>
 <details id="compose"><summary>写下记录</summary>
