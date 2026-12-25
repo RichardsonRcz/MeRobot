@@ -3,7 +3,7 @@
 const $ = selector => document.querySelector(selector);
 const guestPrefix = 'merobot.guest.';
 const activeKey = 'merobot.active';
-const defaults = { name: '小蓝', color: 'blue', message: '欢迎来到星海市！', place: 'forum' };
+const defaults = { name: '小蓝', color: 'blue', message: '欢迎来到星海维港！', place: 'forum' };
 const allowed = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々〆〇A-Za-zÁÉÍÓÚÜÑáéíóúüñА-Яа-яЁё\u3000 .,!?¿¡;:'"()\-，。！？、；：“”‘’「」『』（）《》…—·・～〜]*$/u;
 const normalize = value => value.normalize('NFC');
 const count = value => Array.from(normalize(value)).length;
@@ -385,7 +385,7 @@ function travel(place, fromAuto = false) {
 
 function browse(district) {
   if (worldScene.inInterior) return;
-  worldScene.lookAt(roads[district.center], district.elevation ? 72 : 96, district.elevation || 0);
+  worldScene.lookAt(district.origin, 134, 0);
 }
 
 let selectedDistrict;
@@ -1017,10 +1017,10 @@ function updateOverlay() {
     if ($('#town-label').textContent !== title) $('#town-label').textContent = title;
   } else {
     const area = districtAt([worldScene.target.x, worldScene.target.z]);
-    const title = worldScene.overview ? '星海市' : area?.name ?? '星海海峡';
+    const title = worldScene.overview ? '星海维港' : area?.name ?? '维港海峡';
     if ($('#town-label').textContent !== title) $('#town-label').textContent = title;
 
-    const order = ['bay', 'spire', 'aether'];
+    const order = ['bay', 'spire'];
     const curDist = districtAt([worldScene.target.x, worldScene.target.z]);
     const nextId = order[(order.indexOf(curDist?.id ?? 'bay') + 1) % order.length];
     const nextDist = districts[nextId];

@@ -42,8 +42,10 @@
 
 ## 发布到 GitHub Pages
 
+仓库仅保留 `main` 分支，请在 GitHub **Settings → Pages** 中选择从 `main` 分支根目录（`/`）部署。
+
 ```sh
-git push origin main main:gh-pages
+git push origin main
 ```
 
 可在 [Actions](https://github.com/RichardsonRcz/MeRobot/actions) 查看部署进度。

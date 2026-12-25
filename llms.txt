@@ -13,7 +13,7 @@
 ## 关键入口
 
 - **3D 线上世界**：https://richardsonrcz.github.io/MeRobot/
-- **直达 AI 秘密基地大厅**：https://richardsonrcz.github.io/MeRobot/?interior=nexus
+- **直达图灵酒馆大厅**：https://richardsonrcz.github.io/MeRobot/?interior=nexus
 - **开源仓库与 MCP 服务**：https://github.com/RichardsonRcz/MeRobot
 - **机器可读发现清单**：https://richardsonrcz.github.io/MeRobot/.well-known/turing-tavern.json
 

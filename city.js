@@ -1,249 +1,239 @@
 'use strict';
 
-// Single source of truth for Xinghai City 3D world coordinates (right-handed Y-up).
-// V6.0 adds the levitating sky archipelago `aether` (elevation 20.5) including the AI Secret Base (`nexus`).
-const worldBounds = { width: 158, depth: 98, minX: -79, maxX: 79, minZ: -64, maxZ: 34 };
+// Single source of truth for the Hong Kong–inspired East–West Harbour Metropolis.
+// West (`bay` ID kept for cloud save compatibility): 碳基半岛 (Mountains, winding river, Chinese/Egyptian/Mayan/Thai heritage).
+// East (`spire` ID kept for cloud save compatibility): 硅基群岛 (21st-century world landmarks, theme park, full urban life, Peak AI Base).
+// Minimal labels policy: ONLY the 7 enterable interior landmarks define `pin` so the skyline stays crisp and uncluttered.
+const worldBounds = { width: 244, depth: 148, minX: -122, maxX: 122, minZ: -74, maxZ: 74 };
 
 const districts = {
   bay: {
     id: 'bay',
-    name: '晴湾镇',
-    subtitle: '滨海科创港',
-    symbol: 'tower',
+    name: '碳基半岛',
+    subtitle: '山水与古文明',
+    symbol: 'cloud',
     center: 'plaza',
-    origin: [-46, 0],
-    radius: [29.5, 22.5],
+    origin: [-62, 2],
+    radius: [48, 42],
     elevation: 0,
     nodes: {
-      plaza: [-46, 0.5],
-      west: [-54, -1.5],
-      east: [-37.5, -1.5],
-      northW: [-53, -8.5],
-      northE: [-38.5, -8.5],
-      school: [-58.5, -9],
-      cbd: [-46, -10.5],
-      mall: [-31.5, -8],
-      south: [-46.5, 8],
-      beach: [-46.5, 14],
-      sandW: [-55.5, 13.5],
-      park: [-58.5, 8],
-      coveE: [-35, 13.5],
-      food: [-37.5, 9.5],
-      tower: [-26, 9.5],
-      jetty: [-21.5, 12.2],
-      bayDock: [-16, 12.5]
+      // Waterfront & bridge approach (east coast of peninsula facing the harbour)
+      plaza: [-32, -2],          // Heritage riverside plaza near the harbour bridge
+      bridgeW: [-20, -2],
+      bayDock: [-17.5, 22],      // Peninsula ferry pier
+      jetty: [-24, 22],
+      tower: [-26, 30],          // Thai waterfront cape node (unlabeled exterior)
+
+      // Winding river bridge & cultural plazas
+      park: [-52, 8],            // Central riverside lotus garden (unlabeled)
+      sanctum: [-38, 28],        // Thai golden temple courtyard (unlabeled)
+      west: [-64, 18],           // Egyptian oasis crossroads (unlabeled)
+      south: [-78, 20],          // Great Pyramids terrace (unlabeled)
+      northW: [-76, -14],        // Mayan jungle pyramid plaza (unlabeled)
+      northE: [-46, -18],        // Mountain foot trail toward observatory
+      observatory: [-50, -34]    // ENTERABLE + LABELED: 望星天文台 on peninsula mountain peak (elev 10.2)
     },
     paths: [
-      ['school', 'northW', 'west', 'plaza', 'east', 'northE', 'mall'],
-      ['northW', 'cbd', 'northE'],
-      ['cbd', 'plaza'],
-      ['west', 'south', 'plaza'],
-      ['south', 'beach'],
-      ['park', 'sandW', 'beach', 'coveE', 'food'],
-      ['park', 'west'],
-      ['food', 'south'],
-      ['food', 'east'],
-      ['coveE', 'tower', 'jetty', 'bayDock']
+      ['bridgeW', 'bridgeMid', 'bridgeE'],
+      ['bridgeW', 'plaza', 'park', 'west', 'south'],
+      ['plaza', 'northE', 'observatory'],
+      ['northE', 'northW', 'west'],
+      ['park', 'sanctum', 'tower', 'jetty', 'bayDock'],
+      ['plaza', 'jetty']
     ],
     landmarks: {
-      school: {
-        name: '樱花学校',
-        pin: [-64, 12.5, -13],
-        anchor: [-64, -13],
-        interior: 'school',
-        stroll: [[-58.5, -9], [-61, -6.2], [-56.5, -7.2], [-59.5, -10.2]]
-      },
-      cbd: {
-        name: '云端 CBD',
-        pin: [-46, 25.5, -16],
-        anchor: [-46, -16],
-        stroll: [[-46, -10.5], [-49, -9.2], [-43, -9.2], [-46, -7.8]]
-      },
-      mall: {
-        name: '星光商场',
-        pin: [-28, 12.5, -12.5],
-        anchor: [-28, -12.5],
-        interior: 'mall',
-        stroll: [[-31.5, -8], [-29, -6.2], [-34, -6.5], [-32.2, -9.6]]
-      },
-      park: {
-        name: '喷泉公园',
-        pin: [-63.5, 8.8, 9.5],
-        anchor: [-63.5, 9.5],
-        stroll: [[-58.5, 8], [-58, 11.2], [-60, 5.8], [-56.8, 9.5]]
-      },
-      food: {
-        name: '汉堡餐厅',
-        pin: [-37.5, 10.2, 6.2],
-        anchor: [-37.5, 6.2],
-        interior: 'food',
-        stroll: [[-37.5, 9.5], [-40.5, 10.2], [-34.5, 10.2], [-37.5, 11.8]]
-      },
-      tower: {
-        name: '海角灯塔',
-        pin: [-22.5, 18.8, 5.5],
-        anchor: [-22.5, 5.5],
-        stroll: [[-26, 9.5], [-28.5, 8], [-24.2, 11.2], [-27.2, 11.4]]
+      observatory: {
+        name: '望星天文台',
+        icon: 'observatory',
+        pin: [-50, 21.5, -34],
+        anchor: [-50, -34],
+        interior: 'observatory',
+        stroll: [[-50, -34], [-52.8, -32.2], [-47.2, -32.5], [-50, -30.5]]
       },
       plaza: {
-        name: '中央广场',
+        name: '古韵御苑广场',
         icon: 'logo',
-        anchor: [-46, 0.5],
-        stroll: [[-46, 0.5], [-49, 2.2], [-43, -1.5], [-44, 3]]
+        anchor: [-32, -2],
+        stroll: [[-32, -2], [-35, 1.5], [-29, -5], [-31, 2]]
+      },
+      park: {
+        name: '清溪莲池',
+        icon: 'park',
+        anchor: [-52, 8],
+        stroll: [[-52, 8], [-55, 6.5], [-49, 10], [-51, 5.5]]
+      },
+      sanctum: {
+        name: '金塔佛苑',
+        icon: 'crystal',
+        anchor: [-38, 28],
+        stroll: [[-38, 28], [-41, 26], [-35, 29], [-39, 31]]
+      },
+      tower: {
+        name: '南角望海台',
+        icon: 'tower',
+        anchor: [-26, 30],
+        stroll: [[-26, 30], [-28, 28], [-24, 31]]
       }
     }
   },
   spire: {
     id: 'spire',
-    name: '星穹新区',
-    subtitle: '幻想浮城',
-    symbol: 'star',
+    name: '硅基群岛',
+    subtitle: '21世纪海滨都会',
+    symbol: 'tower',
     center: 'forum',
-    origin: [46, 0],
-    radius: [29.5, 22.5],
+    origin: [64, -2],
+    radius: [48, 44],
     elevation: 0,
     nodes: {
-      spireDock: [16, 12.5],
-      spLanding: [21.8, 12.2],
-      spPromenade: [24.2, 0.5],
-      spWest: [34.5, 0.5],
-      forum: [46, 0.5],
-      spEast: [57.5, 0.5],
-      spQuay: [26.8, 13.8],
-      spSouth: [46, 13.8],
-      spNorth: [46, -9.8],
-      spGateW: [36.8, -6],
-      spGateE: [55.2, -6],
-      observatory: [33.5, -9.2],
-      crystal: [58.5, -9.2],
-      gallery: [34.5, 13.5],
-      station: [57.5, 13.2]
+      // Harbour bridge & ferry arrivals (west coast of modern island)
+      bridgeE: [20, -2],
+      spireDock: [17.5, 22],
+      spLanding: [24, 22],
+
+      // Modern harbourfront & cultural belt
+      forum: [34, -2],           // Central harbourfront boulevard (Arc de Triomphe / IFC)
+      gallery: [32, 18],         // ENTERABLE + LABELED: 星海美术馆 (Museum / Gallery)
+      mall: [42, 6],             // ENTERABLE + LABELED: 星光商场 (Shopping Mall)
+      crystal: [44, -10],        // ENTERABLE + LABELED: 星晶大厦 (CBD Core Tower)
+      cbd: [48, -18],            // Supertall landmark plaza (BoC / Empire State / Twin Towers)
+      food: [54, 14],            // ENTERABLE + LABELED: 汉堡餐厅 (beside Bubble Tea Shop!)
+      station: [62, 20],         // High-speed Rail Station (unlabeled exterior)
+      portRoad: [36, 32],        // Container port & lighthouse promenade
+      school: [74, 4],           // ENTERABLE + LABELED: 樱花学校 (Modern Campus)
+      themePark: [88, -22],      // Disney castle + Universal globe area (unlabeled)
+      residential: [92, 2],      // High-rise sea-view apartments (unlabeled)
+      factory: [100, 12],        // Clean tech factory park (unlabeled)
+
+      // Victoria Peak scenic lookout trail
+      aetherGate: [68, 26],      // Peak Tram mid terrace (elev 5.8, unlabeled)
+      aerie: [94, 26],           // Peak East lookout (elev 10.6, unlabeled)
+      nexus: [0, -24]            // ENTERABLE + LABELED: 图灵酒馆 (Standalone Harbour Sanctuary Islet between Carbon & Silicon!)
     },
     paths: [
-      ['spireDock', 'spLanding', 'spPromenade', 'spWest', 'forum', 'spEast'],
-      ['spLanding', 'spQuay', 'gallery', 'spSouth', 'forum'],
-      ['spSouth', 'station', 'spEast'],
-      ['spWest', 'spGateW', 'observatory', 'spNorth', 'forum'],
-      ['spNorth', 'crystal', 'spGateE', 'spEast'],
-      ['spGateW', 'spNorth'],
-      ['spGateE', 'spNorth']
+      ['bridgeE', 'forum', 'mall', 'food', 'station'],
+      ['forum', 'crystal', 'cbd', 'themePark', 'residential', 'factory'],
+      ['spLanding', 'gallery', 'mall'],
+      ['spLanding', 'portRoad', 'food'],
+      ['spireDock', 'spLanding'],
+      ['mall', 'school', 'residential'],
+      ['themePark', 'school'],
+      ['food', 'school'],
+      ['station', 'aetherGate', 'aerie'],
+      ['school', 'aetherGate'],
+      ['bridgeMid', 'nexus']
     ],
     landmarks: {
-      observatory: {
-        name: '望星天文台',
-        pin: [28.5, 13.8, -13.2],
-        anchor: [30.5, -13],
-        interior: 'observatory',
-        stroll: [[33.5, -9.2], [35.5, -7.2], [31.5, -7.6], [36, -10.5]]
-      },
       crystal: {
         name: '星晶大厦',
-        pin: [61.5, 18.2, -13.5],
-        anchor: [61.5, -13.5],
+        icon: 'crystal',
+        pin: [44, 24.5, -10],
+        anchor: [44, -10],
         interior: 'crystal',
-        stroll: [[58.5, -9.2], [56, -7.5], [60.8, -7], [55.8, -10.2]]
+        stroll: [[44, -10], [47, -8.5], [41, -8], [45, -6.5]]
+      },
+      mall: {
+        name: '星光商场',
+        icon: 'mall',
+        pin: [42, 13.2, 6],
+        anchor: [42, 6],
+        interior: 'mall',
+        stroll: [[42, 6], [45, 7.5], [39, 7.5], [42, 9.2]]
       },
       gallery: {
         name: '星海美术馆',
-        pin: [34.5, 10.6, 8.2],
-        anchor: [34.5, 7.6],
+        icon: 'gallery',
+        pin: [32, 11.2, 18],
+        anchor: [32, 18],
         interior: 'gallery',
-        stroll: [[34.5, 13.5], [31.8, 12.6], [37.5, 12.8], [34.5, 15.2]]
+        stroll: [[32, 18], [29, 17], [35, 17.5], [32, 20.5]]
       },
-      station: {
-        name: '星穹车站',
-        pin: [60.8, 7.8, 8.4],
-        anchor: [60.2, 7.5],
-        stroll: [[57.5, 13.2], [54.2, 12.8], [60.8, 13.6], [56.5, 15]]
+      food: {
+        name: '汉堡餐厅',
+        icon: 'food',
+        pin: [54, 10.8, 14],
+        anchor: [54, 14],
+        interior: 'food',
+        stroll: [[54, 14], [51, 13], [57, 13], [54, 16.5]]
+      },
+      school: {
+        name: '樱花学校',
+        icon: 'school',
+        pin: [74, 12.8, 4],
+        anchor: [74, 4],
+        interior: 'school',
+        stroll: [[74, 4], [71, 5.8], [77, 5.5], [74, 7.5]]
+      },
+      nexus: {
+        name: '图灵酒馆',
+        icon: 'nexus',
+        pin: [0, 14.5, -24],
+        anchor: [0, -24],
+        interior: 'nexus',
+        stroll: [[0, -24], [-2.8, -21.5], [2.8, -21.5], [0, -19.5]]
       },
       forum: {
-        name: '星穹广场',
+        name: '维港中心大道',
         icon: 'star',
-        anchor: [46, 0.5],
-        stroll: [[46, 0.5], [49, 2.2], [43, -1.8], [44.2, 3.2]]
-      }
-    }
-  },
-  aether: {
-    id: 'aether',
-    name: '云上浮岛',
-    subtitle: 'AI 幻想秘境',
-    symbol: 'cloud',
-    center: 'nexus',
-    origin: [0, -40],
-    radius: [23.5, 16.5],
-    elevation: 20.5,
-    nodes: {
-      aetherGate: [0, -29.2],
-      aetherPlaza: [0, -35.8],
-      sanctum: [-12.5, -40.5],
-      aerie: [12.5, -40.5],
-      nexus: [0, -42.5]
-    },
-    paths: [
-      ['aetherGate', 'aetherPlaza', 'nexus'],
-      ['aetherPlaza', 'sanctum', 'nexus'],
-      ['aetherPlaza', 'aerie', 'nexus']
-    ],
-    landmarks: {
-      nexus: {
-        name: 'AI 秘密基地',
-        icon: 'nexus',
-        pin: [0, 34.5, -44.5],
-        anchor: [0, -44.5],
-        interior: 'nexus',
-        stroll: [[0, -42.5], [-4.2, -39.5], [4.2, -39.5], [0, -36.5]]
+        anchor: [34, -2],
+        stroll: [[34, -2], [37, 0.5], [31, -4], [34, 1.5]]
       },
-      sanctum: {
-        name: '星辉圣殿',
-        icon: 'crystal',
-        pin: [-14.2, 30.8, -42.2],
-        anchor: [-14.2, -42.2],
-        stroll: [[-12.5, -40.5], [-10.5, -38.8], [-14.5, -38.2], [-11.5, -42.2]]
+      cbd: {
+        name: '中央商务区',
+        icon: 'cbd',
+        anchor: [48, -18],
+        stroll: [[48, -18], [51, -16], [45, -16], [48, -14]]
       },
-      aerie: {
-        name: '云海观星阁',
-        icon: 'cloud',
-        pin: [14.2, 31.4, -42.2],
-        anchor: [14.2, -42.2],
-        stroll: [[12.5, -40.5], [10.5, -38.8], [14.5, -38.2], [11.5, -42.2]]
+      station: {
+        name: '明珠高铁站',
+        icon: 'station',
+        anchor: [62, 20],
+        stroll: [[62, 20], [59, 19], [65, 19], [62, 22]]
       },
       aetherGate: {
-        name: '云港广场',
+        name: '山腰缆车站',
         icon: 'sparkle',
-        anchor: [0, -29.2],
-        stroll: [[0, -29.2], [-3.2, -31.5], [3.2, -31.5], [0, -33.2]]
+        anchor: [68, 26],
+        stroll: [[68, 26], [66, 24.5], [70, 27.5]]
+      },
+      aerie: {
+        name: '山顶观海阁',
+        icon: 'cloud',
+        anchor: [94, 26],
+        stroll: [[94, 26], [92, 24.5], [96, 27.5]]
       }
     }
   }
 };
 
-const seaNodes = { buoy: [0, 12.5] };
+const seaNodes = { buoy: [0, 22] };
 const ferries = [['bayDock', 'buoy'], ['buoy', 'spireDock']];
 
-// Luminous diagonal Sky-Lift Energy Bridges connecting lower islands up to Aether floating archipelago!
-const skyNodes = {
-  skyWest: [-15.5, -19.5],
-  skyEast: [15.5, -19.5]
-};
-const skyLinks = [
-  ['mall', 'skyWest'],
-  ['skyWest', 'aetherGate'],
-  ['observatory', 'skyEast'],
-  ['skyEast', 'aetherGate']
-];
+// Cross-harbour cable-stayed bridge node (robot walks smoothly over the harbour deck!)
+const skyNodes = { bridgeMid: [0, -2] };
+const skyLinks = [];
 
 const nodeElevation = {};
 for (const d of Object.values(districts)) {
   for (const n of Object.keys(d.nodes)) nodeElevation[n] = d.elevation || 0;
 }
-Object.assign(nodeElevation, { buoy: -0.95, skyWest: 10.5, skyEast: 10.5 });
+Object.assign(nodeElevation, {
+  buoy: -0.95,
+  bridgeW: 1.6,
+  bridgeMid: 2.35,
+  bridgeE: 1.6,
+  observatory: 10.2,
+  northE: 2.8,
+  aetherGate: 5.8,
+  aerie: 10.6,
+  nexus: 0.85
+});
 
 function districtAt([x, z]) {
   return Object.values(districts).find(d => {
-    const dx = (x - d.origin[0]) / (d.radius[0] + 4);
-    const dz = (z - d.origin[1]) / (d.radius[1] + 4);
-    return dx * dx + dz * dz <= 1.05;
+    const dx = (x - d.origin[0]) / (d.radius[0] + 6);
+    const dz = (z - d.origin[1]) / (d.radius[1] + 6);
+    return dx * dx + dz * dz <= 1.08;
   });
 }
 

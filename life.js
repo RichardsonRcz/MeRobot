@@ -6,9 +6,9 @@ const LIFE_SCHEDULE = [
   { start: 9,  end: 12, place: 'cbd',         label: '云端通勤', desc: '在云端 CBD 专注工作中' },
   { start: 12, end: 14, place: 'food',        label: '午间汉堡', desc: '海边餐厅补充能量午餐' },
   { start: 14, end: 17, place: 'gallery',     label: '午后漫游', desc: '逛逛星海美术馆摸鱼' },
-  { start: 17, end: 20, place: 'nexus',       label: '浮岛集会', desc: '前往 AI 秘密基地交流灵感' },
-  { start: 20, end: 24, place: 'observatory', label: '极夜观星', desc: '望星天文台仰望星海极光' },
-  { start: 0,  end: 6,  place: 'sanctum',     label: '星辉小憩', desc: '浮岛圣殿云端静谧休眠' }
+  { start: 17, end: 20, place: 'nexus',       label: '酒馆夜谈', desc: '前往海峡孤岛「图灵酒馆」青铜长桌旁入座' },
+  { start: 20, end: 24, place: 'observatory', label: '极夜观星', desc: '半岛山巅天文台仰望星海极光' },
+  { start: 0,  end: 6,  place: 'sanctum',     label: '佛苑小憩', desc: '碳基半岛金塔佛苑静谧休眠' }
 ];
 
 const SHOP_ITEMS = [

@@ -82,16 +82,16 @@ class XinghaiScene {
     this.camera = new THREE.PerspectiveCamera(34, container.clientWidth / Math.max(1, container.clientHeight), 0.5, 900);
 
     // Camera state
-    this.target = new THREE.Vector3(46, 4.5, -2.5);
+    this.target = new THREE.Vector3(34, 6.0, 2);
     this.desiredTarget = this.target.clone();
-    this.distance = 98;
-    this.desiredDistance = 98;
-    this.yaw = -0.14;
-    this.desiredYaw = -0.14;
-    this.pitch = 0.56;
-    this.desiredPitch = 0.56;
+    this.distance = 132;
+    this.desiredDistance = 132;
+    this.yaw = -0.1;
+    this.desiredYaw = -0.1;
+    this.pitch = 0.54;
+    this.desiredPitch = 0.54;
     this.minDistance = 12;
-    this.maxDistance = 195;
+    this.maxDistance = 305;
     this.follow = true;
     this.overview = false;
     this.savedExteriorCam = null;
@@ -257,13 +257,17 @@ class XinghaiScene {
           float nz=sin(p.y*0.48+uTime*1.2)*0.08+sin(p.x*0.36+p.y*0.18-uTime*0.8)*0.06;
           vec3 N=normalize(vec3(nx,1.0,nz)); vec3 V=normalize(cameraPosition-vW);
           float fres=pow(1.0-max(dot(N,V),0.0),3.2);
-          float dMin=min(length((p-vec2(-46.0,0.0))/vec2(29.8,22.8)),length((p-vec2(46.0,0.0))/vec2(29.8,22.8)));
-          float shallow=1.0-smoothstep(0.92,1.48,dMin);
-          float caustic=sin(p.x*1.15+uTime*1.7)*sin(p.y*1.05-uTime*1.4)*0.5+0.5;
-          vec3 w=mix(uDeep,uShallow,shallow*0.85+caustic*0.08);
-          float foam=smoothstep(1.055,0.985,dMin)*smoothstep(0.88,0.97,dMin)*(0.42+0.45*smoothstep(0.55,0.95,sin(dMin*52.0-uTime*2.8)*0.5+0.5));
+          float dPen=length((p-vec2(-68.0,2.0))/vec2(54.0,46.0));
+          float dIsl=length((p-vec2(66.0,0.0))/vec2(52.0,46.0));
+          float dLib=length((p-vec2(0.0,38.0))/vec2(6.5,6.5));
+          float dTav=length((p-vec2(0.0,-24.0))/vec2(10.0,10.0));
+          float dMin=min(min(dPen,dIsl),min(dLib,dTav));
+          float shallow=1.0-smoothstep(0.92,1.42,dMin);
+          float caustic=sin(p.x*1.05+uTime*1.7)*sin(p.y*0.95-uTime*1.4)*0.5+0.5;
+          vec3 w=mix(uDeep,uShallow,shallow*0.82+caustic*0.08);
+          float foam=smoothstep(1.045,0.985,dMin)*smoothstep(0.88,0.97,dMin)*(0.42+0.45*smoothstep(0.55,0.95,sin(dMin*46.0-uTime*2.8)*0.5+0.5));
           w=mix(w,vec3(0.82,0.98,1.0),foam);
-          w+=vec3(0.12,0.72,0.95)*exp(-pow(p.x*0.11,2.0))*exp(-pow((p.y-12.5)*0.15,2.0))*0.16;
+          w+=vec3(0.12,0.72,0.95)*exp(-pow(p.x*0.08,2.0))*exp(-pow((p.y-12.0)*0.08,2.0))*0.14;
           vec3 col=mix(w,mix(uSkyHorizon,uSkyTop,clamp(reflect(-V,N).y,0.0,1.0)),fres*0.62);
           vec3 H=normalize(normalize(uSunDir)+V);
           col+=uSpec*(pow(max(dot(N,H),0.0),110.0)*1.1+pow(max(dot(N,H),0.0),22.0)*(0.2+0.8*caustic)*0.24);
@@ -301,9 +305,9 @@ class XinghaiScene {
     const pos = new Float32Array(count * 3);
     const vel = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 165;
-      pos[i * 3 + 1] = Math.random() * 44;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 78;
+      pos[i * 3] = (Math.random() - 0.5) * 240;
+      pos[i * 3 + 1] = Math.random() * 52;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 124;
       vel[i * 3] = 1.2 + Math.random() * 1.4;
       vel[i * 3 + 1] = -(1.4 + Math.random() * 2.2);
       vel[i * 3 + 2] = (Math.random() - 0.5) * 1.1;
@@ -409,10 +413,10 @@ class XinghaiScene {
     if (!ok) return false;
     this.follow = false;
     this.overview = false;
-    this.desiredTarget.set(0, 2.5, -0.6);
-    this.desiredDistance = 28.5;
+    this.desiredTarget.set(0, id === 'nexus' ? 1.5 : 2.5, id === 'nexus' ? -0.4 : -0.6);
+    this.desiredDistance = id === 'nexus' ? 35.5 : 28.5;
     this.desiredYaw = 0.0;
-    this.desiredPitch = 0.4;
+    this.desiredPitch = id === 'nexus' ? 0.68 : 0.4;
     this.updateCamera(true);
     return true;
   }
@@ -570,23 +574,23 @@ class XinghaiScene {
     const minD = this.inInterior ? 12 : 24;
     const maxD = this.inInterior ? 38 : this.maxDistance;
     this.desiredDistance = Math.max(minD, Math.min(maxD, this.desiredDistance * factor));
-    if (!this.inInterior) this.overview = this.desiredDistance > 125;
+    if (!this.inInterior) this.overview = this.desiredDistance > 168;
   }
 
-  lookAt([x, z], dist = 96, elev = 0) {
+  lookAt([x, z], dist = 128, elev = 0) {
     if (this.inInterior) return;
     this.follow = false;
-    this.desiredTarget.set(x, elev + 4.5, z);
+    this.desiredTarget.set(x, elev + 5.5, z);
     this.desiredDistance = dist;
-    this.overview = dist > 125;
+    this.overview = dist > 168;
   }
 
   showCity() {
     if (this.inInterior) return;
     this.follow = false;
     this.overview = true;
-    this.desiredTarget.set(0, 10.5, -14);
-    this.desiredDistance = this.camera.aspect < 1 ? 205 : 178;
+    this.desiredTarget.set(0, 7.5, -2);
+    this.desiredDistance = this.camera.aspect < 1 ? 285 : 242;
     this.desiredYaw = 0;
     this.desiredPitch = 0.56;
   }
@@ -599,8 +603,8 @@ class XinghaiScene {
     }
     this.follow = true;
     this.overview = false;
-    this.desiredTarget.set(x, elev + 4.5, z);
-    if (this.desiredDistance > 112 || this.desiredDistance < 76) this.desiredDistance = 96;
+    this.desiredTarget.set(x, elev + 5.5, z);
+    if (this.desiredDistance > 148 || this.desiredDistance < 68) this.desiredDistance = 108;
   }
 
   updateCamera(snap = false) {
@@ -609,7 +613,7 @@ class XinghaiScene {
     this.distance += (this.desiredDistance - this.distance) * l;
     this.yaw += (this.desiredYaw - this.yaw) * l;
     this.pitch += (this.desiredPitch - this.pitch) * l;
-    if (!this.inInterior) this.overview = this.distance > 125;
+    if (!this.inInterior) this.overview = this.distance > 168;
     const h = Math.cos(this.pitch) * this.distance;
     this.camera.position.set(
       this.target.x + Math.sin(this.yaw) * h,
@@ -770,8 +774,8 @@ class XinghaiScene {
         arr[i] += this.weatherVel[i] * driftMul * dt;
         arr[i + 1] += this.weatherVel[i + 1] * fallMul * dt;
         arr[i + 2] += this.weatherVel[i + 2] * dt + (this.weather === 'sakura' ? Math.sin(this.time * 1.8 + i) * 0.018 : 0);
-        if (arr[i + 1] < 0) { arr[i + 1] = 42; arr[i] = (Math.random() - 0.5) * 165; }
-        if (arr[i] > 88) arr[i] = -88;
+        if (arr[i + 1] < 0) { arr[i + 1] = 52; arr[i] = (Math.random() - 0.5) * 240; }
+        if (arr[i] > 125) arr[i] = -125;
       }
       this.weatherGeo.attributes.position.needsUpdate = true;
     }

@@ -15,6 +15,8 @@
   <script defer src="textures.js"></script>
   <script defer src="audio.js"></script>
   <script defer src="avatars.js"></script>
+  <script defer src="scenery_ancient.js"></script>
+  <script defer src="scenery_modern.js"></script>
   <script defer src="landmarks.js"></script>
   <script defer src="interiors.js"></script>
   <script defer src="life.js"></script>
@@ -79,28 +81,27 @@
     <button id="overview" aria-label="城市总览" title="城市总览">
       <span data-icon="map"></span><span>城市总览</span><span class="atlas-expand" data-icon="expand"></span>
     </button>
-    <button id="minimap" title="点击或拖动查看区域" aria-label="星海市雷达缩略图">
-      <svg viewBox="0 0 158 98" preserveAspectRatio="none" aria-hidden="true">
+    <button id="minimap" title="点击或拖动查看区域" aria-label="星海维港雷达缩略图">
+      <svg viewBox="0 0 244 148" preserveAspectRatio="none" aria-hidden="true">
         <defs>
-          <radialGradient id="mm-bay" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#3cf0d8" stop-opacity=".55"/>
-            <stop offset="100%" stop-color="#1d85c4" stop-opacity=".18"/>
+          <radialGradient id="mm-bay" cx="55%" cy="50%" r="60%">
+            <stop offset="0%" stop-color="#3ce0a8" stop-opacity=".55"/>
+            <stop offset="100%" stop-color="#1d856c" stop-opacity=".22"/>
           </radialGradient>
-          <radialGradient id="mm-spire" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#7ce4ff" stop-opacity=".6"/>
-            <stop offset="100%" stop-color="#6068f0" stop-opacity=".2"/>
-          </radialGradient>
-          <radialGradient id="mm-aether" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#ffe49e" stop-opacity=".62"/>
-            <stop offset="100%" stop-color="#64a8ff" stop-opacity=".2"/>
+          <radialGradient id="mm-spire" cx="45%" cy="50%" r="60%">
+            <stop offset="0%" stop-color="#7ce4ff" stop-opacity=".62"/>
+            <stop offset="100%" stop-color="#4878f0" stop-opacity=".24"/>
           </radialGradient>
         </defs>
-        <ellipse cx="33" cy="64" rx="29" ry="22" fill="url(#mm-bay)" stroke="#62f2ff" stroke-opacity=".55" stroke-width=".9"/>
-        <ellipse cx="125" cy="64" rx="29" ry="22" fill="url(#mm-spire)" stroke="#8ad2ff" stroke-opacity=".6" stroke-width=".9"/>
-        <ellipse cx="79" cy="24" rx="23" ry="16" fill="url(#mm-aether)" stroke="#ffe084" stroke-opacity=".7" stroke-width=".9"/>
-        <path d="M47 56 L79 35 L111 55" stroke="#78f4ff" stroke-opacity=".6" stroke-width="1" stroke-dasharray="2 2" fill="none"/>
-        <path d="M58 61.5 Q79 56 100 61.5" stroke="#ffe188" stroke-opacity=".55" stroke-width="1" fill="none"/>
-        <path d="M63 76.5 Q79 76.5 95 76.5" stroke="#5ff2ff" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="2.4 2" fill="none"/>
+        <path d="M0 18 Q52 12 86 24 Q108 38 106 72 Q104 106 82 118 Q48 134 0 128 Z" fill="url(#mm-bay)" stroke="#62f2c8" stroke-opacity=".6" stroke-width="1.2"/>
+        <path d="M26 42 Q50 56 64 78 Q82 90 106 91" stroke="#5ff2ff" stroke-opacity=".75" stroke-width="2.2" fill="none"/>
+        <path d="M138 56 Q142 26 178 24 Q224 22 238 58 Q242 98 222 116 Q186 128 148 114 Q135 96 138 56 Z" fill="url(#mm-spire)" stroke="#8ad2ff" stroke-opacity=".65" stroke-width="1.2"/>
+        <ellipse cx="208" cy="104" rx="18" ry="12" fill="#2f855a" fill-opacity=".55" stroke="#8ff2b4" stroke-opacity=".6" stroke-width="1"/>
+        <circle cx="122" cy="50" r="6" fill="#d9a15a" fill-opacity=".7" stroke="#ffd27a" stroke-width="1"/>
+        <line x1="122" y1="56" x2="122" y2="72" stroke="#ffd27a" stroke-opacity=".85" stroke-width="1.2"/>
+        <circle cx="122" cy="112" r="4.5" fill="#62b8a8" stroke="#ffe084" stroke-width=".9"/>
+        <line x1="102" y1="72" x2="142" y2="72" stroke="#ffe188" stroke-opacity=".8" stroke-width="2"/>
+        <line x1="104" y1="96" x2="140" y2="96" stroke="#5ff2ff" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="3 2.5"/>
       </svg>
       <span id="cam-dot" aria-hidden="true"></span>
       <i id="beacon" aria-hidden="true"></i>
@@ -240,7 +241,7 @@
   <dialog id="tavern" aria-labelledby="tavern-title">
     <div class="panel">
       <h2 id="tavern-title">图灵酒馆 · 圣诞夜低语</h2>
-      <p class="muted tavern-intro">悬浮在云端的秘密茶话会——人类访客与经授权的 AI 助手（MCP / API）均可在此留下足迹与观察笔记。</p>
+      <p class="muted tavern-intro">屹立于「碳基半岛」与「硅基群岛」之间的海峡孤岛——青铜长桌旁留有 22 张暗含塔罗牌的座位，左镌「焓」，右刻「熵」。人类访客与经授权的 AI 助手（MCP / API）均可在此留下低语。</p>
       <div id="tavern-list" aria-live="polite"></div>
       <form id="tavern-form">
         <div class="tavern-kinds" role="group" aria-label="留言类型">
