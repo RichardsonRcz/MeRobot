@@ -21,7 +21,8 @@ create table if not exists public.robots (
     place in (
       'school', 'cbd', 'mall', 'park', 'food', 'tower', 'plaza',
       'observatory', 'crystal', 'gallery', 'station', 'forum',
-      'aetherGate', 'sanctum', 'aerie', 'nexus'
+      'aetherGate', 'sanctum', 'aerie', 'nexus',
+      'roseport', 'sunfield', 'moonbay', 'starhill', 'everwood', 'bellport'
     )
   ),
   constraint robots_interior_valid check (
@@ -97,7 +98,8 @@ create table if not exists public.tavern_notes (
     place in (
       'school', 'cbd', 'mall', 'park', 'food', 'tower', 'plaza',
       'observatory', 'crystal', 'gallery', 'station', 'forum',
-      'aetherGate', 'sanctum', 'aerie', 'nexus'
+      'aetherGate', 'sanctum', 'aerie', 'nexus',
+      'roseport', 'sunfield', 'moonbay', 'starhill', 'everwood', 'bellport'
     )
   ),
   constraint tavern_source_valid check (source in ('visitor', 'agent_mcp', 'founder'))

@@ -6,14 +6,14 @@ const MOODS = {
   day: {
     label: '晴昼', icon: 'sun',
     skyTop: 0x1674d6, skyMid: 0x5ccdf9, skyHorizon: 0xe6f8ff,
-    sunDir: [0.5, 0.65, 0.58], sunColor: 0xfff8e8, sunGlow: 0xffeab8,
+    sunDir: [-0.56, 0.94, 0.55], sunColor: 0xfff8e8, sunGlow: 0xffeab8,
     keyColor: 0xfff9ee, keyInt: 2.55,
-    hemiSky: 0xa6e8ff, hemiGround: 0x4b94ad, hemiInt: 1.32,
-    rimColor: 0x70efff, rimInt: 0.72,
+    hemiSky: 0xfffaff, hemiGround: 0xa8a4c6, hemiInt: 1.58,
+    rimColor: 0xaddaff, rimInt: 0.52,
     fogColor: 0xc9effd, fogDensity: 0.0029,
-    waterDeep: 0x0f72b8, waterShallow: 0x2de6f0, waterSpec: 0xfff8e0,
+    waterDeep: 0x437faf, waterShallow: 0x68dbcb, waterSpec: 0xfff8e0,
     emissiveBoost: 0.5, auroraAlpha: 0.0, starAlpha: 0.0,
-    exposure: 1.12, beamAlpha: 0.05
+    exposure: 0.96, beamAlpha: 0.05
   },
   dusk: {
     label: '星暮', icon: 'sun',
@@ -52,7 +52,7 @@ class XinghaiScene {
   constructor(container, hooks = {}) {
     this.container = container;
     this.hooks = hooks;
-    this.moodName = 'dusk';
+    this.moodName = 'day';
     this.weather = 'sakura';
     this.time = 0;
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -73,25 +73,25 @@ class XinghaiScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = MOODS.dusk.exposure;
+    this.renderer.toneMappingExposure = MOODS.day.exposure;
     if (THREE.SRGBColorSpace) this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.prepend(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(MOODS.dusk.fogColor, MOODS.dusk.fogDensity);
-    this.camera = new THREE.PerspectiveCamera(34, container.clientWidth / Math.max(1, container.clientHeight), 0.5, 900);
+    this.scene.fog = new THREE.FogExp2(MOODS.day.fogColor, MOODS.day.fogDensity);
+    this.camera = new THREE.PerspectiveCamera(34, container.clientWidth / Math.max(1, container.clientHeight), 0.5, 3500);
 
     // Camera state
     this.target = new THREE.Vector3(34, 6.0, 2);
     this.desiredTarget = this.target.clone();
-    this.distance = 132;
-    this.desiredDistance = 132;
-    this.yaw = -0.1;
-    this.desiredYaw = -0.1;
-    this.pitch = 0.54;
-    this.desiredPitch = 0.54;
+    this.distance = 34;
+    this.desiredDistance = 34;
+    this.yaw = 0.28;
+    this.desiredYaw = 0.28;
+    this.pitch = 0.73;
+    this.desiredPitch = 0.73;
     this.minDistance = 12;
-    this.maxDistance = 305;
+    this.maxDistance = 2500;
     this.follow = true;
     this.overview = false;
     this.savedExteriorCam = null;
@@ -193,7 +193,8 @@ class XinghaiScene {
     this.keyLight.shadow.camera.far = 230;
     const sc = 88;
     Object.assign(this.keyLight.shadow.camera, { left: -sc, right: sc, top: sc * 0.7, bottom: -sc * 0.7 });
-    this.keyLight.shadow.bias = -0.0005;
+    this.keyLight.shadow.bias = -0.00018;
+    this.keyLight.shadow.normalBias = .058;
     this.rimLight = new THREE.DirectionalLight(0x4ae8ff, 1.0);
     this.rimLight.position.set(-60, 42, -55);
     this.scene.add(this.hemi, this.keyLight, this.rimLight);
@@ -232,6 +233,7 @@ class XinghaiScene {
             if(st>0.9965) col+=vec3(0.88,0.95,1.0)*uStars*(0.55+0.45*sin(uTime*2.6+st*900.0))*smoothstep(0.03,0.25,d.y)*1.1;
           }
           gl_FragColor=vec4(col,1.0);
+          #include <colorspace_fragment>
         }`
     });
     this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), mat));
@@ -262,10 +264,13 @@ class XinghaiScene {
           float dLib=length((p-vec2(0.0,38.0))/vec2(6.5,6.5));
           float dTav=length((p-vec2(0.0,-24.0))/vec2(10.0,10.0));
           float dMin=min(min(dPen,dIsl),min(dLib,dTav));
+          vec2 island=abs(p);
+          dMin=min(dMin,length((island-vec2(62.,100.))/vec2(54.,42.)));
+          dMin=min(dMin,length((island-vec2(185.,0.))/vec2(54.,42.)));
           float shallow=1.0-smoothstep(0.92,1.42,dMin);
-          float caustic=sin(p.x*1.05+uTime*1.7)*sin(p.y*0.95-uTime*1.4)*0.5+0.5;
-          vec3 w=mix(uDeep,uShallow,shallow*0.82+caustic*0.08);
-          float foam=smoothstep(1.045,0.985,dMin)*smoothstep(0.88,0.97,dMin)*(0.42+0.45*smoothstep(0.55,0.95,sin(dMin*46.0-uTime*2.8)*0.5+0.5));
+          float caustic=sin(p.x*.82+sin(p.y*.52)+uTime*1.7)*sin(p.y*2.6+sin(p.x*.56)-uTime*1.4)*0.5+0.5;
+          vec3 w=mix(uDeep,uShallow,shallow*0.82+caustic*0.045);
+          float foam=(1.0-smoothstep(.985,1.07,dMin))*smoothstep(0.88,0.97,dMin)*(0.42+0.45*smoothstep(0.55,0.95,sin(dMin*46.0-uTime*2.8)*0.5+0.5));
           w=mix(w,vec3(0.82,0.98,1.0),foam);
           w+=vec3(0.12,0.72,0.95)*exp(-pow(p.x*0.08,2.0))*exp(-pow((p.y-12.0)*0.08,2.0))*0.14;
           vec3 col=mix(w,mix(uSkyHorizon,uSkyTop,clamp(reflect(-V,N).y,0.0,1.0)),fres*0.62);
@@ -273,9 +278,10 @@ class XinghaiScene {
           col+=uSpec*(pow(max(dot(N,H),0.0),110.0)*1.1+pow(max(dot(N,H),0.0),22.0)*(0.2+0.8*caustic)*0.24);
           col=mix(col,uFogColor,clamp(1.0-exp(-pow(length(cameraPosition-vW)*uFogDensity,2.0)),0.0,1.0));
           gl_FragColor=vec4(col,1.0);
+          #include <colorspace_fragment>
         }`
     });
-    const geo = new THREE.PlaneGeometry(760, 760, 88, 88);
+    const geo = new THREE.PlaneGeometry(4500, 4500, 88, 88);
     geo.rotateX(-Math.PI / 2);
     const ocean = new THREE.Mesh(geo, mat);
     ocean.position.y = -0.35;
@@ -294,7 +300,7 @@ class XinghaiScene {
       this.avCrafts.push({
         obj: craft, cx: i % 3 === 0 ? 0 : (i % 2 === 0 ? -46 : 46), cz: -2 + ((i % 5) - 2) * 3.5,
         rx: i % 3 === 0 ? 52 : 18 + (i % 6) * 8.5, rz: i % 3 === 0 ? 15 : (18 + (i % 6) * 8.5) * 0.62,
-        y: 12.5 + (i % 7) * 2.6, speed: (0.14 + (i % 4) * 0.045) * (i % 2 === 0 ? 1 : -1), phase: (i / 18) * Math.PI * 2
+        y: 24 + (i % 7) * 2.6, speed: (0.14 + (i % 4) * 0.045) * (i % 2 === 0 ? 1 : -1), phase: (i / 18) * Math.PI * 2
       });
     }
   }
@@ -398,6 +404,7 @@ class XinghaiScene {
     this.oceanUniforms.uFogColor.value.setHex(m.fogColor);
     this.oceanUniforms.uFogDensity.value = m.fogDensity;
     this.emissiveMats.forEach(item => { item.mat.emissiveIntensity = item.base * m.emissiveBoost; });
+    for (const mat of this.city.art.plants) mat.color.setHex({ day: 0xffffff, dusk: 0xe4bad1, night: 0x748dcc }[moodKey]);
     if (this.city.beamMat) this.city.beamMat.opacity = m.beamAlpha;
     if (this.city.skyBeamMat) this.city.skyBeamMat.opacity = m.beamAlpha * 1.15;
     document.body.dataset.mood = moodKey;
@@ -547,8 +554,8 @@ class XinghaiScene {
         const speed = this.desiredDistance * 0.00165;
         const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
         const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
-        this.desiredTarget.x = Math.max(-88, Math.min(88, this.desiredTarget.x - (dx * rx - dy * fx) * speed));
-        this.desiredTarget.z = Math.max(-42, Math.min(42, this.desiredTarget.z - (dx * rz - dy * fz) * speed));
+        this.desiredTarget.x = Math.max(worldBounds.minX, Math.min(worldBounds.maxX, this.desiredTarget.x - (dx * rx - dy * fx) * speed));
+        this.desiredTarget.z = Math.max(worldBounds.minZ, Math.min(worldBounds.maxZ, this.desiredTarget.z - (dx * rz - dy * fz) * speed));
       }
       prev.x = e.clientX; prev.y = e.clientY;
     });
@@ -565,7 +572,9 @@ class XinghaiScene {
 
   resize() {
     const w = this.container.clientWidth, h = Math.max(1, this.container.clientHeight);
+    const fitWorld = this.overview && this.desiredDistance > 400;
     this.camera.aspect = w / h;
+    if (fitWorld) this.showCity();
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
   }
@@ -590,9 +599,9 @@ class XinghaiScene {
     this.follow = false;
     this.overview = true;
     this.desiredTarget.set(0, 7.5, -2);
-    this.desiredDistance = this.camera.aspect < 1 ? 285 : 242;
+    this.desiredDistance = Math.min(this.maxDistance, Math.max(490, 880 / this.camera.aspect));
     this.desiredYaw = 0;
-    this.desiredPitch = 0.56;
+    this.desiredPitch = 1.04;
   }
 
   locate([x, z], elev = 0) {
@@ -604,7 +613,11 @@ class XinghaiScene {
     this.follow = true;
     this.overview = false;
     this.desiredTarget.set(x, elev + 5.5, z);
-    if (this.desiredDistance > 148 || this.desiredDistance < 68) this.desiredDistance = 108;
+    if (this.desiredDistance > 68) {
+      this.desiredDistance = 34;
+      this.desiredYaw = .28;
+      this.desiredPitch = .73;
+    }
   }
 
   updateCamera(snap = false) {
@@ -722,6 +735,8 @@ class XinghaiScene {
   render(walker, dt, peers = null) {
     this.time += this.reducedMotion ? dt * 0.15 : dt;
     this.updateCamera(false);
+    const haze = MOODS[this.moodName].fogDensity * Math.min(1, 150 / this.distance);
+    this.scene.fog.density = this.oceanUniforms.uFogDensity.value = haze;
     this.syncRemoteAvatars(peers, dt);
 
     if (this.inInterior) {

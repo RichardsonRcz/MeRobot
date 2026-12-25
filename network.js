@@ -66,9 +66,9 @@ class OnlineWorld {
     if (Array.from(message).length > 512 || (allowedRegex && !allowedRegex.test(message))) message = '';
     const place = validPlaces && Object.hasOwn(validPlaces, raw.place) ? raw.place : 'forum';
     const interior = raw.interior && validInteriors && Object.hasOwn(validInteriors, raw.interior) ? raw.interior : null;
-    const x = Number.isFinite(raw.x) ? Math.max(-95, Math.min(95, raw.x)) : 46;
+    const x = Number.isFinite(raw.x) ? Math.max(worldBounds.minX, Math.min(worldBounds.maxX, raw.x)) : 46;
     const y = Number.isFinite(raw.y) ? Math.max(-2, Math.min(35, raw.y)) : 1.05;
-    const z = Number.isFinite(raw.z) ? Math.max(-75, Math.min(55, raw.z)) : 0.5;
+    const z = Number.isFinite(raw.z) ? Math.max(worldBounds.minZ, Math.min(worldBounds.maxZ, raw.z)) : 0.5;
     const heading = Number.isFinite(raw.heading) ? raw.heading : 0;
     const sailing = Boolean(raw.sailing);
     const flying = Boolean(raw.flying);

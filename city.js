@@ -4,7 +4,7 @@
 // West (`bay` ID kept for cloud save compatibility): 碳基半岛 (Mountains, winding river, Chinese/Egyptian/Mayan/Thai heritage).
 // East (`spire` ID kept for cloud save compatibility): 硅基群岛 (21st-century world landmarks, theme park, full urban life, Peak AI Base).
 // Minimal labels policy: ONLY the 7 enterable interior landmarks define `pin` so the skyline stays crisp and uncluttered.
-const worldBounds = { width: 244, depth: 148, minX: -122, maxX: 122, minZ: -74, maxZ: 74 };
+const worldBounds = { width: 488, depth: 296, minX: -244, maxX: 244, minZ: -148, maxZ: 148 };
 
 const districts = {
   bay: {
@@ -108,7 +108,7 @@ const districts = {
       // Victoria Peak scenic lookout trail
       aetherGate: [68, 26],      // Peak Tram mid terrace (elev 5.8, unlabeled)
       aerie: [94, 26],           // Peak East lookout (elev 10.6, unlabeled)
-      nexus: [0, -24]            // ENTERABLE + LABELED: 图灵酒馆 (Standalone Harbour Sanctuary Islet between Carbon & Silicon!)
+      nexus: [0, -22.5]            // ENTERABLE + LABELED: 图灵酒馆 (Standalone Harbour Sanctuary Islet between Carbon & Silicon!)
     },
     paths: [
       ['bridgeE', 'forum', 'mall', 'food', 'station'],
@@ -127,7 +127,7 @@ const districts = {
       crystal: {
         name: '星晶大厦',
         icon: 'crystal',
-        pin: [44, 24.5, -10],
+        pin: [44, 21, -15.7],
         anchor: [44, -10],
         interior: 'crystal',
         stroll: [[44, -10], [47, -8.5], [41, -8], [45, -6.5]]
@@ -135,7 +135,7 @@ const districts = {
       mall: {
         name: '星光商场',
         icon: 'mall',
-        pin: [42, 13.2, 6],
+        pin: [43, 10, 1],
         anchor: [42, 6],
         interior: 'mall',
         stroll: [[42, 6], [45, 7.5], [39, 7.5], [42, 9.2]]
@@ -143,7 +143,7 @@ const districts = {
       gallery: {
         name: '星海美术馆',
         icon: 'gallery',
-        pin: [32, 11.2, 18],
+        pin: [31, 11, 12],
         anchor: [32, 18],
         interior: 'gallery',
         stroll: [[32, 18], [29, 17], [35, 17.5], [32, 20.5]]
@@ -151,7 +151,7 @@ const districts = {
       food: {
         name: '汉堡餐厅',
         icon: 'food',
-        pin: [54, 10.8, 14],
+        pin: [54, 9.5, 10],
         anchor: [54, 14],
         interior: 'food',
         stroll: [[54, 14], [51, 13], [57, 13], [54, 16.5]]
@@ -159,7 +159,7 @@ const districts = {
       school: {
         name: '樱花学校',
         icon: 'school',
-        pin: [74, 12.8, 4],
+        pin: [74, 12, -1.6],
         anchor: [74, 4],
         interior: 'school',
         stroll: [[74, 4], [71, 5.8], [77, 5.5], [74, 7.5]]
@@ -167,16 +167,16 @@ const districts = {
       nexus: {
         name: '图灵酒馆',
         icon: 'nexus',
-        pin: [0, 14.5, -24],
-        anchor: [0, -24],
+        pin: [0, 14.5, -26.5],
+        anchor: [0, -22.5],
         interior: 'nexus',
-        stroll: [[0, -24], [-2.8, -21.5], [2.8, -21.5], [0, -19.5]]
+        stroll: [[0, -22.5], [-2.8, -21.5], [2.8, -21.5], [0, -19.5]]
       },
       forum: {
         name: '维港中心大道',
         icon: 'star',
         anchor: [34, -2],
-        stroll: [[34, -2], [37, 0.5], [31, -4], [34, 1.5]]
+        stroll: [[34, -2], [36, -.3], [33, -4], [34, 1.5]]
       },
       cbd: {
         name: '中央商务区',
@@ -213,10 +213,39 @@ const ferries = [['bayDock', 'buoy'], ['buoy', 'spireDock']];
 const skyNodes = { bridgeMid: [0, -2] };
 const skyLinks = [];
 
+// Outer islands share a travel tab. Each has a pier and a walkable village square.
+const islands = [
+  ['roseport', '蔷薇港', -62, 100, 'sakura'],
+  ['sunfield', '向阳牧场', 62, 100, 'sun'],
+  ['moonbay', '月白湾', -62, -100, 'moon'],
+  ['starhill', '繁星丘', 62, -100, 'star'],
+  ['everwood', '常青林', -185, 0, 'park'],
+  ['bellport', '风铃港', 185, 0, 'tower']
+];
+const coast = districts.coast = {
+  id: 'coast', name: '远海群岛', origin: [-62, 100], center: 'roseport',
+  symbol: 'star', nodes: {}, paths: [], landmarks: {}
+};
+Object.assign(seaNodes, { northSea: [10, -54], channel: [10, 8], southSea: [9, 54] });
+ferries.push(['buoy', 'channel'], ['channel', 'northSea'], ['buoy', 'southSea']);
+for (const [id, name, x, z, icon] of islands) {
+  const sign = Math.sign(z) || -1;
+  const dock = id + 'Dock';
+  coast.nodes[dock] = [x, z - sign * 41];
+  coast.nodes[id] = [x, z];
+  coast.paths.push([dock, id]);
+  const junction = id + 'Sea';
+  seaNodes[junction] = [x, z < 0 ? -54 : 54];
+  ferries.push([z < 0 ? 'northSea' : 'southSea', junction], [junction, dock]);
+  coast.landmarks[id] = {name, icon, anchor: [x, z], pin: [x, 10, z - 6],
+    stroll: [[x, z], [x - 3, z + 2], [x + 3, z + 1]]};
+}
+
 const nodeElevation = {};
 for (const d of Object.values(districts)) {
   for (const n of Object.keys(d.nodes)) nodeElevation[n] = d.elevation || 0;
 }
+for (const key of Object.keys(seaNodes)) nodeElevation[key] = -.95;
 Object.assign(nodeElevation, {
   buoy: -0.95,
   bridgeW: 1.6,
@@ -231,6 +260,7 @@ Object.assign(nodeElevation, {
 
 function districtAt([x, z]) {
   return Object.values(districts).find(d => {
+    if (d === coast) return islands.some(([, , cx, cz]) => Math.hypot((x - cx) / 54, (z - cz) / 42) <= 1.05);
     const dx = (x - d.origin[0]) / (d.radius[0] + 6);
     const dz = (z - d.origin[1]) / (d.radius[1] + 6);
     return dx * dx + dz * dz <= 1.08;

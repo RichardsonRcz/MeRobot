@@ -17,6 +17,10 @@ const AncientScenery = {
     this.buildThaiQuarter(builder, g);
     this.buildMountainObservatory(builder, g);
     this.buildPeninsulaFoliage(builder, g);
+    builder.art.path(g, -32, -2, 17, 12);
+    builder.art.garden(g, [[-25, -6, 7, 1], [-31, -8, 5], [-40, 1, 6, 1], [-27, 6, 5],
+      [-37, 7, 6, 1], [-45, -3, 4.5], [-56, 10, 5, 1], [-34, 24, 5.5], [-43, 28, 5.5, 1]],
+      [[-35, -4], [-29, -4], [-36, 3], [-28, 3], [-46, 8], [-35, 31]]);
   },
 
   buildPeninsulaLand(builder, g) {
@@ -42,7 +46,7 @@ const AncientScenery = {
     // Lush emerald top surface cleanly covering seawall
     const topGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.48, bevelEnabled: false });
     topGeo.rotateX(-Math.PI / 2);
-    const top = new THREE.Mesh(topGeo, mats.grass);
+    const top = new THREE.Mesh(topGeo, builder.art.turf);
     top.position.y = 0.52; // Top sits at y = 1.00, exact silhouette match with seawall bevel rim
     top.receiveShadow = true;
     g.add(top);
@@ -254,8 +258,8 @@ const AncientScenery = {
   buildChineseQuarter(builder, g) {
     // Heritage Chinese Imperial Palace Hall + 7-tier Pagoda + Vermilion Paifang Gate + Lotus Pavilion!
     const redMat = new THREE.MeshStandardMaterial({ color: 0xb8292f, roughness: 0.48, emissive: 0x3b0a0c, emissiveIntensity: 0.14 });
-    const goldTile = new THREE.MeshStandardMaterial({ color: 0xf2b93c, roughness: 0.28, metalness: 0.55, emissive: 0x5c3c08, emissiveIntensity: 0.22 });
-    const marble = new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.55 });
+    const goldTile = builder.art.roof;
+    const marble = builder.art.ashlar;
     const darkRoof = new THREE.MeshStandardMaterial({ color: 0x2c3c4f, roughness: 0.55 });
 
     // 1. Forbidden City–style Imperial Hall at (-40, -10)
@@ -533,9 +537,10 @@ const AncientScenery = {
   buildMountainObservatory(builder, g) {
     // ENTERABLE + LABELED: 望星天文台 (`observatory`) perched dramatically on the peninsula mountain ridge!
     const obs = new THREE.Group();
-    obs.position.set(-50, 10.7, -34);
+    obs.position.set(-50, 10.7, -39.5);
+    builder.art.mesh(g, new THREE.CylinderGeometry(6, 8, 11, 24), builder.art.ashlar, -50, 5.5, -39.5);
 
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.9, 3.8, 24), builder.mats.titanium);
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.9, 3.8, 24), builder.art.ashlar);
     drum.position.y = 1.9;
     drum.castShadow = true;
     obs.add(drum);

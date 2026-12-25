@@ -43,16 +43,13 @@ const ModernScenery = {
 
     const topGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.48, bevelEnabled: false });
     topGeo.rotateX(-Math.PI / 2);
-    const top = new THREE.Mesh(topGeo, mats.grass);
+    const top = new THREE.Mesh(topGeo, builder.art.turf);
     top.position.y = 0.52; // Top sits at y = 1.00, exact silhouette match with seawall bevel rim
     top.receiveShadow = true;
     g.add(top);
 
-    // Concrete urban podium slabs for the dense CBD & commercial heart
-    const citySlab = new THREE.Mesh(new THREE.BoxGeometry(58, 0.24, 42), new THREE.MeshStandardMaterial({ color: 0x3b4d68, roughness: 0.62, metalness: 0.12 }));
-    citySlab.position.set(48, 0.9, -10); // Top at y = 1.02
-    citySlab.receiveShadow = true;
-    g.add(citySlab);
+    builder.art.path(g, 48, -10, 58, 42);
+    builder.art.path(g, 38, 12, 23, 10, 0, 1.022);
 
     // Ferry pier facing Peninsula across Victoria Harbour
     const pier = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.9, 4.4), mats.titanium);
@@ -120,7 +117,7 @@ const ModernScenery = {
 
     // 1. 上海 · 东方明珠塔 (Oriental Pearl Tower) at (26, -14)
     const pearl = new THREE.Group();
-    pearl.position.set(26, 1.0, -14);
+    pearl.position.set(25, 1.0, -20);
     const pinkMat = new THREE.MeshStandardMaterial({ color: 0xff6b9e, emissive: 0x801842, emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.55 });
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2;
@@ -177,7 +174,7 @@ const ModernScenery = {
 
     // 4. 香港 · 国际金融中心 IFC (Two IFC sleek vertical setbacks) at (36, -2)
     const ifc = new THREE.Group();
-    ifc.position.set(36, 1.0, -2);
+    ifc.position.set(36, 1.0, -29);
     const ifcBase = new THREE.Mesh(new THREE.BoxGeometry(4.4, 15.5, 4.4), mats.towerAzure); ifcBase.position.y = 7.75; ifcBase.castShadow = true;
     const ifcMid = new THREE.Mesh(new THREE.BoxGeometry(3.8, 5.8, 3.8), mats.towerTeal); ifcMid.position.y = 18.4;
     const ifcCrown = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.2, 2.5, 8), mats.titanium); ifcCrown.position.y = 22.4;
@@ -227,8 +224,8 @@ const ModernScenery = {
 
     // 8. 伦敦 · 大本钟 (Elizabeth Tower) at (26, 4)
     const bben = new THREE.Group();
-    bben.position.set(26, 1.0, 4);
-    const goldStone = new THREE.MeshStandardMaterial({ color: 0xd8bc86, roughness: 0.62 });
+    bben.position.set(21.5, 1.0, 5);
+    const goldStone = builder.art.ashlar;
     const bbShaft = new THREE.Mesh(new THREE.BoxGeometry(2.4, 11.2, 2.4), goldStone); bbShaft.position.y = 5.6; bbShaft.castShadow = true;
     const bbClock = new THREE.Mesh(new THREE.BoxGeometry(2.75, 2.75, 2.75), goldStone); bbClock.position.y = 11.6;
     const faceMat = new THREE.MeshBasicMaterial({ color: 0xfff1bf });
@@ -367,11 +364,11 @@ const ModernScenery = {
     // 1. CBD supporting glass skyscrapers flanking Star Crystal & BoC
     const cbdTowers = [
       [35, -18, 4.2, 13.5, mats.towerTeal],
-      [44, -18, 3.8, 17.0, mats.towerAzure],
+      [47, -22, 3.8, 17.0, mats.towerAzure],
       [58, -10, 4.0, 14.2, mats.towerRose],
       [49, -6, 3.6, 12.0, mats.towerGold],
       [60, -18, 3.5, 15.6, mats.towerAzure],
-      [35, -8, 3.4, 11.4, mats.towerRose]
+      [39, -21, 3.4, 11.4, mats.towerRose]
     ];
     cbdTowers.forEach(([x, z, w, h, m]) => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), m);
@@ -390,7 +387,8 @@ const ModernScenery = {
       [94, 4, 14.0], [88, 10, 11.8], [98, 2, 12.2]
     ];
     resCoords.forEach(([x, z, h], idx) => {
-      const rm = new THREE.MeshStandardMaterial({ color: resColors[idx % resColors.length], roughness: 0.6 });
+      const rm = builder.art.windows.clone();
+      rm.color.setHex(resColors[idx % resColors.length]);
       const tower = new THREE.Mesh(new THREE.BoxGeometry(3.4, h, 2.8), rm);
       tower.position.set(x, 1.0 + h / 2, z);
       tower.castShadow = true;
@@ -518,69 +516,22 @@ const ModernScenery = {
   buildEnterableLandmarks(builder, g) {
     const mats = builder.mats;
 
-    // 1. 星晶大厦 (`crystal`, CBD Core) at (44, -10)
-    const cry = new THREE.Group();
-    cry.position.set(44, 1.0, -10);
-    const cBase = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.4, 1.4, 8), mats.titanium); cBase.position.y = 0.7;
-    const cTower = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 17.5, 6), mats.glassSapphire); cTower.position.y = 10.0; cTower.castShadow = true;
-    const cTop = new THREE.Mesh(new THREE.OctahedronGeometry(2.4, 0), mats.cyanGlow); cTop.scale.set(1, 1.9, 1); cTop.position.y = 20.6;
-    cry.add(cBase, cTower, cTop);
-    builder.rotators.push({ obj: cTop, axis: 'y', speed: 0.65 });
-    builder.addGlowSprite(cry, builder.tex.glowCyan, 9.5, 0, 20.6, 0, 0.65);
-    builder.tagInteractable(cry, { type: 'landmark', place: 'crystal', interior: 'crystal' });
-    g.add(cry);
-
-    // 2. 星光商场 (`mall`) at (42, 6)
-    const mall = new THREE.Group();
-    mall.position.set(42, 1.0, 6);
-    const mBody = new THREE.Mesh(new THREE.BoxGeometry(9.2, 4.8, 7.2), mats.titanium); mBody.position.y = 2.4; mBody.castShadow = true;
-    const mGlass = new THREE.Mesh(new THREE.BoxGeometry(8.2, 3.2, 7.4), mats.towerRose); mGlass.position.y = 2.5;
-    const mDome = new THREE.Mesh(new THREE.SphereGeometry(3.1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mats.glassClear); mDome.position.y = 4.8;
-    const mSign = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.14, 8, 32), mats.roseGlow); mSign.rotation.x = Math.PI / 2; mSign.position.y = 5.0;
-    mall.add(mBody, mGlass, mDome, mSign);
-    builder.tagInteractable(mall, { type: 'landmark', place: 'mall', interior: 'mall' });
-    g.add(mall);
-
-    // 3. 星海美术馆 / 现代博物馆 (`gallery`) at (32, 18)
-    const gal = new THREE.Group();
-    gal.position.set(32, 1.0, 18);
-    const gBase = new THREE.Mesh(new THREE.CylinderGeometry(5.0, 5.4, 1.0, 24), mats.titanium); gBase.position.y = 0.5;
-    const gShell = new THREE.Mesh(new THREE.SphereGeometry(4.3, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), mats.titanium); gShell.scale.set(1.22, 0.85, 0.92); gShell.position.y = 1.0; gShell.castShadow = true;
-    const gRing = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.16, 8, 32), mats.cyanGlow); gRing.rotation.x = Math.PI / 2; gRing.scale.set(1.2, 0.9, 1); gRing.position.y = 1.25;
-    gal.add(gBase, gShell, gRing);
-    builder.tagInteractable(gal, { type: 'landmark', place: 'gallery', interior: 'gallery' });
-    g.add(gal);
-
-    // 4. 汉堡餐厅 (`food`) at (54, 14)
-    const food = new THREE.Group();
-    food.position.set(54, 1.0, 14);
-    const fBody = new THREE.Mesh(new THREE.BoxGeometry(5.4, 3.2, 4.4), new THREE.MeshStandardMaterial({ color: 0xffe4b8, roughness: 0.48 })); fBody.position.y = 1.6; fBody.castShadow = true;
-    const fRoof = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.65, 5.0), mats.coral); fRoof.position.y = 3.45;
-    // Giant rooftop stylized burger icon
-    const bunB = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.45, 16), new THREE.MeshStandardMaterial({ color: 0xe69c49, roughness: 0.6 })); bunB.position.y = 4.05;
-    const patty = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.22, 0.35, 16), new THREE.MeshStandardMaterial({ color: 0x6b3a22, roughness: 0.8 })); patty.position.y = 4.45;
-    const bunT = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf2ad55, roughness: 0.55 })); bunT.position.y = 4.6;
-    food.add(fBody, fRoof, bunB, patty, bunT);
-    builder.tagInteractable(food, { type: 'landmark', place: 'food', interior: 'food' });
-    g.add(food);
-
-    // 5. 樱花学校 (`school`) at (74, 4)
-    const sch = new THREE.Group();
-    sch.position.set(74, 1.0, 4);
-    const sHall = new THREE.Mesh(new THREE.BoxGeometry(8.6, 4.2, 4.4), new THREE.MeshStandardMaterial({ color: 0xf4f6fb, roughness: 0.5 })); sHall.position.y = 2.1; sHall.castShadow = true;
-    const sRoof = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.5, 4.8), new THREE.MeshStandardMaterial({ color: 0x3b6ca8, roughness: 0.45 })); sRoof.position.y = 4.45;
-    const track = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.65, 6, 28), new THREE.MeshStandardMaterial({ color: 0xd96852, roughness: 0.8 })); track.rotation.x = Math.PI / 2; track.scale.set(1.25, 0.72, 1); track.position.set(0, 0.08, 5.2);
-    const field = new THREE.Mesh(new THREE.CircleGeometry(2.4, 24), new THREE.MeshStandardMaterial({ color: 0x4db86e, roughness: 0.85 })); field.rotation.x = -Math.PI / 2; field.scale.set(1.22, 0.68, 1); field.position.set(0, 0.1, 5.2);
-    sch.add(sHall, sRoof, track, field);
-    // Blossom trees framing the schoolyard
-    const sakura = new THREE.MeshStandardMaterial({ color: 0xffb8db, emissive: 0x7c2650, emissiveIntensity: 0.25, roughness: 0.6 });
-    [[-4.8, 3.6], [4.8, 3.6], [-4.8, -2.5], [4.8, -2.5]].forEach(([sx, sz]) => {
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.22, 1.5, 6), new THREE.MeshStandardMaterial({ color: 0x735248 })); tr.position.set(sx, 0.75, sz);
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10), sakura); puff.position.set(sx, 2.2, sz);
-      sch.add(tr, puff);
-    });
-    builder.tagInteractable(sch, { type: 'landmark', place: 'school', interior: 'school' });
-    g.add(sch);
+    const art = builder.art;
+    // Leave each original path node in front of its entrance.
+    art.house(g, 44, -15.7, 5.6, 5, 4, 'crystal');
+    art.house(g, 43, .1, 6.4, 5, 2, 'mall');
+    art.house(g, 31, 12.2, 6.7, 4.6, 2, 'gallery');
+    const cafe = art.house(g, 54, 9.8, 5.5, 4.5, 1, 'food');
+    art.house(g, 74, -1.6, 7.5, 5, 2, 'school');
+    for (const [x, z, w, n] of [[24, -10, 5, 1], [30, -11.2, 5.6, 2], [36, -10, 5.3, 1],
+      [52, -.8, 5, 1], [59, -1.2, 5.5, 2], [67, -2, 4.5, 1], [66, 12, 5.4, 2]]) {
+      art.house(g, x, z, w, 4.6, n, 'shop');
+    }
+    // Retain the rooftop burger sign.
+    const bun = new THREE.MeshLambertMaterial({color: 0xe69c49});
+    art.mesh(cafe, new THREE.CylinderGeometry(.96, .94, .3, 20), bun, 0, 6.35, 0);
+    art.mesh(cafe, new THREE.CylinderGeometry(1, 1, .32, 20), art.wood, 0, 6.65, 0);
+    art.mesh(cafe, new THREE.SphereGeometry(.96, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), bun, 0, 6.81, 0);
 
     // 6. Victoria Peak Lookout Pavilion (`凌霄观海台`, replacing old blue science dome now moved to Turing Tavern islet!)
     const peakPav = new THREE.Group();
@@ -594,20 +545,16 @@ const ModernScenery = {
   },
 
   buildIslandFoliage(builder, g) {
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4c38, roughness: 0.9 });
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b965d, roughness: 0.75 });
-    const spots = [
-      [76, 18, 1.1], [72, 26, 1.0], [82, 22, 1.15], [96, 20, 1.1], [100, 26, 1.0],
-      [78, 36, 1.2], [92, 39, 1.15], [64, 30, 0.95], [56, 30, 0.9], [78, -12, 1.0],
-      [82, -28, 1.05], [106, -12, 1.0], [108, -2, 0.95]
-    ];
-    spots.forEach(([x, z, s]) => {
-      const t = new THREE.Group();
-      t.position.set(x, 1.0, z);
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.24 * s, 1.3 * s, 6), trunkMat); tr.position.y = 0.65 * s;
-      const crown = new THREE.Mesh(new THREE.SphereGeometry(1.15 * s, 10, 8), leafMat); crown.position.y = 2.0 * s; crown.castShadow = true;
-      t.add(tr, crown);
-      g.add(t);
-    });
+    builder.art.garden(g, [
+      [21, -6, 6], [25.4, -5.8, 5.8, 1], [33.4, -7.6, 4.2], [39.6, -6, 6.8, 1],
+      [24.8, 1.5, 5.6], [29, 4.6, 5.7, 1], [36.6, 7.8, 5.5], [49, 3, 5.7],
+      [52, 16.8, 4.8, 1], [61, 10, 5.9], [68.4, 2, 6, 1], [79, 2, 5.2, 1],
+      [71, 9, 5.8, 1], [78, 10, 6, 1], [82, -10, 5], [86, 15, 5.4],
+      [95, -14, 6], [104, -2, 5.8], [54, 29, 5.9], [46, 26, 6], [24, 17, 5, 1]
+    ], [[27.2, -1], [32.2, -6], [38.8, 2.4], [34.8, 4.8], [46, 4.5], [35.6, 16],
+      [26.2, 14], [50.6, 12.6], [70.4, 3.4], [78, 3.4], [60, 16]], [
+      [26, -4], [31, -7.3], [27, 4], [30.6, 4.4], [37.9, 3.2], [36.5, 5.6],
+      [23, -5.8], [40, -6.7], [47, 3.7], [49, 4], [35, 9], [34, 15.3]
+    ]);
   }
 };

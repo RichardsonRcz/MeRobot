@@ -14,7 +14,7 @@ const words = $('#words');
 const nickname = $('#nickname');
 const transitionEl = $('#transition');
 let noticeTimeout;
-let moodPreference = 'dusk'; // 'auto' | 'day' | 'dusk' | 'night'
+let moodPreference = 'day'; // 'auto' | 'day' | 'dusk' | 'night'
 const weatherCycle = [
   ['sakura', '樱花', 'sakura'],
   ['starfall', '星雨', 'sparkle'],
@@ -334,7 +334,7 @@ function enterWorld(id, profile) {
   save({});
   renderRobot();
   renderStatus();
-  worldScene.locate(walker.position);
+  worldScene.locate(walker.position, walker.elevation);
 }
 
 function renderRobot() {
@@ -816,6 +816,21 @@ window.addEventListener('keydown', e => {
 
 // Radar minimap click & drag
 const minimap = $('#minimap');
+for (const [, name, x, z] of islands) {
+  const tile = document.createElementNS(SVG_NS, 'g');
+  tile.setAttribute('transform', 'translate(' + (122+x/2) + ' ' + (74+z/2) + ')');
+  tile.innerHTML = '<ellipse rx="26" ry="20" fill="url(#land)" stroke="#fff1bc"/><path d="M-19 4L-12 -9L-5 4M6 4L12 -5L18 4" fill="#578553"/><circle r="3" fill="#a75942" stroke="white"/>';
+  const label = document.createElementNS(SVG_NS, 'text');
+  label.setAttribute('y', 13);
+  label.textContent = name;
+  tile.append(label);
+  $('#outer-map').append(tile);
+}
+$('#map-size').onclick = () => {
+  const big = $('.atlas').classList.toggle('expanded');
+  $('#map-size').setAttribute('aria-expanded', String(big));
+  $('#map-size').setAttribute('aria-label', big ? '缩小地图' : '放大地图');
+};
 const moveCameraFromMinimap = event => {
   const rect = minimap.getBoundingClientRect();
   const u = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
@@ -837,7 +852,11 @@ $('#other-side').onclick = () => {
   const target = districts[$('#other-side').dataset.district];
   if (target) browse(target);
 };
-$('#overview').onclick = () => { audio.playGlassClick(0.95); worldScene.showCity(); };
+$('#overview').onclick = () => {
+  if ($('.atlas').classList.contains('expanded')) $('#map-size').click();
+  audio.playGlassClick(.95);
+  worldScene.showCity();
+};
 
 for (const dialog of document.querySelectorAll('dialog')) {
   const close = document.createElement('button');
@@ -964,7 +983,7 @@ $('#go').onclick = () => {
 $('#help').onclick = () => { audio.playGlassClick(); $('#guide').showModal(); };
 $('#zoom-in').onclick = () => { audio.playGlassClick(1.06); worldScene.zoomBy(0.76); };
 $('#zoom-out').onclick = () => { audio.playGlassClick(0.94); worldScene.zoomBy(1.3); };
-$('#locate').onclick = () => { audio.playGlassClick(1.12); worldScene.locate(walker.position); };
+$('#locate').onclick = () => { audio.playGlassClick(1.12); worldScene.locate(walker.position, walker.elevation); };
 $('#fullscreen').hidden = !document.fullscreenEnabled;
 $('#fullscreen').onclick = async () => {
   try {
@@ -1009,7 +1028,7 @@ function updateOverlay() {
   document.body.classList.toggle('overview', !worldScene.inInterior && worldScene.overview);
   const w = $('#viewport').clientWidth;
   const h = $('#viewport').clientHeight;
-  const headerBottom = $('header').getBoundingClientRect().bottom;
+  const headerBottom = $('.tools').getBoundingClientRect().bottom;
   const dockTop = $('.dock-wrap').getBoundingClientRect().top;
 
   if (worldScene.inInterior) {
@@ -1020,7 +1039,7 @@ function updateOverlay() {
     const title = worldScene.overview ? '星海维港' : area?.name ?? '维港海峡';
     if ($('#town-label').textContent !== title) $('#town-label').textContent = title;
 
-    const order = ['bay', 'spire'];
+    const order = ['bay', 'spire', 'coast'];
     const curDist = districtAt([worldScene.target.x, worldScene.target.z]);
     const nextId = order[(order.indexOf(curDist?.id ?? 'bay') + 1) % order.length];
     const nextDist = districts[nextId];
@@ -1070,7 +1089,7 @@ function updateOverlay() {
       headScreen[0] > 40 && headScreen[0] < w - 40 && headScreen[1] > headerBottom + 10 && headScreen[1] < dockTop) {
     speech.hidden = false;
     speech.style.left = Math.max(110, Math.min(w - 110, headScreen[0])) + 'px';
-    speech.style.top = Math.max(headerBottom + 76, headScreen[1] - 12) + 'px';
+    speech.style.top = Math.max(headerBottom + 76, headScreen[1] - 34) + 'px';
   } else {
     speech.hidden = true;
   }
@@ -1143,6 +1162,7 @@ function frame(time) {
 
 const initialId = lastGuest();
 enterWorld(initialId, readProfile(initialId) ?? { ...defaults });
+worldScene.updateCamera(true);
 syncLifeHUD();
 
 // Deep-link params (?mood=auto|day|dusk|night&weather=sakura|starfall|clear&view=bay|spire|overview&interior=...&emote=...)
@@ -1169,4 +1189,4 @@ if (params.has('opentavern')) { $('#tavern').showModal(); loadTavernNotes(); }
 
 if (!params.has('offline')) online.connect(guest, buildLocalSnapshot);
 else updateOnlinePill('offline', '', 1);
-requestAnimationFrame(frame);
+Promise.all(harbourSheets).then(() => requestAnimationFrame(frame));

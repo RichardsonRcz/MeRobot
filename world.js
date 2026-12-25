@@ -19,7 +19,7 @@ for (const [id, district] of Object.entries(districts)) {
       anchor: landmark.anchor,
       interior: landmark.interior ?? null,
       pin: landmark.pin,
-      elevation: district.elevation || 0,
+      elevation: nodeElevation[name] ?? district.elevation ?? 0,
       stroll: landmark.stroll
     };
   }
@@ -130,7 +130,7 @@ class Walker {
       while (delta < -Math.PI) delta += Math.PI * 2;
       this.heading += delta * Math.min(1, dt * 8);
     }
-    const step = dt * (this.flying ? 15.5 : this.sailing ? 14.5 : next ? 9.5 : 1.75);
+    const step = dt * (this.flying ? 15.5 : this.sailing ? 26 : next ? 9.5 : 1.75);
     if (remaining <= step) {
       this.position = [...target];
       this.elevation = targetElev;

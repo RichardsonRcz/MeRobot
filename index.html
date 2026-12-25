@@ -7,6 +7,7 @@
   <title>MeRobot · 星海市</title>
   <link rel="alternate" type="text/plain" href="llms.txt" title="LLMs.txt — Turing Tavern">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="town.css">
   <script defer src="vendor/three.min.js"></script>
   <script defer src="vendor/supabase.min.js"></script>
   <script defer src="art.js"></script>
@@ -15,6 +16,10 @@
   <script defer src="textures.js"></script>
   <script defer src="audio.js"></script>
   <script defer src="avatars.js"></script>
+  <script defer src="assets/surfaces.js"></script>
+  <script defer src="assets/facades.js"></script>
+  <script defer src="assets/garden.js"></script>
+  <script defer src="harbour.js"></script>
   <script defer src="scenery_ancient.js"></script>
   <script defer src="scenery_modern.js"></script>
   <script defer src="landmarks.js"></script>
@@ -25,7 +30,7 @@
   <script defer src="network.js"></script>
   <script defer src="app.js"></script>
 </head>
-<body data-mood="dusk">
+<body data-mood="day">
   <main id="viewport" aria-label="星海市 3D 未来都市">
     <div id="overlay" aria-hidden="false">
       <nav id="markers" aria-label="地图目的地"></nav>
@@ -39,31 +44,39 @@
   <div id="transition" aria-hidden="true"></div>
 
   <header>
-    <div class="brand-wrap">
-      <div class="brand glass">
-        <span class="brand-logo" data-icon="logo"></span>
+    <section class="player-pane glass" aria-label="角色信息">
+      <div class="window-bar">
         <h1>Me<span>Robot</span></h1>
         <span class="town" id="town-label">星海市</span>
       </div>
+      <button class="profile" id="profile" aria-label="装扮我的机器人">
+        <span class="portrait"></span>
+        <span class="details">
+          <span class="name"><strong id="name"></strong><span data-icon="pencil"></span></span>
+          <span class="status"><i></i><span id="status" role="status"></span></span>
+        </span>
+      </button>
+      <div class="player-links">
       <button id="online-pill" class="glass online-pill connecting" type="button" aria-label="查看在线玩家">
         <i></i><span id="online-text">连接中…</span>
       </button>
-    </div>
+      <button class="glass coin-btn" id="life-btn" type="button" aria-label="星海生活与商店" title="星海生活 · 自主日程 / 商店 / 日记">
+        <span data-icon="coin"></span><span id="coin-count">100</span>
+      </button>
+      </div>
+    </section>
 
-    <div class="tools">
+    <div class="tools glass">
       <div class="mood-switch glass" role="group" aria-label="时间氛围">
         <button type="button" data-mood="auto" aria-pressed="false">自动</button>
-        <button type="button" data-mood="day" aria-pressed="false">晴昼</button>
-        <button type="button" data-mood="dusk" aria-pressed="true">星暮</button>
+        <button type="button" data-mood="day" aria-pressed="true">晴昼</button>
+        <button type="button" data-mood="dusk" aria-pressed="false">星暮</button>
         <button type="button" data-mood="night" aria-pressed="false">极夜</button>
       </div>
       <button class="glass weather-btn" id="weather" type="button" aria-label="切换天气" title="切换天气（樱花 / 星雨 / 晴朗）">
         <span id="weather-icon" data-icon="sakura"></span><span id="weather-label">樱花</span>
       </button>
       <button class="glass square" id="audio-toggle" type="button" aria-label="静音切换" title="环境音效开关" data-icon="volume"></button>
-      <button class="glass coin-btn" id="life-btn" type="button" aria-label="星海生活与商店" title="星海生活 · 自主日程 / 商店 / 日记">
-        <span data-icon="coin"></span><span id="coin-count">100</span>
-      </button>
       <button class="glass focus-pill" id="focus-btn" type="button" aria-label="番茄专注钟" title="开启番茄专注钟 & 切换状态光环">
         <i id="focus-dot"></i><span id="focus-label">25:00</span>
       </button>
@@ -78,30 +91,36 @@
   </button>
 
   <aside class="atlas glass" aria-label="城市导航">
-    <button id="overview" aria-label="城市总览" title="城市总览">
-      <span data-icon="map"></span><span>城市总览</span><span class="atlas-expand" data-icon="expand"></span>
+    <div class="map-row"><button class="window-bar" id="overview" aria-label="城市总览" title="城市总览">
+      <span data-icon="map"></span><span>城市总览</span>
     </button>
-    <button id="minimap" title="点击或拖动查看区域" aria-label="星海维港雷达缩略图">
+    <button id="map-size" aria-label="放大地图" title="切换地图大小" aria-expanded="false" data-icon="expand"></button></div>
+    <button id="minimap" title="点击或拖动查看区域" aria-label="星海维港地图">
       <svg viewBox="0 0 244 148" preserveAspectRatio="none" aria-hidden="true">
         <defs>
-          <radialGradient id="mm-bay" cx="55%" cy="50%" r="60%">
-            <stop offset="0%" stop-color="#3ce0a8" stop-opacity=".55"/>
-            <stop offset="100%" stop-color="#1d856c" stop-opacity=".22"/>
-          </radialGradient>
-          <radialGradient id="mm-spire" cx="45%" cy="50%" r="60%">
-            <stop offset="0%" stop-color="#7ce4ff" stop-opacity=".62"/>
-            <stop offset="100%" stop-color="#4878f0" stop-opacity=".24"/>
-          </radialGradient>
+          <linearGradient id="land" x2=".4" y2="1">
+            <stop stop-color="#789d53"/><stop offset=".58" stop-color="#bbd87b"/><stop offset="1" stop-color="#efd28a"/>
+          </linearGradient>
+          <pattern id="sea-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M0 20V0H20" stroke="#fff" opacity=".22" fill="none"/>
+          </pattern>
         </defs>
-        <path d="M0 18 Q52 12 86 24 Q108 38 106 72 Q104 106 82 118 Q48 134 0 128 Z" fill="url(#mm-bay)" stroke="#62f2c8" stroke-opacity=".6" stroke-width="1.2"/>
-        <path d="M26 42 Q50 56 64 78 Q82 90 106 91" stroke="#5ff2ff" stroke-opacity=".75" stroke-width="2.2" fill="none"/>
-        <path d="M138 56 Q142 26 178 24 Q224 22 238 58 Q242 98 222 116 Q186 128 148 114 Q135 96 138 56 Z" fill="url(#mm-spire)" stroke="#8ad2ff" stroke-opacity=".65" stroke-width="1.2"/>
-        <ellipse cx="208" cy="104" rx="18" ry="12" fill="#2f855a" fill-opacity=".55" stroke="#8ff2b4" stroke-opacity=".6" stroke-width="1"/>
-        <circle cx="122" cy="50" r="6" fill="#d9a15a" fill-opacity=".7" stroke="#ffd27a" stroke-width="1"/>
-        <line x1="122" y1="56" x2="122" y2="72" stroke="#ffd27a" stroke-opacity=".85" stroke-width="1.2"/>
-        <circle cx="122" cy="112" r="4.5" fill="#62b8a8" stroke="#ffe084" stroke-width=".9"/>
-        <line x1="102" y1="72" x2="142" y2="72" stroke="#ffe188" stroke-opacity=".8" stroke-width="2"/>
-        <line x1="104" y1="96" x2="140" y2="96" stroke="#5ff2ff" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="3 2.5"/>
+        <rect width="244" height="148" fill="url(#sea-grid)"/>
+        <g fill="url(#land)" stroke="#fff1bc" stroke-width="3">
+          <g transform="translate(61 37) scale(.5)"><path d="M-4 19Q22 13 56 23T90 38Q112 44 104 77L101 103Q91 125 52 118L-4 111Z"/>
+          <path d="M140 64Q132 47 167 32Q204 19 229 42Q243 58 232 96Q218 130 170 117Q135 117 140 64Z"/>
+          <circle cx="122" cy="50" r="7"/><circle cx="122" cy="112" r="4"/>
+        <path d="M9 27L34 54L46 77L69 84L101 96" stroke="#73bfd0" stroke-width="4" fill="none"/>
+        </g></g><g transform="translate(61 37) scale(.5)"><path d="M9 58L29 30L41 50L54 35L66 58M186 106L198 88L207 98L214 84L226 103" fill="#628f5c" stroke="#426e54" stroke-width="2"/>
+        <path d="M24 85L46 60L90 72H156L171 54L210 53L204 83L176 88L156 72L154 92L183 110M122 50V72M72 40L90 72L84 103" fill="none" stroke="#fff0bc" stroke-width="3"/>
+        <path d="M104 96H140" stroke="white" stroke-dasharray="4 3"/>
+        <g fill="#b25f42" stroke="#fff" stroke-width="1.6">
+          <circle cx="72" cy="40" r="3.5"/><circle cx="122" cy="50" r="3.5"/>
+          <circle cx="166" cy="64" r="3.5"/><circle cx="164" cy="80" r="3.5"/>
+          <circle cx="154" cy="92" r="3.5"/><circle cx="176" cy="88" r="3.5"/><circle cx="196" cy="78" r="3.5"/>
+        </g>
+        </g><path d="M91 24V47H127V78L122 85L126 101H29V74M126 101H215V74M91 124V101M153 124V101M127 47H153V24" stroke="#fff" fill="none" stroke-dasharray="2 2"/><g id="outer-map"></g><path d="M219 31L226 9L233 31L226 26Z" fill="#fbf5dd" stroke="#386688" stroke-width="1.5"/>
+        <path d="M226 9L233 31L226 26Z" fill="#ba5235"/>
       </svg>
       <span id="cam-dot" aria-hidden="true"></span>
       <i id="beacon" aria-hidden="true"></i>
@@ -118,7 +137,7 @@
     <button class="glass square" id="locate" aria-label="定位机器人" title="定位机器人" data-icon="target"></button>
   </aside>
 
-  <div class="dock-wrap">
+  <div class="dock-wrap glass">
     <div class="quick-bar">
       <div class="emotes glass" role="group" aria-label="互动姿态">
         <button type="button" data-emote="wave" title="招手"><span data-icon="wave"></span><span>招手</span></button>
@@ -133,14 +152,7 @@
       </button>
     </div>
 
-    <section class="dock glass" aria-label="我的机器人">
-      <button class="profile" id="profile" aria-label="装扮我的机器人">
-        <span class="portrait"></span>
-        <span class="details">
-          <span class="name"><strong id="name"></strong><span data-icon="pencil"></span></span>
-          <span class="status"><i></i><span id="status" role="status"></span></span>
-        </span>
-      </button>
+    <section class="dock" aria-label="角色操作">
       <div class="actions">
         <button class="action-btn primary" id="go"><span data-icon="pin"></span>去哪里</button>
         <button class="action-btn accent" id="say"><span data-icon="chat"></span>说句话</button>

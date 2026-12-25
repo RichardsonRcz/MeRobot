@@ -61,7 +61,8 @@ class CityBuilder {
   }
 
   buildAll() {
-    this.buildDistantHorizon();
+    this.art = new HarbourArt(this);
+    this.buildOuterIslands();
     AncientScenery.buildAll(this);
     ModernScenery.buildAll(this);
     this.buildHarbourBridge();
@@ -73,20 +74,99 @@ class CityBuilder {
     this.buildInteractiveProps();
   }
 
-  buildDistantHorizon() {
-    // Soft low misty outer archipelago ridges far along the horizon so sky, sun, aurora & stars shine above the skyline.
-    const mat = new THREE.MeshStandardMaterial({ color: 0x4b7496, roughness: 0.96, flatShading: true });
-    const backRanges = [
-      [-185, -150, 52, 24], [-112, -168, 60, 28], [-32, -182, 54, 18],
-      [48, -178, 64, 24], [128, -162, 56, 22], [198, -135, 52, 20],
-      [-210, -68, 46, 18], [215, -42, 44, 18]
-    ];
-    backRanges.forEach(([x, z, r, h]) => {
-      const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), mat);
-      m.position.set(x, h * 0.34 - 1.2, z);
-      m.scale.set(1.75, 0.9, 0.85);
-      this.scene.add(m);
+  buildOuterIslands() {
+    islands.forEach(([id, , x, z], i) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      this.scene.add(g);
+      // Vary the shoreline without moving the landing at the north/south pole.
+      const edge = new THREE.Shape();
+      for (let n = 0; n < 96; n++) {
+        const a = n * Math.PI / 48;
+        const radius = 1 + Math.cos(a) * (.085 * Math.sin(5*a+i) + .06 * Math.cos(3*a-i));
+        const px = 51 * radius * Math.cos(a), py = 40 * radius * Math.sin(a);
+        if (!n) edge.moveTo(px, py);
+        else edge.lineTo(px, py);
+      }
+      edge.closePath();
+      const rock = new THREE.ExtrudeGeometry(edge, {depth: 1.9, bevelSize: 1.4, bevelThickness: .3, bevelSegments: 2});
+      rock.rotateX(-Math.PI/2);
+      this.art.mesh(g, rock, this.mats.sand, 0, -1.24, 0);
+      const lawn = new THREE.ShapeGeometry(edge);
+      lawn.rotateX(-Math.PI/2);
+      this.art.mesh(g, lawn, this.art.turf, 0, 1, 0);
+      this.buildIslandLandmark(g, id);
+      const side = z > 0 ? -1 : 1;
+      this.art.path(g, 0, side * 23, 4, 32, 0, 1.05);
+      this.art.path(g, 0, 0, 26, 15, 0, 1.07);
+      this.art.box(g, this.art.wood, 6, .46, 6, 0, .77, side*40);
+      for (const offset of [-1, 1]) {
+        this.art.house(g, offset * 9, -6, 6, 5, 1 + (i + offset + 1) % 3, 'cottage');
+        if (i % 2) this.art.turret(g, offset * 14, -6, 1.7, 10);
+        for (let j = 0; j < 9; j++) {
+          const a = j * 2.4 + i;
+          const tx = offset * (8 + j * 4);
+          const tz = Math.sin(a) * (32 - j * 2);
+          if (Math.abs(tz + 6) > 6 || j > 2) this.art.plant(g, i === 0 || j % 5 === i ? 1 : 0, tx, tz, 6 + j % 4);
+        }
+        for (let j = 0; j < 5; j++) {
+          this.art.plant(g, 3, offset * 3, side * (6 + j * 7), 4);
+          this.art.plant(g, 2, offset * 4, side * (6 + j * 7), 2.6);
+        }
+      }
+      if (side > 0) this.art.house(g, 0, -7, 6, 5, 2, 'cottage');
+      this.art.garden(g, [[-6, 4, 6, i % 2], [7, 4, 7, !(i % 2)]], [[-4, -3], [4, -3]]);
     });
+  }
+
+  buildIslandLandmark(g, id) {
+    const art = this.art;
+    const hill = (x,z,h,r) => {
+      const mound = art.mesh(g, new THREE.SphereGeometry(r, 16, 10), art.turf, x, .1, z);
+      mound.scale.y = h / r;
+    };
+    if (id === 'roseport') {
+      for (let i = 0; i < 22; i++) {
+        const a = i * Math.PI / 11;
+        if (Math.abs(Math.cos(a)) > .22) art.plant(g, 1, Math.cos(a)*26, Math.sin(a)*19, 9);
+      }
+      art.turret(g, 0, 17, 4, 13);
+    } else if (id === 'sunfield') {
+      for (const x of [-21, 21]) {
+        art.turret(g, x, 9, 3, 10);
+        const rotor = new THREE.Group();
+        rotor.position.set(x, 10, 12.7);
+        g.add(rotor);
+        for (let n = 0; n < 4; n++) {
+          const arm = new THREE.Group();
+          arm.rotation.z = n * Math.PI / 2;
+          rotor.add(arm);
+          art.box(arm, art.wood, .28, 8, .3, 0, 4, 0);
+          art.box(arm, art.cream, 1.5, 6, .15, .9, 5, 0);
+        }
+        this.rotators.push({obj:rotor, axis:'z', speed:.38});
+      }
+    } else if (id === 'moonbay') {
+      const pool = art.mesh(g, new THREE.CircleGeometry(14, 48), this.mats.glassTeal, -22, 1.08, -14);
+      pool.rotation.x = -Math.PI/2;
+      pool.scale.y = .65;
+      const moon = art.mesh(g, new THREE.TorusGeometry(5, .85, 12, 48, 4.9), this.mats.goldGlow, -22, 8, -14);
+      moon.rotation.z = 1.5;
+    } else if (id === 'starhill') {
+      for (const [x,z,h] of [[-19,-18,14],[5,-20,19],[24,-15,10]]) {
+        hill(x,z,h,12);
+        const gem = art.mesh(g, new THREE.OctahedronGeometry(3.5), this.mats.cyanGlow, x,h+7,z);
+        gem.scale.y = 1.8;
+        this.rotators.push({obj:gem, axis:'y', speed:.45});
+      }
+    } else if (id === 'everwood') {
+      for (let i = 0; i < 44; i++) {
+        const a = i*2.4, r = 17 + i*.62;
+        if (Math.abs(Math.cos(a)) > .25) art.plant(g,0,r*Math.cos(a),r*.73*Math.sin(a),9+i%6);
+      }
+    } else {
+      for (let j = -2; j <= 2; j++) art.turret(g, j*8, -19, 3, 24-6*Math.abs(j));
+    }
   }
 
   buildHarbourBridge() {
@@ -94,14 +174,14 @@ class CityBuilder {
     const g = new THREE.Group();
     g.position.set(0, 0, -2);
 
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(44, 0.65, 5.4), this.mats.titanium);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(44, 0.65, 5.4), this.art.ashlar);
     deck.position.y = 2.6;
     deck.castShadow = true; deck.receiveShadow = true;
     g.add(deck);
 
     // Bridge approach ramps sloping gently down to peninsula & island terrain
     [-21, 21].forEach(rx => {
-      const ramp = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.6, 5.2), this.mats.titanium);
+      const ramp = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.6, 5.2), this.art.ashlar);
       ramp.position.set(rx, 1.8, 0);
       ramp.rotation.z = rx < 0 ? 0.25 : -0.25;
       g.add(ramp);
@@ -109,7 +189,7 @@ class CityBuilder {
 
     // Subtle illuminated roadway edges
     [-2.5, 2.5].forEach(rz => {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(44, 0.14, 0.22), this.mats.cyanGlow);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(44, 0.14, 0.22), this.art.brass);
       strip.position.set(0, 2.98, rz);
       g.add(strip);
     });
@@ -167,35 +247,11 @@ class CityBuilder {
     goldRim.rotation.x = Math.PI / 2; goldRim.position.y = 2.22;
     g.add(rock, terrace, goldRim);
 
-    // Standalone Turing Tavern building: warm amber-lit bronze & dark timber hall with verdigris dome!
-    const bronze = new THREE.MeshStandardMaterial({ color: 0x8d693e, roughness: 0.34, metalness: 0.72 });
-    const darkWood = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.62 });
-    const patina = new THREE.MeshStandardMaterial({ color: 0x3a7066, roughness: 0.48, metalness: 0.4, emissive: 0x102e2a, emissiveIntensity: 0.28 });
-    const warmGlass = new THREE.MeshBasicMaterial({ color: 0xffd27a });
-
-    const tavern = new THREE.Group();
-    tavern.position.y = 2.2;
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.9, 1.0, 8), darkWood); base.position.y = 0.5;
-    const hall = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.0, 3.2, 8), bronze); hall.position.y = 2.6; hall.castShadow = true;
-    // Warm glowing arched tavern windows around the perimeter
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const win = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.45, 0.18), warmGlass);
-      win.position.set(Math.cos(a) * 3.82, 2.55, Math.sin(a) * 3.82);
-      win.rotation.y = -a + Math.PI / 2;
-      tavern.add(win);
+    this.art.house(g, 0, -2.55, 6.6, 4, 2, 'nexus', 2.23);
+    for (const sign of [-1, 1]) {
+      this.art.plant(g, 3, sign * 2.5, .9, 3.9, 2.25);
+      this.art.plant(g, 1, sign * 4.7, -1, 4.2, 2.25);
     }
-    const eave = new THREE.Mesh(new THREE.ConeGeometry(4.9, 1.5, 8), patina); eave.position.y = 4.9; eave.castShadow = true;
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(2.6, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), patina); dome.position.y = 5.4;
-    const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), this.mats.goldGlow); lantern.position.y = 8.9;
-    tavern.add(base, hall, eave, dome, lantern);
-
-    this.rotators.push({ obj: lantern, axis: 'y', speed: 0.7 });
-    this.floaters.push({ obj: lantern, baseY: 8.9, amp: 0.3, speed: 1.6 });
-    this.addHoloRing(tavern, this.tex.holoGold, 4.6, 8.8, 0.25, 0.15, 0.4, 0.75);
-    this.addGlowSprite(tavern, this.tex.glowGold, 11.5, 0, 8.8, 0, 0.78);
-    this.tagInteractable(tavern, { type: 'landmark', place: 'nexus', interior: 'nexus' });
-    g.add(tavern);
 
     // Serene lantern-lit stone footbridge linking Harbour Bridge midpoint (0, -2) to Turing Tavern Islet (0, -24)
     const walkway = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.36, 17.5), this.mats.titaniumDark);
@@ -245,9 +301,10 @@ class CityBuilder {
       new THREE.Vector3(62, 2.6, 20),
       new THREE.Vector3(46, 2.6, 24),
       new THREE.Vector3(28, 2.6, 22),
-      new THREE.Vector3(24, 2.6, 0),
-      new THREE.Vector3(38, 2.6, -24),
-      new THREE.Vector3(70, 2.6, -30),
+      new THREE.Vector3(18, 2.6, 7),
+      new THREE.Vector3(18, 2.6, -12),
+      new THREE.Vector3(35, 2.6, -35),
+      new THREE.Vector3(70, 2.6, -34),
       new THREE.Vector3(82, 2.6, -6),
       new THREE.Vector3(76, 2.6, 16)
     ];
@@ -327,15 +384,12 @@ class CityBuilder {
   }
 
   buildRoadLines() {
-    // Subtle luminous walkway & boulevard ribbons along major paths on both sides
-    const addRibbon = (a, b, y = 1.04) => {
+    // Short overlaps keep the paving connected at path junctions.
+    const addRibbon = (a, b, index, y = 1.038) => {
       const dx = b[0] - a[0], dz = b[1] - a[1];
       const len = Math.hypot(dx, dz);
-      const m = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.1, len), this.mats.path);
-      m.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2);
-      m.rotation.y = Math.atan2(dx, dz);
-      m.receiveShadow = true;
-      this.scene.add(m);
+      this.art.path(this.scene, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
+        2.6, len + .4, Math.atan2(dx, dz), y + .003 * (index % 5));
     };
     const roadPairs = [
       [[-32, -2], [-20, -2]], [[-32, -2], [-52, 8]], [[-52, 8], [-64, 18]], [[-32, -2], [-46, -18]],
@@ -343,7 +397,7 @@ class CityBuilder {
       [[34, -2], [44, -10]], [[44, -10], [48, -18]], [[42, 6], [74, 4]], [[32, 18], [42, 6]],
       [[24, 22], [32, 18]], [[48, -18], [88, -22]], [[74, 4], [92, 2]]
     ];
-    roadPairs.forEach(([a, b]) => addRibbon(a, b));
+    roadPairs.forEach(([a, b], i) => addRibbon(a, b, i));
   }
 
   createFountainJets(parent, ox, oy, oz, count, radius, height) {
@@ -362,23 +416,32 @@ class CityBuilder {
   buildInteractiveProps() {
     // 1. Interactive Fountains (`清溪莲池` on Peninsula & `维港中心大道` on Island)
     [
-      { name: '清溪莲池喷泉', x: -52, z: 8 },
-      { name: '维港星光喷泉', x: 34, z: -2 }
+      { name: '清溪莲池喷泉', x: -53, z: 4.5 },
+      { name: '维港星光喷泉', x: 28.8, z: -4.9 }
     ].forEach(f => {
       const g = new THREE.Group();
-      g.position.set(f.x, 1.0, f.z);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.28, 8, 24), this.mats.titanium);
-      rim.rotation.x = Math.PI / 2; rim.position.y = 0.28;
+      g.position.set(f.x, 1.06, f.z);
+      this.art.shade(g, 0, 0, 8, 8, .03);
+      for (const [r, h, y, mat] of [
+        [2.65, .2, .1, this.art.ashlar], [2.4, .15, .25, this.art.brass],
+        [.48, 1.45, .9, this.art.cream], [1.3, .2, 1.57, this.art.brass],
+        [1.17, .18, 1.7, this.mats.cyanGlow], [.26, 1.25, 2, this.art.cream],
+        [.75, .16, 2.6, this.art.brass], [.64, .13, 2.73, this.mats.cyanGlow]
+      ]) this.art.mesh(g, new THREE.CylinderGeometry(r, r * .85, h, 24), mat, 0, y, 0);
+      const star = this.art.mesh(g, new THREE.OctahedronGeometry(.43), this.mats.goldGlow, 0, 3.36, 0);
+      this.rotators.push({obj: star, axis: 'y', speed: 1.1});
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.24, 8, 36), this.art.cream);
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.45;
       const water = new THREE.Mesh(new THREE.CircleGeometry(2.1, 20), new THREE.MeshBasicMaterial({ color: 0x3ed4f0, transparent: true, opacity: 0.8 }));
-      water.rotation.x = -Math.PI / 2; water.position.y = 0.25;
+      water.rotation.x = -Math.PI / 2; water.position.y = 0.48;
       g.add(rim, water);
-      this.createFountainJets(g, 0, 0.25, 0, 6, 0.85, 1.8);
+      this.createFountainJets(g, 0, .48, 0, 10, 1.35, 1.22);
       this.tagInteractable(g, { type: 'fountain', name: f.name });
       this.scene.add(g);
     });
 
     // 2. Holographic info terminals near both ferry docks & central plaza
-    [[-24, 22], [24, 22], [44, 2]].forEach(([x, z]) => {
+    [[-24, 22], [24, 22], [47, 3]].forEach(([x, z]) => {
       const term = new THREE.Group();
       term.position.set(x, 1.0, z);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.8, 8), this.mats.titaniumDark);
@@ -393,8 +456,8 @@ class CityBuilder {
     // 3. Rest benches near waterfront
     [
       { x: -32, z: 2, place: 'plaza' },
-      { x: 30, z: 14, place: 'gallery' },
-      { x: 56, z: 10, place: 'food' }
+      { x: 26, z: 16, place: 'gallery' },
+      { x: 58, z: 13, place: 'food' }
     ].forEach(b => {
       const bench = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.55, 0.65), new THREE.MeshStandardMaterial({ color: 0xd9a066, roughness: 0.7 }));
       bench.position.set(b.x, 1.28, b.z);
