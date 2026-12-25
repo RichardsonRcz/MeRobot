@@ -411,7 +411,7 @@ for (const [id, district] of Object.entries(districts)) {
   label.append(icon(district.symbol), district.name);
   label.onclick = () => { audio.playGlassClick(); browse(district); };
   $('#districts').append(label);
-  districtLabels.push({ el: label, pos: [district.origin[0], (district.elevation || 0) + (district.elevation ? 15.5 : 22), district.origin[1]] });
+  districtLabels.push({ el: label, pos: [district.origin[0], 0, district.origin[1]] });
 }
 
 const markerItems = [];
@@ -816,17 +816,6 @@ window.addEventListener('keydown', e => {
 
 // Radar minimap click & drag
 const minimap = $('#minimap');
-for (const [id, name, x, z, , rx, rz] of islands) {
-  const tile = document.createElementNS(SVG_NS, 'g');
-  tile.setAttribute('transform', 'translate(' + (300 + x) + ' ' + (180 + z) + ')');
-  const fill = id === 'starhill' ? '#4a8c8a' : 'url(#land)';
-  tile.innerHTML = `<ellipse rx="${rx}" ry="${rz}" fill="${fill}" stroke="#fff1bc" stroke-width="2"/><circle r="3" fill="${id === 'roseport' ? '#f59ab8' : id === 'sunfield' ? '#e8b948' : '#7ef4ff'}" stroke="white"/>`;
-  const label = document.createElementNS(SVG_NS, 'text');
-  label.setAttribute('y', rz + 9);
-  label.textContent = name;
-  tile.append(label);
-  $('#outer-map').append(tile);
-}
 $('#map-size').onclick = () => {
   const big = $('.atlas').classList.toggle('expanded');
   $('#map-size').setAttribute('aria-expanded', String(big));
@@ -1057,9 +1046,11 @@ function updateOverlay() {
     const [cx, cy] = worldToMinimap([worldScene.target.x, worldScene.target.z]);
     $('#cam-dot').style.left = Math.max(4, Math.min(96, cx)) + '%';
     $('#cam-dot').style.top = Math.max(6, Math.min(94, cy)) + '%';
-    const boxScale = Math.max(0.6, Math.min(2.6, worldScene.distance / 52));
-    $('#cam-dot').style.width = (22 * boxScale) + 'px';
-    $('#cam-dot').style.height = (12 * boxScale) + 'px';
+    const mmW = $('#minimap').clientWidth || 200, mmH = $('#minimap').clientHeight || 112;
+    const viewFracW = Math.min(1, (w / Math.max(0.01, worldScene.zoom)) / worldBounds.width);
+    const viewFracH = Math.min(1, (h / Math.max(0.01, worldScene.zoom)) / worldBounds.depth);
+    $('#cam-dot').style.width = Math.max(12, mmW * viewFracW) + 'px';
+    $('#cam-dot').style.height = Math.max(8, mmH * viewFracH) + 'px';
 
     for (const d of districtLabels) {
       const p = worldScene.project(...d.pos);
@@ -1077,8 +1068,8 @@ function updateOverlay() {
   }
 
   const rPos = worldScene.robotWorldPos(walker);
-  const botScreen = worldScene.project(rPos[0], rPos[1] + 1.8, rPos[2]);
-  const headScreen = worldScene.project(rPos[0], rPos[1] + 4.35, rPos[2]);
+  const botScreen = worldScene.project(rPos[0], worldScene.inInterior ? rPos[1] + 1.8 : 2.6, rPos[2]);
+  const headScreen = worldScene.project(rPos[0], worldScene.inInterior ? rPos[1] + 4.35 : 6.2, rPos[2]);
   if (botScreen && (!worldScene.overview || worldScene.inInterior)) {
     robotHit.style.display = 'block';
     robotHit.style.left = botScreen[0] + 'px';
@@ -1190,4 +1181,4 @@ if (params.has('opentavern')) { $('#tavern').showModal(); loadTavernNotes(); }
 
 if (!params.has('offline')) online.connect(guest, buildLocalSnapshot);
 else updateOnlinePill('offline', '', 1);
-Promise.all(harbourSheets).then(() => requestAnimationFrame(frame));
+requestAnimationFrame(frame);

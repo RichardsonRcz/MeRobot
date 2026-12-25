@@ -1,337 +1,297 @@
 'use strict';
 
-// V11.0 1000-Citizen Metropolis — Exact match to user's hand-drawn geography sketch!
-// World canvas: 600 x 360 (minX:-300, maxX:300, minZ:-180, maxZ:180).
-// - Left ~28% (`bay` 碳基半岛): Full North-to-South continent flaring into a wide SW cape.
-// - Narrow Strait (x:-132..-36, z=-10): Bold horizontal cable-stayed bridge + standalone 图灵酒馆 islet + Liberty islet.
-// - Right ~54% (`spire` 硅基群岛): Colossal 320x298 Hong Kong–style main island built for 1,000 citizens!
-// - Edge Landmasses & Islets matching sketch positions:
-//     * Top-center headland peeking from north edge (`moonbay` 月白湾)
-//     * Top-right headland peeking from NE edge (`sunfield` 风车牧场)
-//     * Tiny east-NE pearl islet (`starhill` 繁星水晶礁)
-//     * Lower-left southern bay pocket islet (`roseport` 蔷薇樱花岛)
-// All 22 Supabase place IDs remain valid & reachable. Minimal labels policy: ONLY the 7 enterable interiors show pins.
-const worldBounds = { width: 600, depth: 360, minX: -300, maxX: 300, minZ: -180, maxZ: 180 };
+// V12.0 2D Illustrated Harbour Metropolis — exact coordinates measured from assets/world_map.jpg (1344 x 756).
+// Preserves ALL 22 Supabase place IDs & strictly 7 floating pin labels on the 7 enterable interior buildings!
+const worldBounds = { width: 1344, depth: 756, minX: 0, maxX: 1344, minZ: 0, maxZ: 756 };
+const px = (u, v) => [Math.round(u * 13.44), Math.round(v * 7.56)];
 
 const districts = {
   bay: {
     id: 'bay',
     name: '碳基半岛',
-    subtitle: '纵贯南北大陆半岛',
+    subtitle: '山水与古文明',
     symbol: 'cloud',
     center: 'plaza',
-    origin: [-192, -6],
-    radius: [80, 175],
+    origin: px(25, 52),
+    radius: [320, 340],
     elevation: 0,
     nodes: {
-      plaza: [-156, -10],         // Heritage courtyard facing the strait bridge
-      bridgeW: [-134, -10],
-      bayDock: [-138, 34],        // Peninsula ferry pier
-      jetty: [-148, 34],
-      tower: [-146, 56],          // SE Thai cape lookout (unlabeled)
-      park: [-176, 12],           // Riverside lotus fountain garden (unlabeled)
-      sanctum: [-158, 48],        // Thai golden temple courtyard (unlabeled)
-      west: [-196, 26],           // Egyptian oasis crossroads (unlabeled)
-      south: [-216, 42],          // Great Pyramids terrace (unlabeled)
-      northW: [-202, -32],        // Mayan jungle pyramid plaza (unlabeled)
-      northE: [-168, -32],        // Foothill trail toward observatory
-      observatory: [-176, -54],   // ENTERABLE + LABELED: 望星天文台 (elev 10.2)
-      everwood: [-226, 118]       // SW southern coastal forest cape (unlabeled)
+      observatory: px(14.2, 13.5),  // ENTERABLE + LABELED: 望星天文台
+      northE:      px(26.8, 28.5),  // Trail up to mountain observatory
+      chineseGate: px(27.0, 42.5),  // Chinese palace gate
+      bridgeChina: px(29.8, 45.8),  // Stone bridge into Chinese courtyard
+      plaza:       px(31.2, 54.0),  // Heritage riverside road before harbour bridge
+      bridgeW:     px(36.2, 55.6),  // West end of cable-stayed harbour bridge
+      park:        px(24.8, 56.5),  // Thai temple crossroads
+      sanctum:     px(28.5, 62.5),  // Thai golden Chedis & lotus pool
+      bayDock:     px(37.4, 67.2),  // Peninsula ferry pier
+      tower:       px(28.8, 81.5),  // SW sakura gazebo lookout
+      southBridge: px(20.4, 65.5),  // River bridge toward Giza pyramids
+      west:        px(17.8, 63.0),  // Egyptian oasis
+      south:       px(12.2, 66.5),  // Great Pyramids terrace
+      mayaBridge:  px(18.6, 54.0),  // Bridge toward Mayan pyramid
+      northW:      px(10.5, 44.5),  // Mayan stepped pyramid
+      everwood:    px(7.2, 78.5)    // SW tropical palm forest
     },
     paths: [
       ['bridgeW', 'bridgeMid', 'bridgeE'],
-      ['bridgeW', 'plaza', 'park', 'west', 'south'],
-      ['plaza', 'northE', 'observatory'],
-      ['northE', 'northW', 'west'],
-      ['south', 'everwood'],
-      ['park', 'sanctum', 'tower', 'jetty', 'bayDock'],
-      ['plaza', 'jetty']
+      ['observatory', 'northE', 'chineseGate', 'bridgeChina', 'plaza', 'bridgeW'],
+      ['plaza', 'park', 'sanctum', 'bayDock'],
+      ['park', 'tower'],
+      ['park', 'southBridge', 'west', 'south', 'everwood'],
+      ['park', 'mayaBridge', 'northW'],
+      ['west', 'mayaBridge']
     ],
     landmarks: {
       observatory: {
         name: '望星天文台',
         icon: 'observatory',
-        pin: [-176, 23, -54],
-        anchor: [-176, -54],
+        pin: [...px(14.2, 8.8).slice(0, 1), 0, px(14.2, 8.8)[1]],
+        anchor: px(14.2, 13.5),
         interior: 'observatory',
-        stroll: [[-176, -54], [-180, -52], [-172, -52], [-176, -49]]
+        stroll: [px(14.2, 13.5), px(15.2, 14.2), px(13.2, 14.0)]
       },
       plaza: {
         name: '古韵御苑广场',
         icon: 'logo',
-        anchor: [-156, -10],
-        stroll: [[-156, -10], [-160, -6], [-152, -14], [-155, -5]]
+        anchor: px(27.0, 42.5),
+        stroll: [px(26.5, 41.5), px(28.0, 42.8), px(25.0, 42.0)]
       },
       park: {
         name: '清溪莲池',
         icon: 'park',
-        anchor: [-176, 12],
-        stroll: [[-176, 12], [-180, 10], [-172, 14], [-175, 9]]
+        anchor: px(24.8, 56.5),
+        stroll: [px(24.8, 56.5), px(23.5, 57.5), px(26.2, 57.0)]
       },
       sanctum: {
         name: '金塔佛苑',
         icon: 'crystal',
-        anchor: [-158, 48],
-        stroll: [[-158, 48], [-162, 46], [-154, 50], [-159, 52]]
+        anchor: px(28.5, 62.5),
+        stroll: [px(28.5, 62.5), px(30.0, 62.0), px(27.5, 64.0)]
       },
       tower: {
-        name: '南角望海台',
+        name: '樱花观海亭',
         icon: 'tower',
-        anchor: [-146, 56],
-        stroll: [[-146, 56], [-149, 54], [-143, 58]]
+        anchor: px(28.8, 81.5),
+        stroll: [px(28.8, 81.5), px(27.5, 83.0), px(30.2, 82.8)]
       },
       everwood: {
-        name: '常青林',
+        name: '常青椰林',
         icon: 'park',
-        anchor: [-226, 118],
-        stroll: [[-226, 118], [-230, 120], [-222, 116]]
+        anchor: px(7.2, 78.5),
+        stroll: [px(7.2, 78.5), px(8.8, 77.5), px(6.2, 80.0)]
       }
     }
   },
   spire: {
     id: 'spire',
     name: '硅基群岛',
-    subtitle: '千人海滨大都市',
+    subtitle: '21世纪海滨都会',
     symbol: 'tower',
     center: 'forum',
-    origin: [118, 12],
-    radius: [158, 148],
+    origin: px(73, 52),
+    radius: [340, 340],
     elevation: 0,
     nodes: {
-      bridgeE: [-34, -10],
-      spireDock: [-34, 34],
-      spLanding: [-18, 34],
+      bridgeE:     px(58.0, 55.4),  // East end of cable-stayed harbour bridge
+      tavernFoot:  px(57.2, 46.8),  // Waterfront entrance to Turing Tavern footbridge
+      nexus:       px(46.8, 37.8),  // ENTERABLE + LABELED: 图灵酒馆
+      spireDock:   px(55.4, 69.2),  // Ferry dock beside port/Liberty
+      spLanding:   px(59.8, 67.2),  // Harbourfront corner by museum & station
 
-      forum: [34, 0],             // Grand sunlit harbourfront fountain avenue
-      gallery: [2, 34],           // ENTERABLE + LABELED: 星海美术馆 (Museum)
-      mall: [62, 22],             // ENTERABLE + LABELED: 星光商场 (Modern Retail Atrium)
-      crystal: [76, -16],         // ENTERABLE + LABELED: 星晶大厦 (CBD Core Tower)
-      cbd: [96, -46],             // Supertall world landmark plaza
-      food: [106, 30],            // ENTERABLE + LABELED: 汉堡餐厅 (beside Bubble Tea Shop!)
-      station: [134, 40],         // High-speed Rail Station (unlabeled)
-      portRoad: [24, 84],         // Deep-water container port & lighthouse promenade
-      school: [158, 6],           // ENTERABLE + LABELED: 樱花学校 (Campus)
-      themePark: [192, -62],      // Grand Disney + Universal Theme Park (unlabeled)
-      residential: [204, 8],      // Massive high-rise residential neighborhoods (unlabeled)
-      factory: [234, 52],         // Clean-tech solar factory park (unlabeled)
-      bellport: [266, -10],       // East coastal harbour pier (unlabeled)
-
-      // Victoria Peak scenic lookout trail
-      aetherGate: [144, 78],      // Peak Tram mid terrace (elev 6.5, unlabeled)
-      aerie: [206, 86],           // Peak East lookout (elev 11.5, unlabeled)
-
-      // Standalone sanctuary islet centered in the narrow strait north of the bridge!
-      nexus: [-84, -56]           // ENTERABLE + LABELED: 图灵酒馆 (elev 0.85)
+      forum:       px(66.5, 51.2),  // Central sunny avenue between apartments & school
+      school:      px(72.2, 52.8),  // ENTERABLE + LABELED: 樱花学校
+      gallery:     px(66.0, 62.6),  // ENTERABLE + LABELED: 星海美术馆
+      food:        px(74.2, 66.8),  // ENTERABLE + LABELED: 汉堡餐厅 (next to boba cup!)
+      mall:        px(80.6, 65.8),  // ENTERABLE + LABELED: 星光商场
+      crystal:     px(70.5, 31.8),  // ENTERABLE + LABELED: 星晶大厦 (CBD tower)
+      cbd:         px(72.2, 39.2),  // Supertall plaza & Disney entrance
+      themePark:   px(74.0, 40.8),  // Disney castle & Universal globe
+      residential: px(64.8, 45.2),  // Pastel high-rise residential avenue
+      station:     px(69.5, 74.2),  // High-speed glass train station
+      portRoad:    px(64.2, 84.5),  // Container port & red-white lighthouse
+      factory:     px(70.2, 82.0),  // Solar panel factory
+      aetherGate:  px(80.8, 73.5),  // Victoria Peak foot path
+      aerie:       px(81.6, 68.4),  // Victoria Peak lookout deck
+      bellport:    px(88.5, 48.0)   // East coast near Eiffel / Petronas
     },
     paths: [
-      ['bridgeE', 'forum', 'mall', 'food', 'station'],
-      ['forum', 'crystal', 'cbd', 'themePark', 'residential', 'factory'],
-      ['residential', 'bellport'],
-      ['spLanding', 'gallery', 'mall'],
-      ['spLanding', 'portRoad', 'food'],
-      ['spireDock', 'spLanding'],
-      ['mall', 'school', 'residential'],
-      ['themePark', 'school'],
-      ['food', 'school'],
-      ['station', 'aetherGate', 'aerie'],
-      ['school', 'aetherGate'],
-      ['bridgeMid', 'nexus']
+      ['bridgeE', 'tavernFoot', 'nexus'],
+      ['bridgeE', 'forum', 'school', 'mall', 'food', 'gallery', 'bridgeE'],
+      ['forum', 'residential', 'cbd', 'crystal'],
+      ['cbd', 'themePark', 'bellport', 'mall'],
+      ['tavernFoot', 'residential'],
+      ['bridgeE', 'spLanding', 'gallery'],
+      ['spireDock', 'spLanding', 'station', 'food'],
+      ['station', 'portRoad', 'factory', 'aetherGate', 'aerie'],
+      ['aetherGate', 'mall']
     ],
     landmarks: {
+      nexus: {
+        name: '图灵酒馆',
+        icon: 'nexus',
+        pin: [...px(46.8, 22.8).slice(0, 1), 0, px(46.8, 22.8)[1]],
+        anchor: px(46.8, 37.8),
+        interior: 'nexus',
+        stroll: [px(46.8, 37.8), px(45.2, 38.6), px(48.4, 38.5)]
+      },
       crystal: {
         name: '星晶大厦',
         icon: 'crystal',
-        pin: [76, 29, -16],
-        anchor: [76, -16],
+        pin: [...px(70.2, 19.5).slice(0, 1), 0, px(70.2, 19.5)[1]],
+        anchor: px(70.5, 31.8),
         interior: 'crystal',
-        stroll: [[76, -16], [80, -14], [72, -14], [76, -10]]
-      },
-      mall: {
-        name: '星光商场',
-        icon: 'mall',
-        pin: [62, 15, 22],
-        anchor: [62, 22],
-        interior: 'mall',
-        stroll: [[62, 22], [66, 24], [58, 24], [62, 26]]
-      },
-      gallery: {
-        name: '星海美术馆',
-        icon: 'gallery',
-        pin: [2, 13, 34],
-        anchor: [2, 34],
-        interior: 'gallery',
-        stroll: [[2, 34], [-2, 32], [6, 33], [2, 37]]
-      },
-      food: {
-        name: '汉堡餐厅',
-        icon: 'food',
-        pin: [106, 12.5, 30],
-        anchor: [106, 30],
-        interior: 'food',
-        stroll: [[106, 30], [102, 29], [110, 29], [106, 34]]
+        stroll: [px(70.5, 31.8), px(71.8, 32.5), px(69.2, 32.5)]
       },
       school: {
         name: '樱花学校',
         icon: 'school',
-        pin: [158, 15, 6],
-        anchor: [158, 6],
+        pin: [...px(72.2, 47.0).slice(0, 1), 0, px(72.2, 47.0)[1]],
+        anchor: px(72.2, 52.8),
         interior: 'school',
-        stroll: [[158, 6], [154, 8], [162, 8], [158, 11]]
+        stroll: [px(72.2, 52.8), px(70.8, 53.6), px(73.8, 53.4)]
       },
-      nexus: {
-        name: '图灵酒馆',
-        icon: 'nexus',
-        pin: [-84, 16, -56],
-        anchor: [-84, -56],
-        interior: 'nexus',
-        stroll: [[-84, -56], [-88, -53], [-80, -53], [-84, -50]]
+      gallery: {
+        name: '星海美术馆',
+        icon: 'gallery',
+        pin: [...px(65.6, 56.4).slice(0, 1), 0, px(65.6, 56.4)[1]],
+        anchor: px(66.0, 62.6),
+        interior: 'gallery',
+        stroll: [px(66.0, 62.6), px(64.8, 63.2), px(67.2, 63.4)]
+      },
+      food: {
+        name: '汉堡餐厅',
+        icon: 'food',
+        pin: [...px(72.8, 60.2).slice(0, 1), 0, px(72.8, 60.2)[1]],
+        anchor: px(74.2, 66.8),
+        interior: 'food',
+        stroll: [px(74.2, 66.8), px(73.0, 67.6), px(75.5, 67.4)]
+      },
+      mall: {
+        name: '星光商场',
+        icon: 'mall',
+        pin: [...px(80.6, 59.0).slice(0, 1), 0, px(80.6, 59.0)[1]],
+        anchor: px(80.6, 65.8),
+        interior: 'mall',
+        stroll: [px(80.6, 65.8), px(79.4, 66.8), px(81.8, 66.8)]
       },
       forum: {
         name: '维港中心大道',
         icon: 'star',
-        anchor: [34, 0],
-        stroll: [[34, 0], [38, 4], [30, -3], [34, 5]]
+        anchor: px(66.5, 51.2),
+        stroll: [px(66.5, 51.2), px(67.8, 52.2), px(65.4, 51.6)]
       },
       cbd: {
         name: '中央商务区',
         icon: 'cbd',
-        anchor: [96, -46],
-        stroll: [[96, -46], [100, -43], [92, -43], [96, -40]]
+        anchor: px(72.2, 39.2),
+        stroll: [px(72.2, 39.2), px(73.2, 40.2), px(71.2, 40.0)]
       },
       station: {
         name: '明珠高铁站',
         icon: 'station',
-        anchor: [134, 40],
-        stroll: [[134, 40], [130, 38], [138, 38], [134, 43]]
+        anchor: px(69.5, 74.2),
+        stroll: [px(69.5, 74.2), px(68.2, 73.6), px(70.8, 75.0)]
       },
       aetherGate: {
-        name: '山腰缆车站',
+        name: '山腰步道',
         icon: 'sparkle',
-        anchor: [144, 78],
-        stroll: [[144, 78], [140, 76], [148, 80]]
+        anchor: px(80.8, 73.5),
+        stroll: [px(80.8, 73.5), px(81.6, 72.5)]
       },
       aerie: {
-        name: '山顶观海阁',
+        name: '凌霄观海台',
         icon: 'cloud',
-        anchor: [206, 86],
-        stroll: [[206, 86], [202, 84], [210, 88]]
+        anchor: px(81.6, 68.4),
+        stroll: [px(81.6, 68.4), px(82.4, 69.2)]
       },
       bellport: {
-        name: '风铃港',
+        name: '风铃东岸',
         icon: 'tower',
-        anchor: [266, -10],
-        stroll: [[266, -10], [262, -8], [270, -8]]
+        anchor: px(88.5, 48.0),
+        stroll: [px(88.5, 48.0), px(87.5, 47.0), px(89.2, 49.0)]
       }
     }
   }
 };
 
-// Exact sketch edge headlands & islets:
-// [id, name, x, z, icon, rx, rz, rot]
+// Outer scenic edge islets (all 4 compatibility IDs preserved, zero floating pins!)
 const islands = [
-  ['moonbay',  '月白湾',     -10,  -170, 'moon',   48, 28, 0.0],    // Top-center headland peeking down from top edge
-  ['sunfield', '风车牧场',   272,  -164, 'sun',    54, 40, -0.22],  // Top-right headland peeking down from NE edge
-  ['starhill', '繁星水晶礁', 262,  -88,  'star',   14, 17, 0.2],    // Tiny pearl sea-stack islet east-NE of main island
-  ['roseport', '蔷薇樱花岛', -80,  112,  'sakura', 26, 30, 0.14]    // Cozy lower-left bay pocket islet
+  ['moonbay',  '月白湾',     48.5, 5.5,  'moon'],
+  ['sunfield', '风车牧场',   91.0, 10.5, 'sun'],
+  ['starhill', '繁星水晶礁', 92.6, 25.5, 'star'],
+  ['roseport', '蔷薇樱花岛', 25.0, 86.2, 'sakura']
 ];
 
 const seaNodes = {
-  buoy: [-84, 34],
-  northSea: [-84, -124],
-  eastSea: [284, -10],
-  southSea: [-84, 76]
+  buoy:     px(47.2, 68.5),
+  northSea: px(52.0, 18.0),
+  eastSea:  px(93.8, 36.0)
 };
 const ferries = [
   ['bayDock', 'buoy'],
   ['buoy', 'spireDock'],
-  ['buoy', 'southSea'],
-  ['buoy', 'northSea'],
-  ['bellport', 'eastSea']
+  ['buoy', 'roseport'],
+  ['northSea', 'moonbay'],
+  ['northSea', 'sunfield'],
+  ['bellport', 'eastSea'],
+  ['eastSea', 'starhill']
 ];
-
-const skyNodes = { bridgeMid: [-84, -10] };
+const skyNodes = { bridgeMid: px(46.8, 55.4) };
 const skyLinks = [];
 
 const coast = districts.coast = {
   id: 'coast',
   name: '边角离岛',
-  subtitle: '四座外海风情地',
-  origin: [-80, 112],
-  radius: [28, 30],
-  center: 'roseport',
+  subtitle: '四处海岛风光',
+  origin: px(91.0, 15.0),
+  radius: [180, 180],
+  center: 'sunfield',
   symbol: 'star',
   nodes: {},
   paths: [],
   landmarks: {}
 };
 
-for (const [id, name, x, z, icon] of islands) {
-  const dock = id + 'Dock';
-  const sea = id + 'Sea';
-  const dy = id === 'moonbay' ? 24 : id === 'sunfield' ? 32 : id === 'starhill' ? 14 : -24;
-  coast.nodes[dock] = [x, z + dy];
-  coast.nodes[id] = [x, z];
-  coast.paths.push([dock, id]);
-  if (id === 'moonbay') {
-    seaNodes[sea] = [x, -128];
-    ferries.push(['northSea', sea], [sea, dock]);
-  } else if (id === 'sunfield') {
-    seaNodes[sea] = [284, -122];
-    ferries.push(['eastSea', sea], [sea, dock]);
-  } else if (id === 'starhill') {
-    seaNodes[sea] = [284, z + 16];
-    ferries.push(['eastSea', sea], [sea, dock]);
-  } else {
-    seaNodes[sea] = [-84, 76];
-    ferries.push(['southSea', sea], [sea, dock]);
-  }
+for (const [id, name, u, v, icon] of islands) {
+  coast.nodes[id] = px(u, v);
   coast.landmarks[id] = {
     name,
     icon,
-    anchor: [x, z],
-    stroll: [[x, z], [x - 3, z + 2], [x + 3, z + 1]]
+    anchor: px(u, v),
+    stroll: [px(u, v), px(u + 0.8, v + 0.5), px(u - 0.8, v + 0.4)]
   };
 }
 
+// Also link northSea to tavern / bridgeE via sea ferry for complete graph connectivity!
+ferries.push(['tavernFoot', 'northSea'], ['buoy', 'northSea']);
+
 const nodeElevation = {};
 for (const d of Object.values(districts)) {
-  for (const n of Object.keys(d.nodes)) nodeElevation[n] = d.elevation || 0;
+  for (const n of Object.keys(d.nodes)) nodeElevation[n] = 0;
 }
-for (const key of Object.keys(seaNodes)) nodeElevation[key] = -0.95;
-Object.assign(nodeElevation, {
-  buoy: -0.95,
-  bridgeW: 1.6,
-  bridgeMid: 2.35,
-  bridgeE: 1.6,
-  observatory: 10.2,
-  northE: 2.8,
-  aetherGate: 6.5,
-  aerie: 11.5,
-  nexus: 0.85
-});
+for (const key of Object.keys(seaNodes)) nodeElevation[key] = 0;
+nodeElevation.bridgeMid = 0;
 
 function districtAt([x, z]) {
-  if (islands.some(([, , cx, cz, , rx, rz]) => Math.hypot((x - cx) / (rx + 10), (z - cz) / (rz + 10)) <= 1.1)) {
-    return coast;
-  }
-  return Object.values(districts).find(d => {
-    if (d === coast) return false;
-    const dx = (x - d.origin[0]) / (d.radius[0] + 8);
-    const dz = (z - d.origin[1]) / (d.radius[1] + 8);
-    return dx * dx + dz * dz <= 1.08;
-  });
+  const u = (x / worldBounds.width) * 100;
+  const v = (z / worldBounds.depth) * 100;
+  if (u < 39) return districts.bay;
+  if (u > 56 && v > 15 && v < 89) return districts.spire;
+  if (v < 16 || (u > 88 && v < 31) || (u < 32 && v > 78)) return coast;
+  return districts.spire;
 }
 
 function worldToMinimap([x, z]) {
   return [
-    ((x - worldBounds.minX) / worldBounds.width) * 100,
-    ((z - worldBounds.minZ) / worldBounds.depth) * 100
+    (x / worldBounds.width) * 100,
+    (z / worldBounds.depth) * 100
   ];
 }
 
 function minimapToWorld(u, v) {
   return [
-    worldBounds.minX + u * worldBounds.width,
-    worldBounds.minZ + v * worldBounds.depth
+    u * worldBounds.width,
+    v * worldBounds.depth
   ];
 }

@@ -16,17 +16,10 @@
   <script defer src="textures.js"></script>
   <script defer src="audio.js"></script>
   <script defer src="avatars.js"></script>
-  <script defer src="assets/surfaces.js"></script>
-  <script defer src="assets/facades.js"></script>
-  <script defer src="assets/garden.js"></script>
-  <script defer src="harbour.js"></script>
-  <script defer src="scenery_ancient.js"></script>
-  <script defer src="scenery_modern.js"></script>
-  <script defer src="landmarks.js"></script>
   <script defer src="interiors.js"></script>
   <script defer src="life.js"></script>
   <script defer src="focus.js"></script>
-  <script defer src="scene3d.js"></script>
+  <script defer src="world2d.js"></script>
   <script defer src="network.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -96,42 +89,7 @@
     </button>
     <button id="map-size" aria-label="放大地图" title="切换地图大小" aria-expanded="false" data-icon="expand"></button></div>
     <button id="minimap" title="点击或拖动查看区域" aria-label="星海维港地图">
-      <svg viewBox="0 0 600 360" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="land" x2=".4" y2="1">
-            <stop stop-color="#789d53"/><stop offset=".58" stop-color="#bbd87b"/><stop offset="1" stop-color="#efd28a"/>
-          </linearGradient>
-          <pattern id="sea-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M0 40V0H40" stroke="#fff" opacity=".2" fill="none"/>
-          </pattern>
-        </defs>
-        <rect width="600" height="360" fill="url(#sea-grid)"/>
-        <g fill="url(#land)" stroke="#fff1bc" stroke-width="3.6">
-          <!-- Left ~28% FULL N-S Peninsula with SW flare matching sketch -->
-          <path d="M-10 -10 H200 Q162 56 168 176 Q170 250 162 296 Q128 310 92 370 H-10 Z"/>
-          <!-- Colossal 320x298 Right Main Island matching sketch -->
-          <path d="M264 146 Q266 56 408 48 Q536 52 566 106 Q590 182 568 258 Q548 332 452 346 Q336 350 264 256 Z"/>
-          <!-- Standalone Turing Tavern sanctuary islet & Liberty islet -->
-          <circle cx="216" cy="124" r="12" fill="#d9a15a"/>
-          <circle cx="216" cy="222" r="7" fill="#62b8a8"/>
-        </g>
-        <!-- Winding glacial river -->
-        <path d="M74 74 Q98 118 118 176 Q136 204 168 206" stroke="#53c8dc" stroke-width="5.5" fill="none"/>
-        <!-- Mountain ridges -->
-        <path d="M18 76 L50 32 L78 66 L108 32 L134 74 M452 318 L480 278 L502 298 L526 272 L548 312" fill="#5e8d58" stroke="#3f6b50" stroke-width="2.4"/>
-        <!-- Horizontal strait bridge + Tavern footbridge + ferries -->
-        <line x1="166" y1="170" x2="266" y2="170" stroke="#ffe7a0" stroke-width="4.5"/>
-        <line x1="216" y1="136" x2="216" y2="170" stroke="#ffd27a" stroke-width="2.5"/>
-        <path d="M162 214 H266 M216 214 V256 M216 214 V56 M576 170 H584 V56" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
-        <g id="outer-map"></g>
-        <g fill="#b25f42" stroke="#fff" stroke-width="2.2">
-          <circle cx="124" cy="126" r="5.5"/><circle cx="216" cy="124" r="5.8"/>
-          <circle cx="376" cy="164" r="5.5"/><circle cx="362" cy="202" r="5.5"/>
-          <circle cx="302" cy="214" r="5.5"/><circle cx="406" cy="210" r="5.5"/><circle cx="458" cy="186" r="5.5"/>
-        </g>
-        <path d="M558 52 L569 20 L580 52 L569 44 Z" fill="#fbf5dd" stroke="#386688" stroke-width="2"/>
-        <path d="M569 20 L580 52 L569 44 Z" fill="#ba5235"/>
-      </svg>
+      <img src="assets/world_map.jpg" alt="星海维港手绘缩略图" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;border-radius:4px;">
       <span id="cam-dot" aria-hidden="true"></span>
       <i id="beacon" aria-hidden="true"></i>
     </button>

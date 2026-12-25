@@ -116,7 +116,7 @@ class Walker {
       const choices = spots.filter((_, i) => i !== this.strollIndex);
       const spot = choices[Math.floor(Math.random() * choices.length)] ?? spots[0];
       this.strollIndex = spots.indexOf(spot);
-      this.strollTarget = [spot[0] + (Math.random() - 0.5) * 0.9, spot[1] + (Math.random() - 0.5) * 0.9];
+      this.strollTarget = [spot[0] + (Math.random() - 0.5) * 8.0, spot[1] + (Math.random() - 0.5) * 6.0];
     }
     const target = next ? roads[next] : this.strollTarget;
     const targetElev = next ? (nodeElevation[next] ?? 0) : (places[this.at]?.elevation ?? 0);
@@ -130,7 +130,7 @@ class Walker {
       while (delta < -Math.PI) delta += Math.PI * 2;
       this.heading += delta * Math.min(1, dt * 8);
     }
-    const step = dt * (this.flying ? 15.5 : this.sailing ? 26 : next ? 9.5 : 1.75);
+    const step = dt * (this.flying ? 128 : this.sailing ? 112 : next ? 88 : 16);
     if (remaining <= step) {
       this.position = [...target];
       this.elevation = targetElev;
