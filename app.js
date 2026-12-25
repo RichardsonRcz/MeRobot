@@ -385,7 +385,7 @@ function travel(place, fromAuto = false) {
 
 function browse(district) {
   if (worldScene.inInterior) return;
-  worldScene.lookAt(district.origin, district.id === 'spire' ? 218 : district.id === 'bay' ? 196 : 112, 0);
+  worldScene.lookAt(district.origin, district.id === 'spire' ? 296 : district.id === 'bay' ? 248 : 132, 0);
 }
 
 let selectedDistrict;
@@ -818,7 +818,7 @@ window.addEventListener('keydown', e => {
 const minimap = $('#minimap');
 for (const [id, name, x, z, , rx, rz] of islands) {
   const tile = document.createElementNS(SVG_NS, 'g');
-  tile.setAttribute('transform', 'translate(' + (210 + x) + ' ' + (150 + z) + ')');
+  tile.setAttribute('transform', 'translate(' + (300 + x) + ' ' + (180 + z) + ')');
   const fill = id === 'starhill' ? '#4a8c8a' : 'url(#land)';
   tile.innerHTML = `<ellipse rx="${rx}" ry="${rz}" fill="${fill}" stroke="#fff1bc" stroke-width="2"/><circle r="3" fill="${id === 'roseport' ? '#f59ab8' : id === 'sunfield' ? '#e8b948' : '#7ef4ff'}" stroke="white"/>`;
   const label = document.createElementNS(SVG_NS, 'text');

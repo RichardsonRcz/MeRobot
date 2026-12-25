@@ -1,10 +1,9 @@
 'use strict';
 
-// Left 1/3 Continental Peninsula (`碳基半岛`) — V10.0 Full North-to-South Continental Scale!
-// Runs seamlessly off the NORTH, WEST, and SOUTH viewport edges (x: -290..-68, z: -185..+185).
-// Features snow-capped northern alpine peaks, long glacial winding river, southern rainforest hills,
-// four grand ancient civilizations (Chinese gold-tiled Imperial Palace, Giza Pyramids, Mayan El Castillo,
-// Thai golden Chedi temples), and the mountain Observatory (`observatory`, enterable + labeled).
+// V11.0 Left ~28% Continental Peninsula (`碳基半岛`) — Exact match to user's hand-drawn sketch!
+// Full North-to-South landmass extending straight off TOP, LEFT, and BOTTOM edges,
+// flaring out gracefully at the bottom into a broad southern headland.
+// Houses the alpine snow peaks, long glacial river, 4 grand ancient civilizations, and perched Observatory!
 const AncientScenery = {
   buildAll(builder) {
     const g = new THREE.Group();
@@ -20,81 +19,59 @@ const AncientScenery = {
     this.buildMountainObservatory(builder, g);
     this.buildPeninsulaFoliage(builder, g);
 
-    // Warm cobblestone heritage courtyard & hand-painted cherry blossoms + vintage lanterns
-    builder.art.path(g, -84, -2, 18, 12, 0, 1.03);
+    builder.art.path(g, -156, -10, 20, 14, 0, 1.03);
     builder.art.garden(g, [
-      [-76, -8, 6.8, 1], [-83, -10, 5.2, 0], [-94, 4, 6.2, 1], [-78, 8, 5.4, 0],
-      [-90, 9, 6.4, 1], [-100, -4, 5.0, 0], [-112, 12, 5.5, 1], [-86, 30, 5.8, 0],
-      [-98, 36, 5.6, 1], [-76, 58, 6.2, 0], [-94, 72, 6.5, 1], [-116, 86, 6.8, 0],
-      [-86, 98, 6.0, 1], [-108, -74, 5.8, 0], [-82, -88, 6.4, 1]
+      [-146, -16, 7.2, 1], [-156, -20, 5.6, 0], [-168, -2, 6.6, 1], [-148, 2, 5.8, 0],
+      [-164, 4, 6.8, 1], [-174, -12, 5.4, 0], [-186, 12, 5.8, 1], [-154, 40, 6.2, 0],
+      [-168, 46, 6.0, 1], [-146, 76, 6.6, 0], [-168, 96, 6.8, 1], [-194, 118, 7.2, 0],
+      [-162, 134, 6.6, 1], [-176, -98, 6.2, 0], [-144, -126, 6.8, 1]
     ], [
-      [-88, -5], [-80, -5], [-89, 4], [-79, 4], [-98, 10], [-86, 40]
+      [-162, -14], [-150, -14], [-162, -4], [-150, -4], [-170, 10], [-154, 52]
     ]);
   },
 
   buildPeninsulaLand(builder, g) {
     const mats = builder.mats;
     // Shape uses (x, -z) because rotateX(-PI/2) maps shape Y -> -world Z.
-    // East coastline hugs x = -68 from FAR NORTH (-185) down to FAR SOUTH (+185) — full vertical continent!
+    // Follows the user's sketch: slightly angled NW coast -> straight mid strait edge (x≈-132) -> flaring wide SW cape at bottom!
     const shape = new THREE.Shape();
-    shape.moveTo(-290, 185);
-    shape.lineTo(-76, 185);
-    shape.bezierCurveTo(-68, 148, -62, 112, -66, 78);
-    shape.bezierCurveTo(-70, 54, -66, 34, -68, 18);
-    shape.bezierCurveTo(-69, 4, -66, -12, -68, -26);
-    shape.bezierCurveTo(-70, -48, -64, -76, -68, -108);
-    shape.bezierCurveTo(-72, -138, -68, -162, -74, -185);
-    shape.lineTo(-290, -185);
+    shape.moveTo(-360, 220);
+    shape.lineTo(-100, 220);
+    shape.bezierCurveTo(-116, 178, -134, 148, -138, 108); // Northern slope curving gently right at top edge!
+    shape.bezierCurveTo(-140, 72, -134, 38, -132, 6);
+    shape.bezierCurveTo(-132, -26, -138, -58, -134, -92);
+    shape.bezierCurveTo(-132, -118, -142, -136, -172, -144); // Southern inward waist then SW flare!
+    shape.bezierCurveTo(-194, -152, -206, -174, -214, -220);
+    shape.lineTo(-360, -220);
     shape.closePath();
 
-    const landGeo = new THREE.ExtrudeGeometry(shape, { depth: 2.2, bevelEnabled: true, bevelThickness: 0.45, bevelSize: 1.1, bevelSegments: 3 });
+    const landGeo = new THREE.ExtrudeGeometry(shape, { depth: 2.2, bevelEnabled: true, bevelThickness: 0.45, bevelSize: 1.2, bevelSegments: 3 });
     landGeo.rotateX(-Math.PI / 2);
-    const land = new THREE.Mesh(landGeo, mats.seawall);
-    land.position.y = -2.05; // Top at y = 0.60
-    land.receiveShadow = true;
-    g.add(land);
+    const land = new THREE.Mesh(landGeo, mats.seawall); land.position.y = -2.05; land.receiveShadow = true; g.add(land);
 
     const topGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.48, bevelEnabled: false });
     topGeo.rotateX(-Math.PI / 2);
-    const top = new THREE.Mesh(topGeo, builder.art.turf);
-    top.position.y = 0.52; // Top at y = 1.00
-    top.receiveShadow = true;
-    g.add(top);
+    const top = new THREE.Mesh(topGeo, builder.art.turf); top.position.y = 0.52; top.receiveShadow = true; g.add(top);
 
-    // Warm golden coastal sand cove nestled at the river mouth
-    const beachGeo = new THREE.CylinderGeometry(12, 13.5, 0.28, 24);
-    beachGeo.scale(0.95, 1, 0.78);
-    const beach = new THREE.Mesh(beachGeo, mats.sand);
-    beach.position.set(-73, 0.89, 20);
-    beach.receiveShadow = true;
-    g.add(beach);
+    // River-mouth golden sand cove (top = 1.03: cleanly above turf 1.00 AND below river 1.06!)
+    const beach = new THREE.Mesh(new THREE.CylinderGeometry(14, 15.5, 0.28, 24), mats.sand);
+    beach.scale.set(0.95, 1, 0.78); beach.position.set(-139, 0.89, 26); g.add(beach);
 
-    // Expansive sunlit Egyptian desert plateau (center-west)
-    const desertGeo = new THREE.CylinderGeometry(30, 33, 0.34, 32);
-    desertGeo.scale(1.18, 1, 0.88);
-    const desert = new THREE.Mesh(desertGeo, new THREE.MeshStandardMaterial({ color: 0xe8c78a, roughness: 0.94 }));
-    desert.position.set(-142, 0.86, 28);
-    desert.receiveShadow = true;
-    g.add(desert);
+    // Expansive sunlit Egyptian desert plateau
+    const desert = new THREE.Mesh(new THREE.CylinderGeometry(36, 40, 0.34, 32), new THREE.MeshStandardMaterial({ color: 0xe8c78a, roughness: 0.94 }));
+    desert.scale.set(1.18, 1, 0.88); desert.position.set(-224, 0.94, 32); desert.receiveShadow = true; g.add(desert);
 
-    // Lush deep jungle plateau for Mayan ruins (NW-center)
-    const jungleGeo = new THREE.CylinderGeometry(24, 27, 0.28, 28);
-    jungleGeo.scale(1.1, 1, 0.86);
-    const jungle = new THREE.Mesh(jungleGeo, new THREE.MeshStandardMaterial({ color: 0x3b8f5e, roughness: 0.9 }));
-    jungle.position.set(-140, 0.88, -24);
-    jungle.receiveShadow = true;
-    g.add(jungle);
+    // Deep lush jungle plateau for Mayan ruins
+    const jungle = new THREE.Mesh(new THREE.CylinderGeometry(28, 31, 0.28, 28), new THREE.MeshStandardMaterial({ color: 0x3b8f5e, roughness: 0.9 }));
+    jungle.scale.set(1.1, 1, 0.88); jungle.position.set(-216, 0.92, -32); jungle.receiveShadow = true; g.add(jungle);
 
-    // Southern sunlit sandy beach cove extending along the southern strait shore (cleanly above turf!)
-    const southBeach = new THREE.Mesh(new THREE.CylinderGeometry(18, 20, 0.26, 24), mats.sand);
-    southBeach.scale.set(0.85, 1, 1.4); southBeach.position.set(-76, 0.97, 92);
-    g.add(southBeach);
+    // Southern flaring cape beach cove
+    const southBeach = new THREE.Mesh(new THREE.CylinderGeometry(22, 24, 0.26, 24), mats.sand);
+    southBeach.scale.set(0.95, 1, 1.3); southBeach.position.set(-178, 0.97, 134); g.add(southBeach);
 
-    // Ferry pier facing the narrow Victoria Strait at (-69, 24)
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.9, 4.6), mats.titanium);
-    pier.position.set(-71, 0.4, 24); pier.castShadow = true; pier.receiveShadow = true; g.add(pier);
-    const pierGlow = new THREE.Mesh(new THREE.BoxGeometry(9.1, 0.14, 0.25), mats.cyanGlow);
-    pierGlow.position.set(-71, 0.86, 26.2); g.add(pierGlow);
+    // Ferry pier facing narrow strait at (-138, 34)
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(10, 0.9, 4.8), mats.titanium); pier.position.set(-139, 0.4, 34); pier.castShadow = true; pier.receiveShadow = true; g.add(pier);
+    const pierGlow = new THREE.Mesh(new THREE.BoxGeometry(10.1, 0.14, 0.26), mats.cyanGlow); pierGlow.position.set(-139, 0.86, 36.3); g.add(pierGlow);
   },
 
   addMountainPeak(parent, x, z, r, h, color, capColor = null) {
@@ -110,78 +87,56 @@ const AncientScenery = {
   },
 
   buildPeninsulaMountains(builder, g) {
-    // Sweeping North-to-South continental mountain spine covering northern glacier peaks & southern coastal hills!
-    const peaks = [
-      // Far North alpine snow range
-      [-186, -126, 36, 48, 0x356456, 0xe8f3f8],
-      [-136, -132, 34, 44, 0x3a6f5d, 0xdfedf4],
-      [-92,  -122, 26, 34, 0x417a62, 0xd8e8f0],
-      [-172, -88,  32, 42, 0x38695a, 0xe4f0f5],
-      [-124, -82,  26, 34, 0x3d7560, 0xd8e8f0],
-      [-184, -42,  32, 38, 0x356958, 0xddeaf0],
-      [-188, 6,    30, 32, 0x3d755e, null],
-      [-182, 54,   28, 28, 0x457d62, null],
-      // Southern coastal forested hills
-      [-168, 98,   30, 26, 0x488362, null],
-      [-128, 114,  28, 24, 0x4c8a66, null],
-      [-186, 134,  34, 30, 0x3e775a, null],
-      [-92,  128,  22, 18, 0x528f6b, null],
-      // Mid-ridge framing the Observatory
-      [-84,  -56,  16, 18, 0x4e8f6b, null]
-    ];
-    peaks.forEach(p => this.addMountainPeak(g, ...p));
+    [
+      [-268, -158, 42, 54, 0x356456, 0xe8f3f8], [-208, -162, 38, 48, 0x3a6f5d, 0xdfedf4],
+      [-152, -148, 30, 38, 0x417a62, 0xd8e8f0], [-256, -108, 38, 46, 0x38695a, 0xe4f0f5],
+      [-200, -104, 30, 36, 0x3d7560, 0xd8e8f0], [-274, -52,  36, 42, 0x356958, 0xddeaf0],
+      [-278, 8,    34, 36, 0x3d755e, null],     [-272, 68,   32, 32, 0x457d62, null],
+      [-252, 126,  34, 30, 0x488362, null],     [-226, 154,  32, 26, 0x4c8a66, null],
+      [-276, 168,  38, 34, 0x3e775a, null],     [-156, -74,  18, 20, 0x4e8f6b, null]
+    ].forEach(p => this.addMountainPeak(g, ...p));
 
-    // Three-tier soft hilltop terrace for the Observatory (`observatory` at -106, -42, elev 10.2)
     const hillDark = new THREE.MeshStandardMaterial({ color: 0x458b68, roughness: 0.85, flatShading: true });
     const hillMid = new THREE.MeshStandardMaterial({ color: 0x56a377, roughness: 0.8, flatShading: true });
-    const hill1 = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 24, 6.2, 14), hillDark); hill1.position.set(-106, 3.6, -42); hill1.receiveShadow = true; hill1.castShadow = true;
-    const hill2 = new THREE.Mesh(new THREE.CylinderGeometry(9.8, 14.8, 4.6, 14), hillMid); hill2.position.set(-106, 8.2, -42); hill2.receiveShadow = true;
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(9.9, 10.2, 0.5, 24), builder.art.ashlar); rim.position.set(-106, 10.45, -42);
+    const hill1 = new THREE.Mesh(new THREE.CylinderGeometry(16, 26, 6.2, 14), hillDark); hill1.position.set(-176, 3.6, -54); hill1.receiveShadow = true; hill1.castShadow = true;
+    const hill2 = new THREE.Mesh(new THREE.CylinderGeometry(10.8, 16.5, 4.6, 14), hillMid); hill2.position.set(-176, 8.2, -54); hill2.receiveShadow = true;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(11, 11.2, 0.5, 24), builder.art.ashlar); rim.position.set(-176, 10.45, -54);
     g.add(hill1, hill2, rim);
 
-    // Glacial mountain waterfall spilling into the long winding river headwaters
-    const fall = new THREE.Mesh(new THREE.BoxGeometry(3.2, 14, 0.45), new THREE.MeshBasicMaterial({ color: 0x7ef6ff, transparent: true, opacity: 0.78 }));
-    fall.position.set(-154, 7.2, -88); fall.rotation.x = 0.25; fall.rotation.y = 0.55;
-    g.add(fall);
-    builder.addGlowSprite(g, builder.tex.glowCyan, 12, -152, 2.0, -86, 0.52);
+    const fall = new THREE.Mesh(new THREE.BoxGeometry(3.8, 16, 0.5), new THREE.MeshBasicMaterial({ color: 0x7ef6ff, transparent: true, opacity: 0.78 }));
+    fall.position.set(-228, 7.8, -108); fall.rotation.x = 0.25; fall.rotation.y = 0.55; g.add(fall);
+    builder.addGlowSprite(g, builder.tex.glowCyan, 14, -226, 2.2, -106, 0.52);
 
-    // Sloped trail ramp linking northE (-98, -24) up to observatory (-106, -42)
-    const trail = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.4, 20), new THREE.MeshStandardMaterial({ color: 0xd9cbb1, roughness: 0.85 }));
-    trail.position.set(-102, 5.8, -33); trail.rotation.x = 0.44; trail.rotation.y = 0.4; trail.receiveShadow = true; g.add(trail);
+    const trail = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.4, 24), new THREE.MeshStandardMaterial({ color: 0xd9cbb1, roughness: 0.85 }));
+    trail.position.set(-172, 5.8, -43); trail.rotation.x = 0.42; trail.rotation.y = 0.36; trail.receiveShadow = true; g.add(trail);
   },
 
   buildWindingRiver(builder, g) {
-    // Epic long river winding south-east from far-north glacial peaks into Victoria Strait!
     const riverPts = [
-      new THREE.Vector3(-153, 1.06, -86),
-      new THREE.Vector3(-138, 1.06, -58),
-      new THREE.Vector3(-124, 1.06, -28),
-      new THREE.Vector3(-116, 1.06, -4),
-      new THREE.Vector3(-106, 1.06, 12),
-      new THREE.Vector3(-90,  1.06, 20),
-      new THREE.Vector3(-66,  1.04, 20)
+      new THREE.Vector3(-226, 1.06, -106),
+      new THREE.Vector3(-206, 1.06, -72),
+      new THREE.Vector3(-194, 1.06, -34),
+      new THREE.Vector3(-186, 1.06, -4),
+      new THREE.Vector3(-176, 1.06, 16),
+      new THREE.Vector3(-160, 1.06, 24),
+      new THREE.Vector3(-130, 1.06, 26)
     ];
     const curve = new THREE.CatmullRomCurve3(riverPts);
-    const segments = 76;
+    const segments = 80;
     const positions = [], uvs = [], indices = [];
     for (let i = 0; i <= segments; i++) {
       const t = i / segments;
-      const p = curve.getPoint(t);
-      const tan = curve.getTangent(t);
+      const p = curve.getPoint(t), tan = curve.getTangent(t);
       const side = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
-      const hw = 2.4 + t * 3.8;
+      const hw = 2.8 + t * 4.4;
       positions.push(p.x - side.x * hw, p.y, p.z - side.z * hw, p.x + side.x * hw, p.y, p.z + side.z * hw);
-      uvs.push(0, t * 12, 1, t * 12);
-      if (i < segments) {
-        const b = i * 2;
-        indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
-      }
+      uvs.push(0, t * 14, 1, t * 14);
+      if (i < segments) { const b = i * 2; indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
+    geo.setIndex(indices); geo.computeVertexNormals();
 
     const c = document.createElement('canvas'); c.width = 64; c.height = 128;
     const ctx = c.getContext('2d');
@@ -193,27 +148,23 @@ const AncientScenery = {
       ctx.beginPath(); ctx.moveTo(14 + (i % 3) * 14, i * 22);
       ctx.quadraticCurveTo(22 + (i % 2) * 12, i * 22 + 12, 16 + (i % 3) * 14, i * 22 + 24); ctx.stroke();
     }
-    const rTex = new THREE.CanvasTexture(c);
-    rTex.wrapS = rTex.wrapT = THREE.RepeatWrapping;
+    const rTex = new THREE.CanvasTexture(c); rTex.wrapS = rTex.wrapT = THREE.RepeatWrapping;
     if (THREE.SRGBColorSpace) rTex.colorSpace = THREE.SRGBColorSpace;
     builder.riverTexture = rTex;
+    g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: rTex, emissive: 0x1e8ec2, emissiveIntensity: 0.25, roughness: 0.14, metalness: 0.15, transparent: true, opacity: 0.92 })));
 
-    g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-      map: rTex, emissive: 0x1e8ec2, emissiveIntensity: 0.25, roughness: 0.14, metalness: 0.15, transparent: true, opacity: 0.92
-    })));
-
-    const buildStoneBridge = (x, z, rotY, len = 9.0) => {
+    const bridge = (x, z, rotY, len = 10.5) => {
       const br = new THREE.Group(); br.position.set(x, 1.05, z); br.rotation.y = rotY;
-      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.72 });
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 0.5, 2.9), stoneMat); deck.position.y = 1.15; deck.castShadow = true; br.add(deck);
-      [-1.3, 1.3].forEach(rz => { const r = new THREE.Mesh(new THREE.BoxGeometry(len, 0.42, 0.22), stoneMat); r.position.set(0, 1.55, rz); br.add(r); });
-      [-len * 0.36, len * 0.36].forEach(ax => { const ab = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 3.1), stoneMat); ab.position.set(ax, 0.55, 0); br.add(ab); });
+      const sm = new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.72 });
+      const d = new THREE.Mesh(new THREE.BoxGeometry(len, 0.55, 3.2), sm); d.position.y = 1.2; d.castShadow = true; br.add(d);
+      [-1.45, 1.45].forEach(rz => { const r = new THREE.Mesh(new THREE.BoxGeometry(len, 0.45, 0.24), sm); r.position.set(0, 1.6, rz); br.add(r); });
+      [-len * 0.36, len * 0.36].forEach(ax => { const ab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.25, 3.4), sm); ab.position.set(ax, 0.58, 0); br.add(ab); });
       g.add(br);
     };
-    buildStoneBridge(-104, 12, 0.78, 9.4);
-    buildStoneBridge(-89, 20, 0.16, 9.2);
-    buildStoneBridge(-118, -8, 0.55, 8.2);
-    buildStoneBridge(-132, -46, 0.45, 7.6);
+    bridge(-174, 16, 0.75, 10.8);
+    bridge(-156, 25, 0.18, 10.6);
+    bridge(-188, -12, 0.52, 9.6);
+    bridge(-202, -62, 0.42, 8.8);
   },
 
   buildChineseQuarter(builder, g) {
@@ -222,8 +173,7 @@ const AncientScenery = {
     const marble = builder.art.ashlar;
     const darkRoof = new THREE.MeshStandardMaterial({ color: 0x2c3c4f, roughness: 0.55 });
 
-    // 1. Grand Forbidden City–style Imperial Hall at (-96, -8)
-    const palace = new THREE.Group(); palace.position.set(-96, 1.0, -8); palace.scale.setScalar(1.16);
+    const palace = new THREE.Group(); palace.position.set(-164, 1.0, -18); palace.scale.setScalar(1.28);
     const podium = new THREE.Mesh(new THREE.BoxGeometry(15.2, 1.15, 10.6), marble); podium.position.y = 0.55; podium.receiveShadow = true; podium.castShadow = true;
     const stairs = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.9, 2.2), marble); stairs.position.set(0, 0.45, 6.0);
     const hall = new THREE.Mesh(new THREE.BoxGeometry(12.2, 3.8, 7.6), redMat); hall.position.y = 3.0; hall.castShadow = true;
@@ -235,8 +185,7 @@ const AncientScenery = {
     for (let i = -2; i <= 2; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 3.6, 8), goldTile); c.position.set(i * 2.2, 2.9, 3.95); palace.add(c); }
     g.add(palace);
 
-    // 2. Seven-tier Octagonal Pagoda at (-80, -18)
-    const pagoda = new THREE.Group(); pagoda.position.set(-80, 1.0, -18); pagoda.scale.setScalar(1.12);
+    const pagoda = new THREE.Group(); pagoda.position.set(-146, 1.0, -28); pagoda.scale.setScalar(1.22);
     const pgBase = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 4.0, 0.9, 8), marble); pgBase.position.y = 0.45; pagoda.add(pgBase);
     let py = 0.9;
     for (let tier = 0; tier < 6; tier++) {
@@ -246,17 +195,15 @@ const AncientScenery = {
       pagoda.add(body, eave); py += 2.0;
     }
     const spire = new THREE.Mesh(new THREE.ConeGeometry(0.32, 3.2, 8), builder.mats.gold); spire.position.y = py + 1.5; pagoda.add(spire);
-    builder.addGlowSprite(pagoda, builder.tex.glowGold, 4.5, 0, py + 2.8, 0, 0.48); g.add(pagoda);
+    builder.addGlowSprite(pagoda, builder.tex.glowGold, 4.8, 0, py + 2.8, 0, 0.48); g.add(pagoda);
 
-    // 3. Vermilion Paifang Gate at (-84, 6)
-    const gate = new THREE.Group(); gate.position.set(-84, 1.0, 6);
+    const gate = new THREE.Group(); gate.position.set(-152, 1.0, 2); gate.scale.setScalar(1.18);
     [-3.4, -1.3, 1.3, 3.4].forEach(px => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 5.2, 8), redMat); p.position.set(px, 2.6, 0); p.castShadow = true; gate.add(p); });
     const beam = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.8, 0.85), goldTile); beam.position.y = 4.9;
     const cap = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.55, 1.55), goldTile); cap.position.y = 5.5;
     gate.add(beam, cap); g.add(gate);
 
-    // 4. Riverside hexagonal pavilion at (-102, 6)
-    const pav = new THREE.Group(); pav.position.set(-102, 1.0, 6);
+    const pav = new THREE.Group(); pav.position.set(-172, 1.0, 4); pav.scale.setScalar(1.16);
     const pBase = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.1, 0.5, 6), marble); pBase.position.y = 0.25; pav.add(pBase);
     for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const col = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 2.6, 6), redMat); col.position.set(Math.cos(a) * 2.1, 1.8, Math.sin(a) * 2.1); pav.add(col); }
     const pRoof = new THREE.Mesh(new THREE.ConeGeometry(3.5, 1.9, 6), goldTile); pRoof.position.y = 3.8; pRoof.castShadow = true; pav.add(pRoof); g.add(pav);
@@ -266,54 +213,48 @@ const AncientScenery = {
     const sandStone = new THREE.MeshStandardMaterial({ color: 0xe3b972, roughness: 0.86, flatShading: true });
     const darkSand = new THREE.MeshStandardMaterial({ color: 0xc99c58, roughness: 0.9, flatShading: true });
     const capGold = builder.mats.gold;
-    const addPyramid = (x, z, r, h, goldCap = false) => {
-      const p = new THREE.Group(); p.position.set(x, 1.08, z);
-      const body = new THREE.Mesh(new THREE.ConeGeometry(r, h, 4), sandStone); body.position.y = h / 2; body.rotation.y = Math.PI / 4; body.castShadow = true; body.receiveShadow = true; p.add(body);
-      if (goldCap) { const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.18, h * 0.18, 4), capGold); tip.position.y = h * 0.91; tip.rotation.y = Math.PI / 4; p.add(tip); builder.addGlowSprite(p, builder.tex.glowGold, 5.2, 0, h + 0.5, 0, 0.44); }
+    const addP = (x, z, r, h, goldCap = false) => {
+      const p = new THREE.Group(); p.position.set(x, 1.12, z);
+      const b = new THREE.Mesh(new THREE.ConeGeometry(r, h, 4), sandStone); b.position.y = h / 2; b.rotation.y = Math.PI / 4; b.castShadow = true; b.receiveShadow = true; p.add(b);
+      if (goldCap) { const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.18, h * 0.18, 4), capGold); tip.position.y = h * 0.91; tip.rotation.y = Math.PI / 4; p.add(tip); builder.addGlowSprite(p, builder.tex.glowGold, 6, 0, h + 0.5, 0, 0.44); }
       g.add(p);
     };
-    addPyramid(-148, 22, 13.5, 18.5, true);
-    addPyramid(-126, 36, 10.2, 13.8, false);
-    addPyramid(-156, 44, 6.8, 9.2, false);
-
-    const sphinx = new THREE.Group(); sphinx.position.set(-122, 1.08, 18); sphinx.scale.setScalar(1.25);
+    addP(-232, 26, 15.5, 21.5, true);
+    addP(-204, 42, 11.8, 16.0, false);
+    addP(-242, 52, 8.0, 10.8, false);
+    const sphinx = new THREE.Group(); sphinx.position.set(-200, 1.12, 20); sphinx.scale.setScalar(1.38);
     const body = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.0, 2.4), darkSand); body.position.y = 1.0;
     const pawsL = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.9, 0.75), sandStone); pawsL.position.set(3.4, 0.45, 0.85);
     const pawsR = pawsL.clone(); pawsR.position.z = -0.85;
     const head = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.0, 1.9), sandStone); head.position.set(2.4, 2.6, 0);
     const nemes = new THREE.Mesh(new THREE.ConeGeometry(1.55, 1.8, 4), darkSand); nemes.rotation.y = Math.PI / 4; nemes.position.set(2.2, 3.0, 0);
     sphinx.add(body, pawsL, pawsR, head, nemes); g.add(sphinx);
-
-    const ob = new THREE.Group(); ob.position.set(-130, 1.08, 12);
-    const obShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.82, 11.2, 4), sandStone); obShaft.position.y = 5.6; obShaft.rotation.y = Math.PI / 4; obShaft.castShadow = true;
-    const obTip = new THREE.Mesh(new THREE.ConeGeometry(0.44, 1.2, 4), capGold); obTip.position.y = 11.7; obTip.rotation.y = Math.PI / 4;
-    ob.add(obShaft, obTip); g.add(ob);
+    const ob = new THREE.Group(); ob.position.set(-212, 1.12, 14);
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.92, 13.0, 4), sandStone); sh.position.y = 6.5; sh.rotation.y = Math.PI / 4; sh.castShadow = true;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.35, 4), capGold); tip.position.y = 13.6; tip.rotation.y = Math.PI / 4;
+    ob.add(sh, tip); g.add(ob);
   },
 
   buildMayanQuarter(builder, g) {
     const limeMat = new THREE.MeshStandardMaterial({ color: 0xb9b29f, roughness: 0.88, flatShading: true });
     const trimMat = new THREE.MeshStandardMaterial({ color: 0x8f8875, roughness: 0.9, flatShading: true });
     const mossMat = new THREE.MeshStandardMaterial({ color: 0x4b7853, roughness: 0.92 });
-    const maya = new THREE.Group(); maya.position.set(-140, 1.05, -24); maya.scale.setScalar(1.22);
-    const tiers = 7;
-    for (let i = 0; i < tiers; i++) {
+    const maya = new THREE.Group(); maya.position.set(-216, 1.08, -32); maya.scale.setScalar(1.36);
+    for (let i = 0; i < 7; i++) {
       const sz = 14.5 - i * 1.55;
       const tier = new THREE.Mesh(new THREE.BoxGeometry(sz, 1.25, sz), i % 2 === 0 ? limeMat : trimMat);
       tier.position.y = 0.62 + i * 1.25; tier.castShadow = true; tier.receiveShadow = true; maya.add(tier);
     }
     for (let s = 0; s < 4; s++) {
       const w = new THREE.Group(); w.rotation.y = (s * Math.PI) / 2;
-      const r = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 12.6), limeMat); r.position.set(0, 4.4, 3.8); r.rotation.set(0.68, 0, 0);
-      w.add(r); maya.add(w);
+      const r = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 12.6), limeMat); r.position.set(0, 4.4, 3.8); r.rotation.set(0.68, 0, 0); w.add(r); maya.add(w);
     }
-    const topY = tiers * 1.25;
-    const temple = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.3, 4.2), limeMat); temple.position.y = topY + 1.15; temple.castShadow = true;
-    const cornice = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.55, 4.7), trimMat); cornice.position.y = topY + 2.45;
-    const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.35, 0.2), new THREE.MeshBasicMaterial({ color: 0x2b241d })); door.position.set(0, topY + 0.8, 2.12);
+    const temple = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.3, 4.2), limeMat); temple.position.y = 9.9; temple.castShadow = true;
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.55, 4.7), trimMat); cornice.position.y = 11.2;
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.35, 0.2), new THREE.MeshBasicMaterial({ color: 0x2b241d })); door.position.set(0, 9.55, 2.12);
     maya.add(temple, cornice, door);
     [[-6, 1.2, 5.5], [5.8, 2.5, -5]].forEach(([mx, my, mz]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.4, 1.2), mossMat); m.position.set(mx, my, mz); maya.add(m); });
     g.add(maya);
-    [[-122, -16], [-122, -30], [-156, -12]].forEach(([sx, sz]) => { const st = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.8, 0.65), trimMat); st.position.set(sx, 2.9, sz); st.castShadow = true; g.add(st); });
   },
 
   buildThaiQuarter(builder, g) {
@@ -322,33 +263,32 @@ const AncientScenery = {
     const roofRed = new THREE.MeshStandardMaterial({ color: 0xd14424, roughness: 0.45 });
     const roofGold = new THREE.MeshStandardMaterial({ color: 0xf2b531, roughness: 0.3, metalness: 0.48 });
 
-    const thai = new THREE.Group(); thai.position.set(-90, 1.0, 38); thai.scale.setScalar(1.2);
+    const thai = new THREE.Group(); thai.position.set(-160, 1.0, 50); thai.scale.setScalar(1.32);
     const deck = new THREE.Mesh(new THREE.BoxGeometry(19, 0.85, 13), whiteMat); deck.position.y = 0.42; deck.receiveShadow = true; thai.add(deck);
-    const addChedi = (cx, cz, scale) => {
+    const addC = (cx, cz, scale) => {
       const c = new THREE.Group(); c.position.set(cx, 0.85, cz);
       const b = new THREE.Mesh(new THREE.CylinderGeometry(2.0 * scale, 2.6 * scale, 1.8 * scale, 8), whiteMat); b.position.y = 0.9 * scale;
       const bell = new THREE.Mesh(new THREE.SphereGeometry(1.85 * scale, 14, 12), goldMat); bell.scale.set(1, 1.25, 1); bell.position.y = 2.8 * scale;
-      const needle = new THREE.Mesh(new THREE.ConeGeometry(1.0 * scale, 6.2 * scale, 12), goldMat); needle.position.y = 6.4 * scale; needle.castShadow = true;
-      c.add(b, bell, needle); thai.add(c);
+      const n = new THREE.Mesh(new THREE.ConeGeometry(1.0 * scale, 6.2 * scale, 12), goldMat); n.position.y = 6.4 * scale; n.castShadow = true;
+      c.add(b, bell, n); thai.add(c);
     };
-    addChedi(-4.5, -1.5, 1.2); addChedi(-8.0, 2.2, 0.62); addChedi(-1.0, -3.5, 0.58);
+    addC(-4.5, -1.5, 1.2); addC(-8.0, 2.2, 0.62); addC(-1.0, -3.5, 0.58);
     const hall = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.2, 8.6), whiteMat); hall.position.set(4.5, 2.45, -0.5); hall.castShadow = true;
     const roof1 = new THREE.Mesh(new THREE.ConeGeometry(5.6, 1.9, 4), roofRed); roof1.rotation.y = Math.PI / 4; roof1.scale.set(0.96, 1, 1.38); roof1.position.set(4.5, 4.95, -0.5);
     const midGable = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.2, 5.8), whiteMat); midGable.position.set(4.5, 5.4, -0.5);
     const roof2 = new THREE.Mesh(new THREE.ConeGeometry(4.0, 2.1, 4), roofGold); roof2.rotation.y = Math.PI / 4; roof2.scale.set(0.92, 1, 1.32); roof2.position.set(4.5, 6.95, -0.5);
     const pool = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.16, 3.2), new THREE.MeshBasicMaterial({ color: 0x3ed4e6, transparent: true, opacity: 0.78 })); pool.position.set(2.5, 0.9, 4.6);
-    thai.add(hall, roof1, midGable, roof2, pool); builder.addGlowSprite(thai, builder.tex.glowGold, 6.5, -4.5, 11.2, -1.5, 0.48); g.add(thai);
+    thai.add(hall, roof1, midGable, roof2, pool); builder.addGlowSprite(thai, builder.tex.glowGold, 7.2, -4.5, 11.2, -1.5, 0.48); g.add(thai);
   },
 
   buildMountainObservatory(builder, g) {
-    const obs = new THREE.Group(); obs.position.set(-106, 10.7, -42);
+    const obs = new THREE.Group(); obs.position.set(-176, 10.7, -54); obs.scale.setScalar(1.1);
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.2, 4.0, 24), builder.art.ashlar); drum.position.y = 2.0; drum.castShadow = true;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(4.65, 0.16, 8, 36), builder.mats.cyanGlow); ring.rotation.x = Math.PI / 2; ring.position.y = 4.0;
     const dome = new THREE.Mesh(new THREE.SphereGeometry(4.5, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2), builder.mats.glassSapphire); dome.position.y = 4.0;
     const slot = new THREE.Mesh(new THREE.BoxGeometry(1.15, 4.0, 4.2), builder.mats.titaniumDark); slot.position.set(0, 5.3, 2.3); slot.rotation.x = 0.55;
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 2.7, 12), builder.mats.gold); lens.position.set(0, 5.8, 3.6); lens.rotation.x = 1.05;
-    obs.add(drum, ring, dome, slot, lens);
-    builder.addGlowSprite(obs, builder.tex.glowCyan, 8.2, 0, 8.2, 0, 0.65);
+    obs.add(drum, ring, dome, slot, lens); builder.addGlowSprite(obs, builder.tex.glowCyan, 9, 0, 8.2, 0, 0.65);
     builder.tagInteractable(obs, { type: 'landmark', place: 'observatory', interior: 'observatory' }); g.add(obs);
   },
 
@@ -375,11 +315,10 @@ const AncientScenery = {
       }
       g.add(t);
     };
-    // Lush forests spanning from far-north alpine valleys down through Everwood southern rainforest!
-    [[-158, -62, 1.4], [-146, -54, 1.25], [-162, -26, 1.4], [-154, -8, 1.3], [-122, -48, 1.2], [-104, -64, 1.3],
-     [-86, -78, 1.25], [-114, -92, 1.35], [-148, 62, 1.4], [-134, 72, 1.35], [-158, 78, 1.5], [-122, 86, 1.3],
-     [-104, 72, 1.25], [-112, 96, 1.4], [-138, 98, 1.45], [-88, 106, 1.2], [-152, 114, 1.35]].forEach(p => addPine(...p));
-    [[-116, 26, 1.2], [-118, 38, 1.1], [-134, 48, 1.15], [-104, 34, 1.15], [-74, 48, 1.1], [-68, 36, 1.0],
-     [-86, 56, 1.1], [-74, 78, 1.2], [-78, 96, 1.15], [-72, 114, 1.1]].forEach(p => addPalm(...p));
+    [[-236, -78, 1.5], [-218, -68, 1.4], [-242, -28, 1.5], [-234, -6, 1.4], [-192, -60, 1.3],
+     [-168, -96, 1.5], [-192, -120, 1.6], [-230, 82, 1.6], [-212, 96, 1.5], [-240, 108, 1.7],
+     [-198, 128, 1.6], [-182, 102, 1.5], [-218, 146, 1.6], [-152, -122, 1.5], [-186, -138, 1.4]].forEach(p => addPine(...p));
+    [[-190, 34, 1.25], [-194, 48, 1.15], [-214, 62, 1.2], [-180, 46, 1.2], [-146, 62, 1.15], [-142, 46, 1.05],
+     [-168, 76, 1.15], [-164, 118, 1.25], [-188, 142, 1.2], [-198, 152, 1.15]].forEach(p => addPalm(...p));
   }
 };

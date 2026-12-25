@@ -96,41 +96,41 @@
     </button>
     <button id="map-size" aria-label="放大地图" title="切换地图大小" aria-expanded="false" data-icon="expand"></button></div>
     <button id="minimap" title="点击或拖动查看区域" aria-label="星海维港地图">
-      <svg viewBox="0 0 420 300" preserveAspectRatio="none" aria-hidden="true">
+      <svg viewBox="0 0 600 360" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="land" x2=".4" y2="1">
             <stop stop-color="#789d53"/><stop offset=".58" stop-color="#bbd87b"/><stop offset="1" stop-color="#efd28a"/>
           </linearGradient>
-          <pattern id="sea-grid" width="32" height="32" patternUnits="userSpaceOnUse">
-            <path d="M0 32V0H32" stroke="#fff" opacity=".2" fill="none"/>
+          <pattern id="sea-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M0 40V0H40" stroke="#fff" opacity=".2" fill="none"/>
           </pattern>
         </defs>
-        <rect width="420" height="300" fill="url(#sea-grid)"/>
-        <g fill="url(#land)" stroke="#fff1bc" stroke-width="3">
-          <!-- Left 1/3 FULL NORTH-TO-SOUTH continental peninsula -->
-          <path d="M-8 -8 H138 Q144 48 142 126 Q140 198 144 252 L138 308 H-8 Z"/>
-          <!-- Right 2/3 COLOSSAL Hong Kong–style main island -->
-          <path d="M168 126 Q172 52 252 38 Q356 32 400 94 Q412 162 388 228 Q342 268 242 252 Q172 232 168 126 Z"/>
-          <!-- Standalone Turing Tavern sanctuary islet & Liberty islet in the narrow strait -->
-          <circle cx="155" cy="122" r="9.5" fill="#d9a15a"/>
-          <circle cx="155" cy="198" r="5.5" fill="#62b8a8"/>
+        <rect width="600" height="360" fill="url(#sea-grid)"/>
+        <g fill="url(#land)" stroke="#fff1bc" stroke-width="3.6">
+          <!-- Left ~28% FULL N-S Peninsula with SW flare matching sketch -->
+          <path d="M-10 -10 H200 Q162 56 168 176 Q170 250 162 296 Q128 310 92 370 H-10 Z"/>
+          <!-- Colossal 320x298 Right Main Island matching sketch -->
+          <path d="M264 146 Q266 56 408 48 Q536 52 566 106 Q590 182 568 258 Q548 332 452 346 Q336 350 264 256 Z"/>
+          <!-- Standalone Turing Tavern sanctuary islet & Liberty islet -->
+          <circle cx="216" cy="124" r="12" fill="#d9a15a"/>
+          <circle cx="216" cy="222" r="7" fill="#62b8a8"/>
         </g>
-        <!-- Long glacial winding river -->
-        <path d="M56 62 Q78 96 96 138 Q114 166 144 170" stroke="#53c8dc" stroke-width="4.4" fill="none"/>
-        <!-- Mountain ridge silhouettes -->
-        <path d="M14 58 L38 22 L58 48 L80 24 L100 58 M316 232 L338 202 L354 218 L372 198 L388 228" fill="#5e8d58" stroke="#3f6b50" stroke-width="2"/>
-        <!-- Narrow strait bridge + Turing Tavern footbridge + ferry lines -->
-        <line x1="140" y1="148" x2="170" y2="148" stroke="#ffe7a0" stroke-width="3.2"/>
-        <line x1="155" y1="131" x2="155" y2="148" stroke="#ffd27a" stroke-width="2"/>
-        <path d="M141 174 H169 M155 174 V242 H366 M394 146 H404 V54" stroke="#fff" stroke-width="1.6" fill="none" stroke-dasharray="4 4"/>
+        <!-- Winding glacial river -->
+        <path d="M74 74 Q98 118 118 176 Q136 204 168 206" stroke="#53c8dc" stroke-width="5.5" fill="none"/>
+        <!-- Mountain ridges -->
+        <path d="M18 76 L50 32 L78 66 L108 32 L134 74 M452 318 L480 278 L502 298 L526 272 L548 312" fill="#5e8d58" stroke="#3f6b50" stroke-width="2.4"/>
+        <!-- Horizontal strait bridge + Tavern footbridge + ferries -->
+        <line x1="166" y1="170" x2="266" y2="170" stroke="#ffe7a0" stroke-width="4.5"/>
+        <line x1="216" y1="136" x2="216" y2="170" stroke="#ffd27a" stroke-width="2.5"/>
+        <path d="M162 214 H266 M216 214 V256 M216 214 V56 M576 170 H584 V56" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
         <g id="outer-map"></g>
-        <g fill="#b25f42" stroke="#fff" stroke-width="1.8">
-          <circle cx="104" cy="108" r="4"/><circle cx="155" cy="122" r="4.2"/>
-          <circle cx="256" cy="138" r="4"/><circle cx="248" cy="166" r="4"/>
-          <circle cx="198" cy="174" r="4"/><circle cx="274" cy="174" r="4"/><circle cx="320" cy="158" r="4"/>
+        <g fill="#b25f42" stroke="#fff" stroke-width="2.2">
+          <circle cx="124" cy="126" r="5.5"/><circle cx="216" cy="124" r="5.8"/>
+          <circle cx="376" cy="164" r="5.5"/><circle cx="362" cy="202" r="5.5"/>
+          <circle cx="302" cy="214" r="5.5"/><circle cx="406" cy="210" r="5.5"/><circle cx="458" cy="186" r="5.5"/>
         </g>
-        <path d="M388 44 L397 16 L406 44 L397 37 Z" fill="#fbf5dd" stroke="#386688" stroke-width="1.8"/>
-        <path d="M397 16 L406 44 L397 37 Z" fill="#ba5235"/>
+        <path d="M558 52 L569 20 L580 52 L569 44 Z" fill="#fbf5dd" stroke="#386688" stroke-width="2"/>
+        <path d="M569 20 L580 52 L569 44 Z" fill="#ba5235"/>
       </svg>
       <span id="cam-dot" aria-hidden="true"></span>
       <i id="beacon" aria-hidden="true"></i>
