@@ -51,7 +51,12 @@ h1 span {color:#fff1ab}
 .marker::after {background:#ffd778;width:7px;height:7px;rotate:45deg;top:calc(100% - 2px)}
 dialog {background:linear-gradient(#3c6491,#243f63);border:3px double #ffe3a7;border-radius:12px;box-shadow:var(--edge)}
 dialog h2 {color:#ffedbf}
-#notice {top:22%;background:#203e60eb;border-color:#e7bf75}
+#notice {top:22%;background:#203e60eb;border-color:#e7bf75;white-space:normal;text-align:center;line-height:1.45;border-radius:16px;padding:9px 16px;max-width:min(520px,90vw)}
+#tavern-bar {position:fixed;left:var(--gap);top:214px;display:flex;flex-direction:column;gap:6px;z-index:10}
+#tavern-bar button {display:flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);border:2px solid #cb984d;border-radius:10px;box-shadow:var(--edge);padding:6px 11px;font-size:13px;font-weight:bold}
+#tavern-bar button:hover {background:var(--blue);color:white}
+#tavern-bar .icon-svg {width:16px;height:16px}
+.online-pill.idle i {background:#f0c46c;box-shadow:0 0 6px #f0c46c88}
 .atlas.expanded {width:min(500px,92vw,110vh);z-index:15}
 #overview {flex:1}
 .map-row {display:flex;gap:3px}
@@ -163,6 +168,8 @@ body.street #viewport {background:#ecd6b5}
  .player-pane h1 {font-size:17px}
  #other-side {top:196px}
  #exit-interior {top:186px}
+ #tavern-bar {top:228px;flex-direction:row}
+ #tavern-bar button {padding:5px 8px;font-size:12px}
  #notice {top:34%}
 }
 @media(max-height:510px) {

@@ -60,6 +60,20 @@
 - [x] V7-03 发布标准 AI 发现清单 [llms.txt](./llms.txt)、[.well-known/turing-tavern.json](./.well-known/turing-tavern.json)、[robots.txt](./robots.txt) 及零依赖 Python stdio MCP 服务 [mcp/turing_tavern_mcp.py](./mcp/turing_tavern_mcp.py)。
 - [x] V7-04 接入游戏内 `图灵酒馆` 毛玻璃留言墙弹窗（实时读取 Edge Function、匿名身份直接留言奖励星币、`textContent` 防 XSS），完成 MCP 端到端实测并留下首条 `agent_mcp` 圣诞足迹（`晚风-01`）。
 
+## V8.0–V13.0 手绘港城与纯 2D 8K/4K 重构 · 已完成
+
+- [x] V8.0~11.0 重建香港灵感的「碳基半岛（左 1/3）+ 维港海峡 + 图灵酒馆独立小岛 + 硅基群岛（右 2/3）+ 边角离岛」地图，精简至 7 个可进入地标悬浮标签。
+- [x] V12.0 上线手绘 2D 世界引擎（`world2d.js` + `assets/harbour-3840.avif` / `forum-3840.avif`）与绘本风 HUD（`town.css`）。
+- [x] V13.0 全部 7 处室内切换为纯 2D 8K/4K 手绘插画（`assets/rooms/`，彻底移除运行时 Three.js / WebGL 依赖），对齐图灵酒馆 22 席塔罗长桌与「焓 / 熵」铭文，完成夜色光晕、灯塔扫光、铁轨脉冲、星雨流星与移动端适配精修。
+
+## V14.0 Supabase 免费额度加固与图灵酒馆激活 · 已完成
+
+- [x] V14-01 [network.js](./network.js) 从 130ms 高频坐标流重构为**意图同步**（仅在目标/散步点/状态/进出室内变化时发 1 条广播，客户端平滑推演），预计削减 95%+ Realtime 消息。
+- [x] V14-02 `saveCloudProfile` 合并防抖（1.5s）并节流 `channel.track`（5s），新增页面切后台 45s 自动**休眠断连**并在返回前台时恢复，守护免费版 200 并发连接上限。
+- [x] V14-03 为 `turing-tavern` Edge Function（v2）补齐 6 座离岛 ID 白名单及 `Cache-Control: public, max-age=15, s-maxage=30`，前端增加 60s 内存缓存。
+- [x] V14-04 在 **图灵酒馆** 室内直接新增 **「酒馆留言簿」** 与 **「今日塔罗」** 按钮（零写入本地每日抽牌 + 高亮对应席位），并将缓存的留言访客/AI 助手（如 MCP `agent_mcp`）渲染为席位旁的微光剪影。
+- [x] V14-05 修复窄屏欢迎气泡单行截断，支持多行居中换行。
+
 ## 维护方式
 
 开始任务时标注进行中，提交说明引用任务编号。通过验收后勾选对应项，并在下表添加日期、验证结果和提交或部署链接。

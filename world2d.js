@@ -704,9 +704,26 @@ class XinghaiScene {
     ctx.restore();
   }
 
+  advancePeers(peers, dt) {
+    if (!peers) return;
+    for (const p of peers.values()) {
+      const tx = Number.isFinite(p.tx) ? p.tx : p.x;
+      const tz = Number.isFinite(p.tz) ? p.tz : p.z;
+      const dx = tx - p.x, dz = tz - p.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.35) { p.x = tx; p.z = tz; p.moving = false; continue; }
+      const speed = p.interior ? 15 : (p.sailing ? 112 : 84);
+      const step = Math.min(d, speed * dt);
+      p.x += (dx / d) * step;
+      p.z += (dz / d) * step;
+      p.moving = true;
+    }
+  }
+
   render(walker, dt, peers = null) {
     this.time += this.reducedMotion ? dt * 0.15 : dt;
     this.effectStep = dt;
+    this.advancePeers(peers, dt);
     this.trainBoost = Math.max(0, this.trainBoost - dt * 1.1);
     this.fountainPulse = Math.max(0, this.fountainPulse - dt * 1.2);
     if (this.follow && !this.inIntFlag) this.desiredTarget.set(walker.position[0], 0, walker.position[1]);

@@ -94,19 +94,28 @@ async function switchInterior(id, instant = false) {
       document.body.classList.add('indoor');
       document.body.classList.remove('street');
       $('#exit-interior').hidden = false;
+      $('#tavern-bar').hidden = id !== 'nexus';
       audio.setIndoor(true);
       const meta = worldScene.interiors.meta;
       notify(`已进入「${meta.name}」 · ${meta.note}`, 4200);
-      online.saveCloudProfile(guest, id);
+      if (id === 'nexus') {
+        online.fetchTavernNotes(22).then(d => {
+          if (worldScene.interiors.activeId === 'nexus' && Array.isArray(d?.notes)) {
+            worldScene.interiors.setTavernWisps(d.notes);
+          }
+        }).catch(() => {});
+      }
+      online.saveCloudProfile(guest, id, life.snapshot(), true);
       const snap = buildLocalSnapshot();
       if (snap) online.broadcastState(snap, true);
     } else {
       const prev = worldScene.exitInterior();
       document.body.classList.remove('indoor');
       $('#exit-interior').hidden = true;
+      $('#tavern-bar').hidden = true;
       audio.setIndoor(false);
       if (prev && places[prev]) notify(`已返回「${places[prev].name}」入口街道`, 2600);
-      online.saveCloudProfile(guest, null);
+      online.saveCloudProfile(guest, null, life.snapshot(), true);
       const snap = buildLocalSnapshot();
       if (snap) online.broadcastState(snap, true);
     }
@@ -205,6 +214,9 @@ function buildLocalSnapshot() {
   if (!guest || !walker) return null;
   const inInt = worldScene.inInterior;
   const pos = inInt ? worldScene.interiors.robotPos : walker.position;
+  const destPt = inInt
+    ? (worldScene.interiors.robotTarget || pos)
+    : (walker.strollTarget || (walker.route.length ? roads[walker.destination] : pos));
   return {
     name: guest.name,
     color: guest.color,
@@ -214,6 +226,8 @@ function buildLocalSnapshot() {
     x: pos[0],
     y: inInt ? 0.04 : (walker.sailing ? 0.08 : walker.elevation + 1.05),
     z: pos[1],
+    tx: destPt[0],
+    tz: destPt[1],
     heading: inInt ? worldScene.interiors.robotHeading : walker.heading,
     moving: inInt ? Boolean(worldScene.interiors.robotTarget) : walker.moving,
     sailing: !inInt && walker.sailing,
@@ -225,9 +239,15 @@ function buildLocalSnapshot() {
 
 function updateOnlinePill(status, note, count) {
   const pill = $('#online-pill');
-  pill.classList.remove('online', 'connecting', 'offline');
+  pill.classList.remove('online', 'connecting', 'offline', 'idle');
   pill.classList.add(status);
-  $('#online-text').textContent = status === 'online' ? `在线 ${count}` : status === 'connecting' ? '连接中…' : '单机模式';
+  $('#online-text').textContent = status === 'online'
+    ? `在线 ${count}`
+    : status === 'connecting'
+      ? '连接中…'
+      : status === 'idle'
+        ? '休眠省流'
+        : '单机模式';
   if (note) notify(note, 3400);
 }
 
@@ -827,6 +847,32 @@ $('#enter-interior').onclick = () => {
   if (cur?.interior) switchInterior(cur.interior);
 };
 $('#exit-interior').onclick = () => switchInterior(null);
+$('#open-tavern').onclick = () => {
+  audio.playGlassClick(1.06);
+  $('#tavern').showModal();
+  loadTavernNotes();
+};
+$('#draw-tarot').onclick = () => {
+  if (worldScene.interiors.activeId !== 'nexus') return;
+  const dayKey = new Date().toISOString().slice(0, 10);
+  const storageKey = 'merobot.tarot.' + guestId + '.' + dayKey;
+  let idx;
+  try {
+    const saved = localStorage.getItem(storageKey);
+    idx = saved !== null ? Number(saved) : -1;
+  } catch { idx = -1; }
+  if (!Number.isInteger(idx) || idx < 0 || idx >= 22) {
+    let h = 2166136261;
+    for (const ch of dayKey + '|' + guestId) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    idx = Math.abs(h) % 22;
+    try { localStorage.setItem(storageKey, String(idx)); } catch {}
+    const got = life.earn(5, '在「图灵酒馆」抽取今日塔罗', 'tarot:' + dayKey, 86400000);
+    if (got) { syncLifeHUD(); save({}); }
+  }
+  const card = worldScene.interiors.focusSeat(idx);
+  audio.playArrivalChime();
+  if (card) notify(`今日塔罗 · ${card[0]}「${card[1]}」（${card[2]}）— ${card[3]}`, 6000);
+};
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && worldScene.inInterior && !document.querySelector('dialog[open]')) {
     switchInterior(null);
@@ -1173,6 +1219,8 @@ function frame(time) {
       audio.playArrivalChime();
       const got = life.earn(8, `抵达「${places[walker.destination].name}」`, 'arrive:' + walker.destination, 25000);
       if (got) { syncLifeHUD(); save({}); notify(`抵达「${places[walker.destination].name}」 · +8 星币`, 2600); }
+      const snap = buildLocalSnapshot();
+      if (snap) online.broadcastState(snap, true);
     }
     renderStatus();
   }

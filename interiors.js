@@ -79,8 +79,48 @@ class InteriorStage {
     this.scene = scene;
     this.activeId = null;
     this.emotes = new Map();
+    this.wisps = [];
+    this.featuredSeatIdx = -1;
   }
   get meta() { return INTERIOR_META[this.activeId]; }
+
+  setTavernWisps(notes) {
+    if (!Array.isArray(notes) || !notes.length) { this.wisps = []; return; }
+    const seen = new Set();
+    const sorted = [...notes].sort((a, b) => {
+      const score = n => (n.source === 'agent_mcp' ? 2 : n.source === 'founder' ? 1 : 0);
+      return score(b) - score(a);
+    });
+    const list = [];
+    for (const n of sorted) {
+      const alias = String(n.alias || '').trim();
+      if (!alias || seen.has(alias)) continue;
+      seen.add(alias);
+      list.push({
+        alias: Array.from(alias).slice(0, 8).join(''),
+        color: n.color || 'blue',
+        isAgent: n.source === 'agent_mcp',
+        isFounder: n.source === 'founder'
+      });
+      if (list.length >= 10) break;
+    }
+    // Map visitors onto deterministic seats around the 22-seat bronze table (avoiding 0/21 head/foot unless founder)
+    this.wisps = list.map((w, idx) => {
+      const seatIdx = w.isFounder ? 0 : (1 + ((idx * 3 + (w.isAgent ? 1 : 0)) % 20));
+      const seat = tavernSeats[seatIdx];
+      return { ...w, seatIdx, x: (seat[0] + seat[2]) / 2, y: (seat[1] + seat[3]) / 2 };
+    });
+  }
+
+  focusSeat(idx) {
+    if (this.activeId !== 'nexus' || idx < 0 || idx >= tavernSeats.length) return null;
+    const seat = tavernSeats[idx];
+    this.featuredSeatIdx = idx;
+    const sx = (seat[0] + seat[2]) / 2;
+    this.robotTarget = [Math.max(10, Math.min(90, sx)), 67];
+    this.flash = { x: sx, z: (seat[1] + seat[3]) / 2, age: 0 };
+    return arcana[idx];
+  }
 
   async prepare(id) {
     if (!Object.hasOwn(INTERIOR_META,id)) throw new Error('Unknown room');
@@ -110,6 +150,7 @@ class InteriorStage {
     this.image?.remove();
     this.image = this.activeId = this.robotTarget = this.flash = null;
     this.emotes.clear();
+    this.featuredSeatIdx = -1;
     return prev;
   }
 
@@ -182,6 +223,48 @@ class InteriorStage {
       const [sx, sy] = this.project(78, 0, 72);
       this.drawMedallion(ctx, hx, hy, r, '焓', 'ENTHALPY', '#ffd98c', 'rgba(245,186,88,0.88)');
       this.drawMedallion(ctx, sx, sy, r, '熵', 'ENTROPY', '#7ff5e8', 'rgba(84,224,212,0.88)');
+      // Highlight today's drawn Tarot seat with a serene pulsing gold halo
+      if (this.featuredSeatIdx >= 0 && tavernSeats[this.featuredSeatIdx]) {
+        const fs = tavernSeats[this.featuredSeatIdx];
+        const [fx, fy] = this.project((fs[0] + fs[2]) / 2, 0, (fs[1] + fs[3]) / 2);
+        const rr = Math.min(this.w, this.h) * 0.042 * pulse;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,224,132,0.92)';
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = '#ffd27a';
+        ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.ellipse(fx, fy, rr, rr * 0.78, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      // Subtle translucent visitor/AI silhouettes from cached tavern_notes (zero extra DB load!)
+      for (let i = 0; i < this.wisps.length; i++) {
+        const w = this.wisps[i];
+        const [wx, wy] = this.project(w.x, 0, w.y - 3.6);
+        const bob = Math.sin(s.time * 2.1 + i * 1.4) * 2.5;
+        const orbR = Math.max(5, Math.min(11, this.w * 0.0075));
+        const fill = (typeof colors !== 'undefined' && colors[w.color]?.[1]) || '#7cf5ff';
+        ctx.save();
+        ctx.translate(wx, wy + bob);
+        ctx.globalAlpha = 0.85;
+        const g = ctx.createRadialGradient(0, 0, 1, 0, 0, orbR * 2.1);
+        g.addColorStop(0, w.isAgent ? 'rgba(130,248,255,0.68)' : w.isFounder ? 'rgba(255,220,128,0.68)' : 'rgba(255,214,160,0.45)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, orbR * 2.1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = w.isAgent ? '#a8ffff' : '#ffe8a8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(0, 0, orbR * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = 0.9;
+        ctx.font = `600 ${Math.max(9, Math.round(orbR * 1.18))}px "Microsoft YaHei",sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff5dc';
+        ctx.strokeStyle = 'rgba(18,14,10,0.82)';
+        ctx.lineWidth = 2.6;
+        ctx.strokeText((w.isAgent ? '✦ ' : '') + w.alias, 0, -orbR - 4);
+        ctx.fillText((w.isAgent ? '✦ ' : '') + w.alias, 0, -orbR - 4);
+        ctx.restore();
+      }
     }
     if (mood.nightAlpha > 0 && this.activeId !== 'observatory') {
       ctx.fillStyle = mood.tint;
@@ -242,6 +325,13 @@ class InteriorStage {
     const {x,z,item} = this.hit(px,py);
     if (item) {
       this.flash = {x,z,age:0};
+      if (this.activeId === 'nexus') {
+        const seatIdx = this.meta.exhibits.indexOf(item);
+        if (seatIdx >= 0 && seatIdx < tavernSeats.length) {
+          this.featuredSeatIdx = seatIdx;
+          this.robotTarget = [Math.max(10, Math.min(90, (item[0] + item[2]) / 2)), 67];
+        }
+      }
       this.scene.hooks.onInteract?.({type:'exhibit',title:item[4],text:item[5]});
       return;
     }

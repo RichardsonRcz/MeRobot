@@ -6,7 +6,11 @@ const SUPABASE_CONFIG = {
   key: 'sb_publishable_E73eCzRcph7YhNeFhpnCGQ_GaU1xnZX',
   channel: 'xinghai:world',
   maxPeers: 30,
-  moveThrottleMs: 130
+  moveThrottleMs: 1200,
+  presenceThrottleMs: 5000,
+  saveDebounceMs: 1500,
+  idleSleepMs: 45000,
+  tavernCacheMs: 60000
 };
 
 class OnlineWorld {
@@ -15,10 +19,19 @@ class OnlineWorld {
     this.client = null;
     this.channel = null;
     this.uid = null;
-    this.status = 'offline'; // 'offline' | 'connecting' | 'online'
+    this.status = 'offline'; // 'offline' | 'connecting' | 'online' | 'idle'
     this.peers = new Map();
     this.lastSentMove = 0;
     this.lastSentKey = '';
+    this.lastTrackAt = 0;
+    this.lastTrackKey = '';
+    this.pendingSave = null;
+    this.saveTimer = null;
+    this.sleepTimer = null;
+    this.sleeping = false;
+    this.visibilityBound = false;
+    this.getStateFn = null;
+    this.tavernCache = { data: null, at: 0 };
     this.blocked = this.loadBlocked();
     this.pruneTimer = null;
   }
@@ -69,6 +82,8 @@ class OnlineWorld {
     const x = Number.isFinite(raw.x) ? Math.max(worldBounds.minX, Math.min(worldBounds.maxX, raw.x)) : 46;
     const y = Number.isFinite(raw.y) ? Math.max(-2, Math.min(35, raw.y)) : 1.05;
     const z = Number.isFinite(raw.z) ? Math.max(worldBounds.minZ, Math.min(worldBounds.maxZ, raw.z)) : 0.5;
+    const tx = Number.isFinite(raw.tx) ? Math.max(worldBounds.minX, Math.min(worldBounds.maxX, raw.tx)) : x;
+    const tz = Number.isFinite(raw.tz) ? Math.max(worldBounds.minZ, Math.min(worldBounds.maxZ, raw.tz)) : z;
     const heading = Number.isFinite(raw.heading) ? raw.heading : 0;
     const sailing = Boolean(raw.sailing);
     const flying = Boolean(raw.flying);
@@ -76,7 +91,7 @@ class OnlineWorld {
     const cosmetics = Array.isArray(raw.cosmetics) ? raw.cosmetics.filter(c => typeof c === 'string').slice(0, 8) : [];
     const activeStatus = typeof raw.active_status === 'string' && Object.hasOwn(STATUS_AURAS, raw.active_status) ? raw.active_status : '';
     return {
-      uid, name, color, message, place, interior, x, y, z, heading, sailing, flying, moving, cosmetics,
+      uid, name, color, message, place, interior, x, y, z, tx, tz, heading, sailing, flying, moving, cosmetics,
       active_status: activeStatus,
       emote: typeof raw.emote === 'string' ? raw.emote : null,
       emoteAt: Number.isFinite(raw.emoteAt) ? raw.emoteAt : 0,
@@ -118,41 +133,17 @@ class OnlineWorld {
         await this.saveCloudProfile(localProfile, null);
       }
 
-      // Join shared Realtime world channel (Presence + Broadcast)
-      this.channel = this.client.channel(SUPABASE_CONFIG.channel, {
-        config: { presence: { key: this.uid }, broadcast: { self: false, ack: false } }
-      });
-
-      this.channel
-        .on('presence', { event: 'sync' }, () => this.handlePresenceSync())
-        .on('presence', { event: 'leave' }, ({ key }) => {
-          if (key && this.peers.delete(key)) {
-            this.hooks.onPeers?.(this.peers);
-            this.setStatus('online');
-          }
-        })
-        .on('broadcast', { event: 'state' }, ({ payload }) => this.handleRemotePacket(payload))
-        .on('broadcast', { event: 'emote' }, ({ payload }) => this.handleRemoteEmote(payload))
-        .on('broadcast', { event: 'react' }, ({ payload }) => this.handleRemoteReaction(payload))
-        .subscribe(async status => {
-          if (status === 'SUBSCRIBED') {
-            this.setStatus('online');
-            const snapshot = getState?.();
-            if (snapshot) {
-              await this.channel.track({ ...snapshot, uid: this.uid, ts: Date.now() });
-              this.broadcastState(snapshot, true);
-            }
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            this.setStatus('offline', '联机连接波动，已切换单机继续游玩');
-          }
-        });
+      this.getStateFn = getState;
+      this.joinChannel(getState);
+      this.setupVisibilitySleep();
 
       clearInterval(this.pruneTimer);
       this.pruneTimer = setInterval(() => {
+        if (this.status !== 'online') return;
         const now = Date.now();
         let changed = false;
         for (const [id, peer] of this.peers) {
-          if (now - peer.lastSeen > 45000) {
+          if (now - peer.lastSeen > 90000) {
             this.peers.delete(id);
             changed = true;
           }
@@ -161,7 +152,7 @@ class OnlineWorld {
           this.hooks.onPeers?.(this.peers);
           this.setStatus(this.status);
         }
-      }, 10000);
+      }, 15000);
 
       const cleanup = () => {
         try { this.channel?.untrack(); } catch {}
@@ -171,6 +162,84 @@ class OnlineWorld {
       console.warn('[MeRobot Online] fallback to offline:', err?.message || err);
       this.setStatus('offline', '云端连接暂不可用，已进入单机模式');
     }
+  }
+
+  joinChannel(getState = this.getStateFn) {
+    if (!this.client || !this.uid) return;
+    if (this.channel) {
+      try { this.client.removeChannel(this.channel); } catch {}
+      this.channel = null;
+    }
+    this.sleeping = false;
+    this.channel = this.client.channel(SUPABASE_CONFIG.channel, {
+      config: { presence: { key: this.uid }, broadcast: { self: false, ack: false } }
+    });
+    this.channel
+      .on('presence', { event: 'sync' }, () => this.handlePresenceSync())
+      .on('presence', { event: 'leave' }, ({ key }) => {
+        if (key && this.peers.delete(key)) {
+          this.hooks.onPeers?.(this.peers);
+          this.setStatus('online');
+        }
+      })
+      .on('broadcast', { event: 'state' }, ({ payload }) => this.handleRemotePacket(payload))
+      .on('broadcast', { event: 'emote' }, ({ payload }) => this.handleRemoteEmote(payload))
+      .on('broadcast', { event: 'react' }, ({ payload }) => this.handleRemoteReaction(payload))
+      .subscribe(async status => {
+        if (status === 'SUBSCRIBED') {
+          this.setStatus('online');
+          const snapshot = getState?.();
+          if (snapshot) {
+            this.lastTrackAt = Date.now();
+            this.lastTrackKey = this.intentKey(snapshot);
+            await this.channel.track({ ...snapshot, uid: this.uid, ts: Date.now() });
+            this.broadcastState(snapshot, true);
+          }
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          if (!this.sleeping) this.setStatus('offline', '联机连接波动，已切换单机继续游玩');
+        }
+      });
+  }
+
+  pauseRealtime() {
+    if (this.sleeping || !this.channel) return;
+    this.sleeping = true;
+    try { this.channel.untrack(); } catch {}
+    try { this.client?.removeChannel(this.channel); } catch {}
+    this.channel = null;
+    this.peers.clear();
+    this.hooks.onPeers?.(this.peers);
+    this.setStatus('idle');
+  }
+
+  resumeRealtime() {
+    if (!this.sleeping || !this.client || !this.uid) return;
+    this.setStatus('connecting');
+    this.joinChannel(this.getStateFn);
+  }
+
+  setupVisibilitySleep() {
+    if (this.visibilityBound) return;
+    this.visibilityBound = true;
+    document.addEventListener('visibilitychange', () => {
+      clearTimeout(this.sleepTimer);
+      if (document.hidden) {
+        this.sleepTimer = setTimeout(() => {
+          if (document.hidden && this.status === 'online') this.pauseRealtime();
+        }, SUPABASE_CONFIG.idleSleepMs);
+      } else if (this.sleeping) {
+        this.resumeRealtime();
+      }
+    });
+  }
+
+  intentKey(s) {
+    const tx = Math.round((Number.isFinite(s.tx) ? s.tx : s.x) * 2);
+    const tz = Math.round((Number.isFinite(s.tz) ? s.tz : s.z) * 2);
+    return [
+      s.name, s.color, s.message, s.place, s.interior ?? '',
+      s.active_status ?? '', s.moving ? 1 : 0, s.sailing ? 1 : 0, tx, tz
+    ].join('|');
   }
 
   handlePresenceSync() {
@@ -206,7 +275,12 @@ class OnlineWorld {
     if (!clean) return;
     if (!this.peers.has(clean.uid) && this.peers.size >= SUPABASE_CONFIG.maxPeers) return;
     const prev = this.peers.get(clean.uid);
-    if (prev && clean.lastSeen - prev.lastSeen < 40) return;
+    if (prev && clean.lastSeen - prev.lastSeen < 180) return;
+    // Keep visual position continuous across room/world transitions; let renderer glide toward tx/tz
+    if (prev && (prev.interior || null) === (clean.interior || null) && Math.hypot(prev.x - clean.x, prev.z - clean.z) < 280) {
+      clean.x = prev.x;
+      clean.z = prev.z;
+    }
     this.peers.set(clean.uid, clean);
     this.hooks.onPeers?.(this.peers);
     if (!prev) this.setStatus(this.status);
@@ -244,14 +318,21 @@ class OnlineWorld {
       .select('id, alias, color, kind, content, place, source, created_at')
       .single();
     if (error) throw error;
+    this.tavernCache.at = 0; // Invalidate local cache so caller sees newly saved note
     return data;
   }
 
-  async fetchTavernNotes(limit = 25) {
+  async fetchTavernNotes(limit = 25, force = false) {
+    const now = Date.now();
+    if (!force && this.tavernCache.data && now - this.tavernCache.at < SUPABASE_CONFIG.tavernCacheMs) {
+      return this.tavernCache.data;
+    }
     const endpoint = `${SUPABASE_CONFIG.url}/functions/v1/turing-tavern?limit=${Math.max(1, Math.min(50, limit))}`;
     const res = await fetch(endpoint);
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    return await res.json();
+    const data = await res.json();
+    this.tavernCache = { data, at: now };
+    return data;
   }
 
   broadcastReaction(toUid, fromName, kind = 'sparkle') {
@@ -263,38 +344,46 @@ class OnlineWorld {
     });
   }
 
-  async saveCloudProfile(profile, interior = null, lifeSnap = null) {
+  async saveCloudProfile(profile, interior = null, lifeSnap = null, immediate = false) {
     if (!this.client || !this.uid) return;
-    try {
-      const payload = {
-        user_id: this.uid,
-        name: profile.name,
-        color: profile.color,
-        message: profile.message || '',
-        place: profile.place || 'forum',
-        interior: interior || null,
-        ...(lifeSnap ? {
-          coins: lifeSnap.coins,
-          auto_life: lifeSnap.auto_life,
-          cosmetics: lifeSnap.cosmetics,
-          active_status: lifeSnap.active_status ?? ''
-        } : {})
-      };
-      await this.client.from('robots').upsert(payload, { onConflict: 'user_id' });
-      if (this.channel && this.status === 'online') {
-        this.channel.track({ ...payload, ts: Date.now() });
-      }
-    } catch {}
+    this.pendingSave = {
+      user_id: this.uid,
+      name: profile.name,
+      color: profile.color,
+      message: profile.message || '',
+      place: profile.place || 'forum',
+      interior: interior || null,
+      ...(lifeSnap ? {
+        coins: lifeSnap.coins,
+        auto_life: lifeSnap.auto_life,
+        cosmetics: lifeSnap.cosmetics,
+        active_status: lifeSnap.active_status ?? ''
+      } : {})
+    };
+    const flush = async () => {
+      const payload = this.pendingSave;
+      this.pendingSave = null;
+      if (!payload || !this.client || !this.uid) return;
+      try {
+        await this.client.from('robots').upsert(payload, { onConflict: 'user_id' });
+        const key = `${payload.name}|${payload.color}|${payload.message}|${payload.place}|${payload.interior ?? ''}|${payload.active_status ?? ''}`;
+        const now = Date.now();
+        if (this.channel && this.status === 'online' && (key !== this.lastTrackKey && (immediate || now - this.lastTrackAt >= SUPABASE_CONFIG.presenceThrottleMs))) {
+          this.lastTrackKey = key;
+          this.lastTrackAt = now;
+          this.channel.track({ ...payload, ts: now });
+        }
+      } catch {}
+    };
+    clearTimeout(this.saveTimer);
+    if (immediate) return flush();
+    this.saveTimer = setTimeout(flush, SUPABASE_CONFIG.saveDebounceMs);
   }
 
   broadcastState(snapshot, force = false) {
     if (!this.channel || !this.uid || this.status !== 'online') return;
     const now = performance.now();
-    const key = [
-      snapshot.name, snapshot.color, snapshot.message, snapshot.place,
-      snapshot.interior ?? '', snapshot.active_status ?? '', snapshot.moving ? 1 : 0, snapshot.sailing ? 1 : 0,
-      Math.round(snapshot.x * 4), Math.round(snapshot.z * 4)
-    ].join('|');
+    const key = this.intentKey(snapshot);
     if (!force && key === this.lastSentKey) return;
     if (!force && now - this.lastSentMove < SUPABASE_CONFIG.moveThrottleMs) return;
     this.lastSentMove = now;
