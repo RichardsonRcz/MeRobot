@@ -26,9 +26,12 @@ class OnlineWorld {
     this.dmChannel = null;
     this.dmPeerUid = null;
     this.dmReady = false;
+    this.dmPeerReady = false;
+    this.dmPulling = false;
     this.dmInvited = new Set();
     this.dmPending = new Map();
     this.dmUnread = new Set();
+    this.dmSenders = new Map();
     this.publicChatChannel = null;
     this.publicChatOn = false;
     this.uid = null;
@@ -224,6 +227,7 @@ class OnlineWorld {
       .subscribe(async status => {
         if (status === 'SUBSCRIBED') {
           this.setStatus('online');
+          this.pullDmInbox();
           const snapshot = getState?.();
           if (snapshot) {
             this.lastTrackAt = Date.now();
@@ -350,6 +354,14 @@ class OnlineWorld {
     return raw.normalize('NFC').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, maxLen);
   }
 
+  newMsgId() {
+    if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = (Math.random() * 16) | 0;
+      return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    });
+  }
+
   loadDmHistory(peerUid) {
     if (!peerUid) return [];
     try {
@@ -361,10 +373,58 @@ class OnlineWorld {
   appendDmHistory(peerUid, entry) {
     if (!peerUid || !entry) return [];
     const list = this.loadDmHistory(peerUid);
+    if (entry.id && list.some(m => m.id === entry.id)) return list;
     list.push(entry);
     const trimmed = list.slice(-DM_MAX_HISTORY);
     try { localStorage.setItem(DM_PREFIX + peerUid, JSON.stringify(trimmed)); } catch {}
     return trimmed;
+  }
+
+  async pullDmInbox(peerUid = null) {
+    if (!this.client || !this.uid || this.dmPulling) return 0;
+    this.dmPulling = true;
+    let received = 0;
+    try {
+      let query = this.client
+        .from('dm_messages')
+        .select('id, sender_id, sender_name, sender_color, body, created_at')
+        .eq('recipient_id', this.uid)
+        .order('created_at', { ascending: true })
+        .limit(60);
+      if (peerUid) query = query.eq('sender_id', peerUid);
+      const { data, error } = await query;
+      if (error || !Array.isArray(data) || !data.length) return 0;
+      const ackIds = [];
+      for (const row of data) {
+        ackIds.push(row.id);
+        if (!row.sender_id || row.sender_id === this.uid || this.isBlocked(row.sender_id)) continue;
+        const text = this.cleanChatText(row.body, 280);
+        if (!text) continue;
+        const fromName = this.cleanChatText(row.sender_name, 10) || '访客';
+        const color = this.hooks.validColors && Object.hasOwn(this.hooks.validColors, row.sender_color) ? row.sender_color : 'blue';
+        const entry = {
+          id: row.id,
+          self: false,
+          from: row.sender_id,
+          fromName,
+          text,
+          ts: Date.parse(row.created_at) || Date.now()
+        };
+        this.appendDmHistory(row.sender_id, entry);
+        this.dmSenders.set(row.sender_id, { name: fromName, color });
+        if (this.dmPeerUid !== row.sender_id) this.dmUnread.add(row.sender_id);
+        received++;
+        this.hooks.onDmMessage?.(row.sender_id, entry);
+      }
+      if (ackIds.length) {
+        await this.client.from('dm_messages').delete().in('id', ackIds);
+      }
+    } catch (err) {
+      console.warn('[MeRobot DM] inbox pull failed:', err?.message || err);
+    } finally {
+      this.dmPulling = false;
+    }
+    return received;
   }
 
   dmChannelName(peerUid) {
@@ -376,7 +436,9 @@ class OnlineWorld {
     if (this.isBlocked(payload.from)) return;
     const fromName = this.cleanChatText(payload.fromName, 10) || '访客';
     const fromColor = this.hooks.validColors && Object.hasOwn(this.hooks.validColors, payload.fromColor) ? payload.fromColor : 'blue';
+    this.dmSenders.set(payload.from, { name: fromName, color: fromColor });
     if (this.dmPeerUid !== payload.from) this.dmUnread.add(payload.from);
+    this.pullDmInbox(payload.from);
     this.hooks.onDmInvite?.(payload.from, fromName, fromColor);
   }
 
@@ -387,6 +449,7 @@ class OnlineWorld {
     this.closeDmChannel();
     this.dmPeerUid = peerUid;
     this.dmReady = false;
+    this.dmPeerReady = false;
     this.dmChannel = this.client.channel(this.dmChannelName(peerUid), {
       config: { broadcast: { self: false, ack: false } }
     });
@@ -396,6 +459,7 @@ class OnlineWorld {
         const text = this.cleanChatText(payload.text, 280);
         if (!text) return;
         const entry = {
+          id: typeof payload.id === 'string' ? payload.id : undefined,
           self: false,
           from: peerUid,
           fromName: this.cleanChatText(payload.fromName, 10) || '访客',
@@ -407,14 +471,14 @@ class OnlineWorld {
       })
       .on('broadcast', { event: 'dm_ready' }, ({ payload }) => {
         if (!payload || payload.from !== peerUid) return;
-        this.dmReady = true;
+        this.dmPeerReady = true;
         this.flushPendingDm(peerUid);
       })
       .subscribe(status => {
         if (status === 'SUBSCRIBED') {
           this.dmReady = true;
           this.dmChannel?.send({ type: 'broadcast', event: 'dm_ready', payload: { from: this.uid } });
-          this.flushPendingDm(peerUid);
+          if (this.dmPeerReady) this.flushPendingDm(peerUid);
         }
       });
     return true;
@@ -427,11 +491,12 @@ class OnlineWorld {
     }
     this.dmPeerUid = null;
     this.dmReady = false;
+    this.dmPeerReady = false;
   }
 
   flushPendingDm(peerUid) {
     const queue = this.dmPending.get(peerUid);
-    if (!queue?.length || !this.dmChannel || !this.dmReady) return;
+    if (!queue?.length || !this.dmChannel || !this.dmReady || !this.dmPeerReady) return;
     this.dmPending.delete(peerUid);
     for (const msg of queue) {
       this.dmChannel.send({ type: 'broadcast', event: 'dm_msg', payload: msg });
@@ -442,29 +507,49 @@ class OnlineWorld {
     const text = this.cleanChatText(rawText, 280);
     if (!text || !peerUid || peerUid === this.uid) return { ok: false, reason: 'empty' };
     if (this.isBlocked(peerUid)) return { ok: false, reason: 'blocked' };
+    const id = this.newMsgId();
     const ts = Date.now();
-    const entry = { self: true, from: this.uid, fromName: fromProfile.name, text, ts };
+    const entry = { id, self: true, from: this.uid, fromName: fromProfile.name, text, ts };
     this.appendDmHistory(peerUid, entry);
-    if (this.status !== 'online' || !this.channel) return { ok: false, reason: 'offline', entry };
+    if (this.status !== 'online' || !this.client || !this.uid) return { ok: false, reason: 'offline', entry };
 
-    // Send a content-free knock ONCE per session on the main channel so the peer knows to open the DM channel
-    if (!this.dmInvited.has(peerUid)) {
-      this.dmInvited.add(peerUid);
-      this.channel.send({
-        type: 'broadcast',
-        event: 'dm_open',
-        payload: { from: this.uid, to: peerUid, fromName: fromProfile.name, fromColor: fromProfile.color }
-      });
-    }
-    const packet = { from: this.uid, fromName: fromProfile.name, text, ts };
-    if (this.dmChannel && this.dmPeerUid === peerUid && this.dmReady) {
-      this.dmChannel.send({ type: 'broadcast', event: 'dm_msg', payload: packet });
-    } else {
-      const q = this.dmPending.get(peerUid) || [];
-      q.push(packet);
-      this.dmPending.set(peerUid, q.slice(-10));
-      if (!this.dmChannel || this.dmPeerUid !== peerUid) this.openDmChannel(peerUid);
-    }
+    const packet = { id, from: this.uid, fromName: fromProfile.name, text, ts };
+    const shouldKnock = !this.dmInvited.has(peerUid);
+    if (shouldKnock) this.dmInvited.add(peerUid);
+
+    const notifyPeer = () => {
+      if (shouldKnock && this.channel) {
+        this.channel.send({
+          type: 'broadcast',
+          event: 'dm_open',
+          payload: { from: this.uid, to: peerUid, fromName: fromProfile.name, fromColor: fromProfile.color }
+        });
+      }
+      if (this.dmChannel && this.dmPeerUid === peerUid && this.dmReady && this.dmPeerReady) {
+        this.dmChannel.send({ type: 'broadcast', event: 'dm_msg', payload: packet });
+      } else {
+        const q = this.dmPending.get(peerUid) || [];
+        q.push(packet);
+        this.dmPending.set(peerUid, q.slice(-10));
+        if (!this.dmChannel || this.dmPeerUid !== peerUid) this.openDmChannel(peerUid);
+      }
+    };
+
+    // Persist to Supabase inbox first so peer receives message #1 even if dialog is closed or sender leaves
+    this.client.from('dm_messages').insert({
+      id,
+      sender_id: this.uid,
+      recipient_id: peerUid,
+      sender_name: fromProfile.name,
+      sender_color: fromProfile.color,
+      body: text
+    }).then(({ error }) => {
+      if (error) console.warn('[MeRobot DM] inbox insert failed:', error.message);
+      notifyPeer();
+    }, err => {
+      console.warn('[MeRobot DM] inbox insert error:', err?.message || err);
+      notifyPeer();
+    });
     return { ok: true, entry };
   }
 

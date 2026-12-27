@@ -376,6 +376,41 @@ function renderOnlineList() {
     row.append(robot(peer.color, 'logo'), meta, visitBtn, dmBtn, giftBtn, muteBtn);
     list.append(row);
   }
+
+  // Offline senders with unread inbox messages (so recipients can still open them after sender logs off)
+  for (const uid of online.dmUnread) {
+    if (online.peers.has(uid) || online.isBlocked(uid)) continue;
+    const sender = online.dmSenders.get(uid) || { name: '访客', color: 'blue' };
+    const row = document.createElement('div');
+    row.className = 'online-row';
+    const meta = document.createElement('div');
+    meta.className = 'online-meta';
+    const pName = document.createElement('strong'); pName.textContent = sender.name;
+    const pLoc = document.createElement('span'); pLoc.textContent = '离线留言 · 未读';
+    meta.append(pName, pLoc);
+
+    const dmBtn = document.createElement('button');
+    dmBtn.type = 'button';
+    dmBtn.className = 'dm-btn unread';
+    dmBtn.textContent = '查看私聊';
+    dmBtn.onclick = () => {
+      $('#online').close();
+      openDmDialog(uid, sender.name);
+    };
+
+    const muteBtn = document.createElement('button');
+    muteBtn.type = 'button';
+    muteBtn.textContent = '屏蔽气泡';
+    muteBtn.onclick = () => {
+      online.toggleBlock(uid);
+      online.dmUnread.delete(uid);
+      syncDmBadge();
+      renderOnlineList();
+    };
+
+    row.append(robot(sender.color, 'logo'), meta, dmBtn, muteBtn);
+    list.append(row);
+  }
 }
 
 const online = new OnlineWorld({
@@ -404,7 +439,12 @@ const online = new OnlineWorld({
   },
   onDmMessage: (peerUid) => {
     if (activeDmUid === peerUid && $('#dm').open) renderDmHistory(peerUid);
-    else { online.dmUnread.add(peerUid); syncDmBadge(); audio.playGlassClick(1.16); }
+    else {
+      online.dmUnread.add(peerUid);
+      syncDmBadge();
+      audio.playGlassClick(1.16);
+      if ($('#online').open) renderOnlineList();
+    }
   },
   onPublicMessage: entry => {
     pubChatHistory.push(entry);
@@ -843,6 +883,9 @@ $('#online-pill').onclick = () => {
   audio.playGlassClick();
   renderOnlineList();
   $('#online').showModal();
+  online.pullDmInbox().then(n => {
+    if (n > 0) { syncDmBadge(); if ($('#online').open) renderOnlineList(); }
+  });
 };
 
 // 1-on-1 Realtime DM & optional Public Room Chat (0 extra cost when closed/off!)
@@ -882,17 +925,21 @@ function renderChatList(container, entries, emptyText) {
 }
 
 function renderDmHistory(peerUid) {
-  renderChatList($('#dm-list'), online.loadDmHistory(peerUid), '暂无记录，先打个招呼吧（仅对方在线且打开聊天窗时可实时收到）。');
+  renderChatList($('#dm-list'), online.loadDmHistory(peerUid), '暂无记录，先打个招呼吧（未读消息会暂存云端，对方打开后即可看到）。');
 }
 
 function openDmDialog(peerUid, peerName) {
   activeDmUid = peerUid;
+  online.dmUnread.delete(peerUid);
   $('#dm-title').textContent = `私聊 · ${peerName}`;
   online.openDmChannel(peerUid);
   syncDmBadge();
   renderDmHistory(peerUid);
   $('#dm').showModal();
   $('#dm-input').focus();
+  online.pullDmInbox(peerUid).then(n => {
+    if (n > 0 && activeDmUid === peerUid && $('#dm').open) renderDmHistory(peerUid);
+  });
 }
 
 $('#dm').addEventListener('close', () => {
