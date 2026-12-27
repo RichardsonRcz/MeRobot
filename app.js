@@ -3,7 +3,8 @@
 const $ = selector => document.querySelector(selector);
 const guestPrefix = 'merobot.guest.';
 const activeKey = 'merobot.active';
-const defaults = { name: '小蓝', color: 'blue', message: '', place: 'forum' };
+const randomName = () => 'Bot-' + crypto.getRandomValues(new Uint16Array(1))[0].toString(16).toUpperCase().padStart(4, '0');
+const defaults = { color: 'blue', message: '', place: 'forum' };
 const allowed = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々〆〇A-Za-zÁÉÍÓÚÜÑáéíóúüñА-Яа-яЁё\u3000 .,!?¿¡;:'"()\-，。！？、；：“”‘’「」『』（）《》…—·・～〜]*$/u;
 const normalize = value => value.normalize('NFC');
 const count = value => Array.from(normalize(value)).length;
@@ -1237,12 +1238,12 @@ for (const [id, [label, fill]] of Object.entries(colors)) {
 
 function customize(create) {
   audio.playGlassClick();
-  const profile = create ? defaults : guest;
+  const profile = create ? { ...defaults, name: randomName() } : guest;
   $('#custom-title').textContent = create ? '创建机器人' : '我的机器人';
   $('#custom-save').textContent = create ? '创建并进入' : '保存配置';
   $('#switch-guest').hidden = create;
   $('#customize .error').textContent = '';
-  nickname.value = create ? '' : profile.name;
+  nickname.value = profile.name;
   $('#custom-form').elements.color.value = profile.color;
   $('#preview').replaceChildren(robot(profile.color));
   $('#customize').showModal();
@@ -1550,7 +1551,7 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') showTools(false); });
 town.bind();
 const initialId = lastGuest();
-enterWorld(initialId, readProfile(initialId) ?? { ...defaults });
+enterWorld(initialId, readProfile(initialId) ?? { ...defaults, name: randomName() });
 worldScene.updateCamera(true);
 syncLifeHUD();
 
